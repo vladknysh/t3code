@@ -1,5 +1,10 @@
 import { resolveSidebarRowLayout, type SidebarRowLayout } from "../threadRowLayout.ts";
-import type { ProjectIconColor, ThreadGroup } from "@t3tools/contracts";
+import {
+  isListedThreadLineage,
+  threadStarterId,
+  type ProjectIconColor,
+  type ThreadGroup,
+} from "@t3tools/contracts";
 import {
   legacyThreadPullRequestKey,
   resolveThreadCurrentPullRequestLink,
@@ -8,6 +13,11 @@ import {
 } from "../threadPullRequests.ts";
 import type { EnvironmentThreadShell } from "./models.ts";
 import type { ThreadListSection } from "./threadList.ts";
+import {
+  resolveThreadListRowStatus,
+  type ThreadListRowStatusInput,
+  type ThreadListStatus,
+} from "./threadStatus.ts";
 
 type Grouped = { readonly group?: ThreadGroup | null | undefined };
 
@@ -51,6 +61,141 @@ export function adjacentGroupMembers<T extends Grouped>(
     }
   }
   return result;
+}
+
+type Nestable = Grouped &
+  Pick<EnvironmentThreadShell, "environmentId" | "id" | "lineage" | "launchedBy">;
+
+export interface ThreadNesting<T> {
+  /** The input order, with each starter's nested threads moved right after it. */
+  readonly threads: readonly T[];
+  /** A starter's nested threads at every depth, in list order. */
+  readonly childrenOf: ReadonlyMap<T, readonly T[]>;
+  /** A nested thread's starter: its topmost listed ancestor in the same block. */
+  readonly starterOf: ReadonlyMap<T, T>;
+}
+
+const NO_CHILDREN: ReadonlyMap<never, never> = new Map<never, never>();
+// Starter chains are short; a longer walk is a loop in stale data.
+const MAX_ANCESTOR_WALK = 64;
+
+// A listed thread's starter, or for a subagent or side chat its parent, so a walk passes through.
+const upFrom = (thread: Nestable) =>
+  threadStarterId(thread) ??
+  (isListedThreadLineage(thread.lineage) ? null : thread.lineage.parentThreadId);
+
+/**
+ * Nests each grouped thread one level deep under its nearest ancestor in `threads`, one section's
+ * list, that shares its group; a starter outside it leaves its threads flat. `lookup` finds
+ * ancestors the list leaves out, such as a subagent that launched the thread.
+ */
+export function nestThreadGroupMembers<T extends Nestable>(
+  threads: readonly T[],
+  lookup?: (environmentId: T["environmentId"], threadId: T["id"]) => Nestable | undefined,
+): ThreadNesting<T> {
+  const flat = { threads, childrenOf: NO_CHILDREN, starterOf: NO_CHILDREN };
+  if (!threads.some((thread) => thread.group && upFrom(thread) !== null)) return flat;
+  const keyOf = (environmentId: string, id: string) => `${environmentId}\u0000${id}`;
+  const listed = new Map(threads.map((thread) => [keyOf(thread.environmentId, thread.id), thread]));
+  const parentOf = new Map<T, T>();
+  for (const thread of threads) {
+    const groupId = thread.group?.id;
+    if (groupId === undefined) continue;
+    let next = upFrom(thread);
+    for (let hops = 0; next !== null && hops < MAX_ANCESTOR_WALK; hops++) {
+      const inList = listed.get(keyOf(thread.environmentId, next));
+      if (inList !== undefined) {
+        if (inList !== thread && inList.group?.id === groupId) parentOf.set(thread, inList);
+        break;
+      }
+      const between = lookup?.(thread.environmentId, next);
+      // A listed thread of another group between them breaks the chain, as one in the list does.
+      if (
+        between === undefined ||
+        (isListedThreadLineage(between.lineage) && between.group?.id !== groupId)
+      )
+        break;
+      next = upFrom(between);
+    }
+  }
+  if (parentOf.size === 0) return flat;
+  const roots = new Map<T, T>();
+  const rootOf = (thread: T): T => {
+    const path = [thread];
+    let top = thread;
+    for (let parent = parentOf.get(top); parent !== undefined; parent = parentOf.get(top)) {
+      const known = roots.get(parent);
+      if (known !== undefined) {
+        top = known;
+        break;
+      }
+      // A loop in stale data nests its members under the first one reached.
+      if (path.includes(parent)) break;
+      path.push(parent);
+      top = parent;
+    }
+    for (const member of path) roots.set(member, top);
+    return top;
+  };
+  const starterOf = new Map<T, T>();
+  const childrenOf = new Map<T, T[]>();
+  for (const thread of threads) {
+    if (!parentOf.has(thread)) continue;
+    const starter = roots.get(thread) ?? rootOf(thread);
+    if (starter === thread) continue;
+    starterOf.set(thread, starter);
+    const children = childrenOf.get(starter);
+    if (children) children.push(thread);
+    else childrenOf.set(starter, [thread]);
+  }
+  if (starterOf.size === 0) return flat;
+  const ordered: T[] = [];
+  for (const thread of threads) {
+    if (starterOf.has(thread)) continue;
+    ordered.push(thread);
+    const children = childrenOf.get(thread);
+    if (children) ordered.push(...children);
+  }
+  return { threads: ordered, childrenOf, starterOf };
+}
+
+// Busy, or blocked on the user. "waiting" is left out: an idle provider session reads as it
+// long after its turn ends. A closed starter still shows the most urgent status it hides.
+const KEEPS_NEST_OPEN: ReadonlySet<ThreadListStatus> = new Set([
+  "approval",
+  "input",
+  "action",
+  "request",
+  "preparing",
+  "working",
+]);
+
+/**
+ * Whether a starter hides its nested threads. A saved choice (`open:<key>` or `closed:<key>`)
+ * wins; otherwise it stays open while a nested thread works or needs the user.
+ */
+export function threadNestCollapsed(
+  starterKey: string,
+  children: readonly ThreadListRowStatusInput[],
+  saved: ReadonlySet<string>,
+) {
+  if (saved.has(`open:${starterKey}`)) return false;
+  if (saved.has(`closed:${starterKey}`)) return true;
+  return !children.some((child) => KEEPS_NEST_OPEN.has(resolveThreadListRowStatus(child)));
+}
+
+const MAX_SAVED_NESTS = 200;
+
+/** Saves the choice to open or close a starter. Ids the list does not show stay; the cap bounds storage. */
+export function saveThreadNestChoice(
+  saved: readonly string[],
+  starterKey: string,
+  collapse: boolean,
+) {
+  return [
+    ...saved.filter((entry) => entry !== `open:${starterKey}` && entry !== `closed:${starterKey}`),
+    `${collapse ? "closed" : "open"}:${starterKey}`,
+  ].slice(-MAX_SAVED_NESTS);
 }
 
 // A pinned member keeps the whole group in Pinned. Snoozed and settled members are not passed in:

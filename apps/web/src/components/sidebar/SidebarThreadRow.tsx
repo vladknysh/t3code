@@ -48,6 +48,7 @@ import {
   ArrowRightLeftIcon,
   BotIcon,
   CheckIcon,
+  ChevronDownIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   CircleDashedIcon,
@@ -885,6 +886,19 @@ type SidebarThreadRowProps = {
   variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
+  /** Outline rows: how many threads nest under this one, at every depth. 0 for none. */
+  nestedCount?: number | undefined;
+  /** A starter's nested threads are hidden. */
+  nestedCollapsed?: boolean | undefined;
+  /** A closed starter: the most urgent status among its nested threads. */
+  nestedStatus?: {
+    readonly status: ThreadListStatus;
+    readonly unread: boolean;
+    readonly goal: boolean;
+  } | null;
+  onToggleNested?: ((starterKey: string, collapse: boolean) => void) | undefined;
+  /** Outline rows nested under a starter, one level deeper. "last" ends the starter's line. */
+  nestedChild?: "middle" | "last" | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
   followsGroupDrag?: boolean | undefined;
   /** While this row is dragged: whether the drop puts it in a group. Null when it is not dragged. */
@@ -1872,9 +1886,64 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     reservesWrappedTitle: titleWraps && !titleGrows,
   })}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
+  const nestedCount = props.nestedCount ?? 0;
+  const nestedCollapsed = props.nestedCollapsed === true;
+  const nestedStatus =
+    nestedCollapsed && props.nestedStatus
+      ? resolveThreadStatusPresentation(gt, { ...props.nestedStatus, woke: false })
+      : null;
+  const { onToggleNested } = props;
+  // A starter's own button, so the row still opens the thread. A closed one shows how many
+  // threads it hides and the most urgent of their statuses, as a closed group heading does.
+  const nestToggle = (
+    <button
+      type="button"
+      data-nest-toggle=""
+      aria-expanded={!nestedCollapsed}
+      aria-label={
+        nestedCollapsed
+          ? gt`${plural(
+              { count: nestedCount },
+              {
+                one: part`Show ${{ count: nestedCount }} nested thread`,
+                other: part`Show ${{ count: nestedCount }} nested threads`,
+              },
+            )}`
+          : gt`${plural(
+              { count: nestedCount },
+              {
+                one: part`Hide ${{ count: nestedCount }} nested thread`,
+                other: part`Hide ${{ count: nestedCount }} nested threads`,
+              },
+            )}`
+      }
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onToggleNested?.(threadKey, !nestedCollapsed);
+      }}
+      className="me-1 inline-flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded-sm px-1 text-xs text-secondary-label tabular-nums hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none"
+    >
+      {nestedStatus ? (
+        <>
+          <TopStatusIcon
+            icon={nestedStatus.icon}
+            className={
+              nestedStatus.icon === "waiting" ? "text-info-foreground" : nestedStatus.className
+            }
+          />
+          <span className="sr-only">{nestedStatus.label}</span>
+        </>
+      ) : null}
+      {nestedCollapsed ? <span aria-hidden>{nestedCount}</span> : null}
+      <ChevronDownIcon aria-hidden className={cn("size-3", nestedCollapsed && "-rotate-90")} />
+    </button>
+  );
 
   if (variant !== "card") {
     const outline = variant === "outline";
+    const nested = outline && props.nestedChild !== undefined && props.dragInGroup == null;
     const multiline = variant === "folder-multiline" || outline;
     const inFolder = variant === "folder" || multiline;
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
@@ -1910,7 +1979,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
-          (props.dragInGroup ?? outline) && "ps-5",
+          (props.dragInGroup ?? outline) && (nested ? "ps-10" : "ps-5"),
           outline && "relative",
           // A thread dragged on its own can land in another group, so it drops its tint.
           outline &&
@@ -1937,8 +2006,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {props.lastInGroup ? null : (
               <span className="absolute inset-y-0 start-0 w-px bg-current" />
             )}
+            {nested && props.nestedChild !== "last" ? (
+              <span className="absolute inset-y-0 start-5 w-px bg-current" />
+            ) : null}
             {/* Meets the middle of the title line at any interface font size. */}
-            <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
+            <span
+              className={cn(
+                "absolute top-0 h-[calc(--spacing(4.5)+1px)] w-2 rounded-es border-s border-b border-current",
+                nested ? "start-5" : "start-0",
+              )}
+            />
           </span>
         ) : null}
         <ThreadHoverCardTrigger
@@ -2030,6 +2107,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
               >
+                {outline && (props.nestedCount ?? 0) > 0 ? nestToggle : null}
                 <span
                   className={cn(
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",

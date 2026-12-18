@@ -124,6 +124,8 @@ export interface ThreadLaunchInput {
   readonly toolOverrides?: ThreadToolOverrides;
   /** The group a new thread starts in. */
   readonly group?: ThreadGroup;
+  /** The thread here whose agent launched this one, so the sidebar nests it there. */
+  readonly launchedBy?: ThreadId;
   readonly workspaceStrategy: ThreadLaunchWorkspaceStrategy;
   readonly initialMessage?: ThreadLaunchInitialMessage;
   readonly importedNativeThread?: {
@@ -1687,6 +1689,7 @@ const make = Effect.gen(function* () {
               worktreePath: initialWorktreePath,
               ...(input.toolOverrides === undefined ? {} : { toolOverrides: input.toolOverrides }),
               ...(input.group === undefined ? {} : { group: input.group }),
+              ...(input.launchedBy === undefined ? {} : { launchedBy: input.launchedBy }),
               ...(input.importedNativeThread === undefined
                 ? {}
                 : { importedNativeThread: input.importedNativeThread }),

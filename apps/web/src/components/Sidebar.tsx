@@ -48,7 +48,7 @@ import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
 import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
-import { threadGroups } from "@t3tools/client-runtime/state/thread-groups";
+import { nestThreadGroupMembers, threadGroups } from "@t3tools/client-runtime/state/thread-groups";
 import {
   filterSearchableThreads,
   groupProjectIdsByEnvironment,
@@ -71,6 +71,8 @@ import {
 } from "@t3tools/client-runtime/environment";
 import {
   AuthOrchestrationOperateScope,
+  isListedThreadLineage,
+  threadStarterId,
   type ContextMenuSource,
   type ScopedThreadRef,
   type ThreadGroup,
@@ -520,6 +522,48 @@ function routeThreadOnly(
   return routeThread === undefined ? EMPTY_THREADS : [routeThread];
 }
 
+/** Whether `thread` sits below `ancestorId` in its starter chain, read through `threads`. */
+function nestsUnder(
+  thread: EnvironmentThreadShell,
+  ancestorId: ThreadId,
+  threads: readonly EnvironmentThreadShell[],
+) {
+  let next = threadStarterId(thread);
+  for (let hops = 0; next !== null && hops < 64; hops++) {
+    if (next === ancestorId) return true;
+    const id = next;
+    const above = threads.find(
+      (candidate) => candidate.environmentId === thread.environmentId && candidate.id === id,
+    );
+    next = above ? threadStarterId(above) : null;
+  }
+  return false;
+}
+
+/**
+ * Nests listed sections and keeps every section's starters and children by thread key. Ancestors
+ * a section leaves out (a subagent, a settled thread in between) are read from `threads`.
+ */
+function createSidebarNesting(threads: readonly EnvironmentThreadShell[]) {
+  let byKey: ReadonlyMap<string, EnvironmentThreadShell> | undefined;
+  const lookup = (environmentId: EnvironmentId, threadId: ThreadId) => {
+    byKey ??= new Map(threads.map((thread) => [threadShellKey(thread), thread]));
+    return byKey.get(scopedThreadKey(scopeThreadRef(environmentId, threadId)));
+  };
+  const childrenByStarter = new Map<string, readonly EnvironmentThreadShell[]>();
+  const starterByChild = new Map<string, string>();
+  const nest = (list: readonly EnvironmentThreadShell[]) => {
+    const nested = nestThreadGroupMembers(list, lookup);
+    for (const [starter, children] of nested.childrenOf) {
+      const starterKey = threadShellKey(starter);
+      childrenByStarter.set(starterKey, children);
+      for (const child of children) starterByChild.set(threadShellKey(child), starterKey);
+    }
+    return nested.threads;
+  };
+  return { nest, childrenByStarter, starterByChild };
+}
+
 // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
 function useSidebarThreads(input: {
   readonly projectScopeKey: string | null;
@@ -602,8 +646,13 @@ function useSidebarThreads(input: {
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const { workingThreads, snoozedThreads, settledThreads } = partition;
+  // Each listed section nests its group members under their starters.
+  const nesting = createSidebarNesting(threads);
+  const pinnedThreads = nesting.nest(partition.pinnedThreads);
+  // Project folders show flat rows without groups, so they keep their order.
+  const activeThreads =
+    folderGroups === null ? nesting.nest(partition.activeThreads) : partition.activeThreads;
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -630,13 +679,10 @@ function useSidebarThreads(input: {
     olderSettledShelf,
     shelves.listedSettledThreads,
   );
-  const {
-    settledCount,
-    hiddenSettledCount,
-    renderedSettledThreads,
-    visibleSnoozedThreads,
-    visibleWorkingThreads,
-  } = shelves;
+  const { settledCount, hiddenSettledCount } = shelves;
+  const renderedSettledThreads = nesting.nest(shelves.renderedSettledThreads);
+  const visibleSnoozedThreads = nesting.nest(shelves.visibleSnoozedThreads);
+  const visibleWorkingThreads = nesting.nest(shelves.visibleWorkingThreads);
   const projectFolders =
     folderGroups === null
       ? null
@@ -685,6 +731,10 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    pinnedThreads,
+    activeThreads,
+    nestedChildren: nesting.childrenByStarter,
+    nestedStarter: nesting.starterByChild,
     workingShelfEnabled,
     threads,
     searchableThreads:
@@ -1062,6 +1112,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const setThreadGroup = useOrchestrationCommand(threadEnvironment.setGroup, {
     reportFailure: false,
   });
+  const setThreadLaunchedBy = useOrchestrationCommand(threadEnvironment.setLaunchedBy);
   const { copyToClipboard: copyPathToClipboard } = useCopyToClipboard<{ path: string }>({
     onError: (error) => {
       toastManager.add(
@@ -1488,6 +1539,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     sectionByThreadKey,
     pinnedKeys,
     activeKeys,
+    nestedChildren,
+    nestedStarter,
   } = useSidebarThreads({
     projectScopeKey,
     scopedProjectKeys,
@@ -1509,20 +1562,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
 
   const setThreadGroups = useSetThreadGroups();
-  const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
-    useSidebarOutlines({
-      sections: [
-        ["pinned", pinnedThreads],
-        ["active", projectFolders === null ? activeThreads : []],
-        ["working", workingShelfExpanded ? visibleWorkingThreads : []],
-        ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
-        ["settled", settledShelfExpanded ? renderedSettledThreads : []],
-      ],
-      routeKey: routeRowThreadKey,
-      threadKeys: allOrderedThreadKeys,
-      settledThreads,
-      loadedThreads: threads,
-    });
+  const {
+    outlines,
+    groupOutlines,
+    groupOutlinesByGroup,
+    toggleGroup,
+    orderedThreadKeys,
+    collapsedStarters,
+    nestHidden,
+    toggleNest,
+    nestStatus,
+    lastNestedChild,
+  } = useSidebarOutlines({
+    sections: [
+      ["pinned", pinnedThreads],
+      ["active", projectFolders === null ? activeThreads : []],
+      ["working", workingShelfExpanded ? visibleWorkingThreads : []],
+      ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
+      ["settled", settledShelfExpanded ? renderedSettledThreads : []],
+    ],
+    routeKey: routeRowThreadKey,
+    threadKeys: allOrderedThreadKeys,
+    settledThreads,
+    loadedThreads: threads,
+    nestedChildren,
+    nestedStarter,
+  });
   // Unpin group also covers pinned members the outline hides (other projects, snoozed, settled),
   // since any of them would bring the group back to Pinned.
   const pinnedThreadsByGroup = threadGroups(
@@ -2496,7 +2561,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             section,
             group,
             // A collapsed group keeps the open thread's row, so the user can see where they are.
-            ...(outline.collapsed && key !== routeRowThreadKey ? { hidden: true } : {}),
+            ...((outline.collapsed && key !== routeRowThreadKey) || nestHidden(key)
+              ? { hidden: true }
+              : {}),
           },
         ];
       });
@@ -2637,6 +2704,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = resolveSidebarDropTarget(sidebarListItems, activeKey, overId);
     if (target === null) return null;
     const outline = groupOutlines.get(activeKey);
+    // Nested rows list under their starter, not in order-key order, so a key written next to one
+    // lands somewhere else. Nested threads don't move by drag, and nothing drops beside them.
+    const moved = outline ? outline.members.map(threadShellKey) : [activeKey];
+    if (moved.some((key) => nestedStarter.has(key))) return null;
+    const at = moved.map((key) => target.rows.indexOf(key)).filter((index) => index >= 0);
+    if (at.length > 0) {
+      const before = target.rows[Math.min(...at) - 1];
+      const after = target.rows[Math.max(...at) + 1];
+      if (
+        (before !== undefined && nestedStarter.has(before)) ||
+        (after !== undefined && nestedStarter.has(after))
+      )
+        return null;
+    }
     if (outline) {
       const pinned = target.section === "pinned";
       const order = pinned ? target.pinnedOrder : target.activeOrder;
@@ -3370,6 +3451,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           thread.environmentId,
           messages,
         );
+        const groupsOn = readEnvironmentThreadGroupsEnabled(thread.environmentId);
+        const starterId = threadStarterId(thread);
+        // The server refuses a loop too; leaving the thread's own nested threads out avoids offering one.
+        const nestTargets =
+          groupsOn && thread.group
+            ? searchableThreads.filter(
+                (candidate) =>
+                  candidate.environmentId === thread.environmentId &&
+                  candidate.group?.id === thread.group?.id &&
+                  candidate.id !== thread.id &&
+                  candidate.id !== starterId &&
+                  isListedThreadLineage(candidate.lineage) &&
+                  !nestsUnder(candidate, thread.id, searchableThreads),
+              )
+            : [];
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
         const clicked = await settlePromise(() =>
@@ -3381,8 +3477,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   AuthOrchestrationOperateScope,
                 ),
                 canTriage: threadTriagePermitted(threadRef.environmentId),
-                ...(readEnvironmentThreadGroupsEnabled(thread.environmentId)
-                  ? { grouped: !!thread.group }
+                ...(groupsOn
+                  ? {
+                      grouped: !!thread.group,
+                      nestTargets,
+                      nested: starterId !== null,
+                    }
                   : {}),
                 branch: thread.branch ?? null,
                 isPinned,
@@ -3441,6 +3541,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   messages,
                 );
           if (preset) attemptSnooze(threadRef, preset);
+          return;
+        }
+        if (clicked.value.startsWith("nest:") || clicked.value === "unnest") {
+          const target = nestTargets.find((candidate) => `nest:${candidate.id}` === clicked.value);
+          if (clicked.value !== "unnest" && !target) return;
+          void setThreadLaunchedBy({
+            environmentId: thread.environmentId,
+            input: {
+              threadId: thread.id,
+              launchedBy: target?.id ?? null,
+              expectedLaunchedBy: starterId,
+            },
+          });
           return;
         }
         switch (clicked.value) {
@@ -4059,6 +4172,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
                       const outline = outlines.get(threadKey);
+                      const starterKey = nestedStarter.get(threadKey);
                       const rowVariant = outline
                         ? "outline"
                         : folderRow
@@ -4080,8 +4194,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           thread={thread}
                           variant={rowVariant}
-                          lastInGroup={
-                            outline?.collapsed === true || outline?.members.at(-1) === thread
+                          lastInGroup={outline?.collapsed === true || outline?.last === thread}
+                          nestedCount={outline ? (nestedChildren.get(threadKey)?.length ?? 0) : 0}
+                          nestedCollapsed={collapsedStarters.has(threadKey)}
+                          nestedStatus={nestStatus.get(threadKey) ?? null}
+                          onToggleNested={toggleNest}
+                          nestedChild={
+                            outline === undefined || starterKey === undefined
+                              ? undefined
+                              : lastNestedChild.get(starterKey) === threadKey
+                                ? "last"
+                                : "middle"
                           }
                           followsGroupDrag={outline !== undefined && outline === draggedOutline}
                           dragInGroup={
@@ -4097,6 +4220,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           layout={rowLayout}
                           section={section}
                           navigationParent={
+                            (outline ? starterKey : undefined) ??
                             outline?.id ??
                             folderRow ??
                             (section === "working" || section === "snoozed" || section === "settled"

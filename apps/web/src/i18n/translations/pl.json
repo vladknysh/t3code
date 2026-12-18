@@ -9593,6 +9593,8 @@
   "3c857a9759c68dc6": "Ponowne generowanie…",
   "a63790d180d14271": "Wygeneruj ponownie tytuł",
   "9d28d58651b90271": "Oznacz jako nieprzeczytane",
+  "d5f4f745941af3c5": "Zagnieźdź pod",
+  "83355278cec57eb6": "Usuń zagnieżdżenie",
   "37217296b2d03faf": "Przenieś do projektu…",
   "73b1134b02efda15": "Kontynuuj na innym komputerze…",
   "be9c6f9e4e9bd781": "Przekształć w projekt",
@@ -23233,6 +23235,30 @@
         "many": [0, " podagentów działa"],
         "one": [0, " podagent działa"],
         "other": [0, " podagenta działa"]
+      }
+    ]
+  ],
+  "b0a3c394d8002b14": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Pokaż ", ["count"], " zagnieżdżony wątek"],
+        "few": ["Pokaż ", ["count"], " zagnieżdżone wątki"],
+        "many": ["Pokaż ", ["count"], " zagnieżdżonych wątków"],
+        "other": ["Pokaż ", ["count"], " zagnieżdżonych wątków"]
+      }
+    ]
+  ],
+  "c206b93741c5edb8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ukryj ", ["count"], " zagnieżdżony wątek"],
+        "few": ["Ukryj ", ["count"], " zagnieżdżone wątki"],
+        "many": ["Ukryj ", ["count"], " zagnieżdżonych wątków"],
+        "other": ["Ukryj ", ["count"], " zagnieżdżonych wątków"]
       }
     ]
   ],

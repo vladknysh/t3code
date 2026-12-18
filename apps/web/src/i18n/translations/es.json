@@ -8669,6 +8669,8 @@
   "3c857a9759c68dc6": "Regenerando…",
   "a63790d180d14271": "Regenerar título",
   "9d28d58651b90271": "Marcar como no leído",
+  "d5f4f745941af3c5": "Anidar en",
+  "83355278cec57eb6": "Desanidar",
   "37217296b2d03faf": "Mover a un proyecto…",
   "73b1134b02efda15": "Continuar en otra máquina…",
   "be9c6f9e4e9bd781": "Convertir en proyecto",
@@ -21608,6 +21610,26 @@
       {
         "one": [0, " subagente en ejecución"],
         "other": [0, " subagentes en ejecución"]
+      }
+    ]
+  ],
+  "b0a3c394d8002b14": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar ", ["count"], " hilo anidado"],
+        "other": ["Mostrar ", ["count"], " hilos anidados"]
+      }
+    ]
+  ],
+  "c206b93741c5edb8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ocultar ", ["count"], " hilo anidado"],
+        "other": ["Ocultar ", ["count"], " hilos anidados"]
       }
     ]
   ],

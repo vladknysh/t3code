@@ -550,6 +550,23 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       yield* threadGroupsOn;
       const { threads, projection } = yield* readThread(input.threadId);
       const common = { commandId: yield* newCommandId(), threadId: projection.thread.id };
+      if (input.action === "nest" || input.action === "unnest") {
+        if (input.action === "nest" && input.starterThreadId === undefined) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "nest requires `starterThreadId`, a thread on the same machine.",
+          });
+        }
+        // The server refuses a loop, itself, or a starter it does not have, and says which.
+        const nested = yield* threads
+          .dispatch({
+            ...common,
+            type: "thread.launchedBy.set",
+            launchedBy: input.action === "nest" ? (input.starterThreadId ?? null) : null,
+          })
+          .pipe(Effect.mapError(dispatchFailure));
+        return { sequence: nested.sequence };
+      }
       const current = projection.thread.group ?? null;
       if (input.action === "group" && !input.group) {
         return yield* new OrchestratorMcpFailure({

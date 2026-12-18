@@ -8728,6 +8728,8 @@
   "3c857a9759c68dc6": "Wird neu erzeugt…",
   "a63790d180d14271": "Titel neu erzeugen",
   "9d28d58651b90271": "Als ungelesen markieren",
+  "d5f4f745941af3c5": "Verschachteln unter",
+  "83355278cec57eb6": "Verschachtelung aufheben",
   "37217296b2d03faf": "In ein Projekt verschieben…",
   "73b1134b02efda15": "Auf einem anderen Rechner fortsetzen…",
   "be9c6f9e4e9bd781": "In Projekt umwandeln",
@@ -21701,6 +21703,26 @@
       {
         "one": [0, " Subagent läuft"],
         "other": [0, " Subagenten laufen"]
+      }
+    ]
+  ],
+  "b0a3c394d8002b14": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verschachtelten Thread anzeigen"],
+        "other": [["count"], " verschachtelte Threads anzeigen"]
+      }
+    ]
+  ],
+  "c206b93741c5edb8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verschachtelten Thread ausblenden"],
+        "other": [["count"], " verschachtelte Threads ausblenden"]
       }
     ]
   ],

@@ -1,5 +1,11 @@
 const ROW = "[data-sidebar-row]";
 
+/** The control that opens and closes a row: the row itself, or a starter's nest toggle inside it. */
+const expander = (row: HTMLElement) =>
+  row.hasAttribute("aria-expanded")
+    ? row
+    : row.querySelector<HTMLElement>("[data-nest-toggle][aria-expanded]");
+
 /** Ref callback for a sidebar list; installs its keyboard navigation and returns its cleanup. */
 export function attachSidebarTree(element: HTMLElement | null) {
   return element ? installSidebarTree(element) : undefined;
@@ -123,14 +129,14 @@ export function installSidebarTree(root: HTMLElement) {
         target = rows.at(-1);
         break;
       case "ArrowRight":
-        if (row.getAttribute("aria-expanded") === "false") row.click();
+        if (expander(row)?.getAttribute("aria-expanded") === "false") expander(row)?.click();
         else
           target = rows.find(
             (candidate) => candidate.dataset.sidebarParent === row.dataset.sidebarRow,
           );
         break;
       case "ArrowLeft":
-        if (row.getAttribute("aria-expanded") === "true") row.click();
+        if (expander(row)?.getAttribute("aria-expanded") === "true") expander(row)?.click();
         else
           target = rows.find(
             (candidate) => candidate.dataset.sidebarRow === row.dataset.sidebarParent,

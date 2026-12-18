@@ -214,6 +214,8 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
     modelSelection: ModelSelection,
     runId: Schema.NullOr(RunId),
     status: Schema.NullOr(OrchestrationV2RunStatus),
+    /** The calling thread, which the new one nests under in the sidebar. */
+    launchedBy: Schema.optional(ThreadId),
   }),
   dependencies: [
     ...shared.dependencies,

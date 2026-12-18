@@ -8519,6 +8519,8 @@
   "3c857a9759c68dc6": "Regenerating…",
   "a63790d180d14271": "Regenerate title",
   "9d28d58651b90271": "Mark unread",
+  "d5f4f745941af3c5": "Nest under",
+  "83355278cec57eb6": "Un-nest",
   "37217296b2d03faf": "Move to project…",
   "73b1134b02efda15": "Continue on another machine…",
   "be9c6f9e4e9bd781": "Turn into project",
@@ -21344,6 +21346,26 @@
       {
         "one": [0, " subagent running"],
         "other": [0, " subagents running"]
+      }
+    ]
+  ],
+  "b0a3c394d8002b14": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " nested thread"],
+        "other": ["Show ", ["count"], " nested threads"]
+      }
+    ]
+  ],
+  "c206b93741c5edb8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Hide ", ["count"], " nested thread"],
+        "other": ["Hide ", ["count"], " nested threads"]
       }
     ]
   ],

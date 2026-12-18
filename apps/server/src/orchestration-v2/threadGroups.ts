@@ -4,9 +4,13 @@ import * as NodeCrypto from "node:crypto";
 
 import {
   isListedThreadLineage,
+  threadStarterId,
+  type OrchestrationV2AppThread,
   type OrchestrationV2ThreadShell,
   type ThreadGroup,
+  type ThreadId,
 } from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
 
 const NAME_MAX_LENGTH = 80;
 
@@ -50,3 +54,44 @@ export const newGroupFor = (
   canShareGroup(thread)
     ? { id: NodeCrypto.randomUUID(), name: groupName(thread.title) }
     : undefined;
+
+type StarterCandidate = Pick<
+  OrchestrationV2AppThread,
+  "id" | "launchedBy" | "lineage" | "deletedAt" | "group"
+>;
+
+// Starter chains are short; a longer one is a loop the visited set has not closed yet.
+const MAX_STARTER_CHAIN = 1000;
+
+/**
+ * Why `threadId` cannot nest under `starterId`, or null when it can. `find` reads a thread on this
+ * machine, so a starter elsewhere reads as missing. The starter must share the thread's group
+ * (`groupId`), since nesting shows only inside a group. Walking up from the starter must not reach
+ * `threadId`, or the two would nest under each other.
+ */
+export const starterProblem = Effect.fnUntraced(function* <E, R>(
+  threadId: ThreadId,
+  starterId: ThreadId,
+  find: (id: ThreadId) => Effect.Effect<StarterCandidate | null, E, R>,
+  groupId: string | null,
+) {
+  if (starterId === threadId) return "A thread cannot nest under itself.";
+  const starter = yield* find(starterId);
+  if (starter === null || starter.deletedAt !== null)
+    return `Thread ${starterId} is not on this machine. A thread nests only under a thread on its own machine.`;
+  if (!isListedThreadLineage(starter.lineage))
+    return `Thread ${starterId} is not listed in the sidebar, so nothing can nest under it.`;
+  if ((starter.group?.id ?? null) !== groupId)
+    return `Thread ${starterId} is in another thread group. A thread nests only under a thread in its own group; move it into that group first.`;
+  const seen = new Set<ThreadId>([starterId]);
+  for (let next = threadStarterId(starter); next !== null;) {
+    if (next === threadId)
+      return `Thread ${starterId} is nested under ${threadId}, so ${threadId} cannot nest under it.`;
+    if (seen.has(next) || seen.size > MAX_STARTER_CHAIN)
+      return `The threads above ${starterId} already nest in a loop.`;
+    seen.add(next);
+    const ancestor = yield* find(next);
+    next = ancestor === null ? null : threadStarterId(ancestor);
+  }
+  return null;
+});

@@ -1,8 +1,10 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
+  saveThreadNestChoice,
   threadGroupPullRequestCount,
   threadGroups,
+  threadNestCollapsed,
 } from "@t3tools/client-runtime/state/thread-groups";
 import {
   canSnooze,
@@ -78,6 +80,8 @@ interface Outline {
   readonly id: string;
   readonly group: ThreadGroup;
   readonly members: readonly Thread[];
+  /** The last member a collapsed starter does not hide; its row ends the connector line. */
+  readonly last: Thread;
   /** The Settled page lists only some of the group's loaded settled threads. */
   readonly partial: boolean;
   readonly section: SidebarSection;
@@ -98,6 +102,8 @@ const HEADING_STATUS_RANK: Partial<Record<ThreadListStatus, number>> = {
   waiting: 5,
 };
 const UNREAD_DONE_RANK = 6;
+
+type HeadingStatus = NonNullable<ReturnType<typeof resolveHeadingStatus>>;
 
 /** The status of the member whose row status is most urgent, or null when none has one. */
 function resolveHeadingStatus(
@@ -146,6 +152,7 @@ function sidebarOutlines(
   activeKey: string | null,
   settledThreads: readonly Thread[],
   loadedThreads: readonly Thread[],
+  nestHidden: (key: string) => boolean,
 ) {
   const result = new Map<string, Outline>();
   const settledGroups = threadGroups(settledThreads);
@@ -166,6 +173,7 @@ function sidebarOutlines(
         group: icon ? { ...group, icon } : group,
         section,
         members,
+        last: members.findLast((_, index) => !nestHidden(keys[index]!)) ?? members.at(-1)!,
         partial:
           section === "settled" && (settledGroups.get(groupId)?.length ?? 0) > members.length,
         active: activeKey !== null && keys.includes(activeKey),
@@ -182,6 +190,8 @@ function sidebarOutlines(
 }
 
 const COLLAPSED_GROUPS_KEY = "t3code:sidebar:collapsed-groups";
+// `open:<thread key>` or `closed:<thread key>`: a starter the user opened or closed by hand.
+const NESTED_THREADS_KEY = "t3code:sidebar:nested-threads";
 const CollapsedGroupIds = Schema.Array(Schema.String);
 const MAX_COLLAPSED_GROUPS = 200;
 const NO_COLLAPSED_GROUPS: ReadonlyArray<string> = [];
@@ -200,13 +210,49 @@ export function useSidebarOutlines(input: {
   readonly settledThreads: readonly Thread[];
   /** Every loaded thread, so a heading finds its group's icon in a closed section. */
   readonly loadedThreads: readonly Thread[];
+  /** By starter key: the threads nested under it, in list order. */
+  readonly nestedChildren: ReadonlyMap<string, readonly Thread[]>;
+  /** By nested thread key: its starter's key. */
+  readonly nestedStarter: ReadonlyMap<string, string>;
 }) {
-  const { routeKey, threadKeys } = input;
+  const { routeKey, threadKeys, nestedChildren, nestedStarter } = input;
   const [stored, setStored] = useLocalStorage(
     COLLAPSED_GROUPS_KEY,
     NO_COLLAPSED_GROUPS,
     CollapsedGroupIds,
   );
+  const [savedNests, setSavedNests] = useLocalStorage(
+    NESTED_THREADS_KEY,
+    NO_COLLAPSED_GROUPS,
+    CollapsedGroupIds,
+  );
+  const saved = new Set(savedNests);
+  const collapsedStarters = new Set<string>();
+  for (const [starterKey, children] of nestedChildren) {
+    if (threadNestCollapsed(starterKey, children, saved)) collapsedStarters.add(starterKey);
+  }
+  // A collapsed starter keeps the open thread's row, so the user can see where they are.
+  const nestHidden = (key: string) => {
+    const starter = nestedStarter.get(key);
+    return starter !== undefined && key !== routeKey && collapsedStarters.has(starter);
+  };
+  // Takes the new state from the row, so rows get one callback that never changes.
+  const toggleNest = (starterKey: string, collapse: boolean) =>
+    setSavedNests((ids) => saveThreadNestChoice(ids, starterKey, collapse));
+  // Read only while a starter is closed, as a closed group heading does.
+  const localLastVisitedAtById = useUiStateStore((state) =>
+    collapsedStarters.size > 0 ? state.threadLastVisitedAtById : null,
+  );
+  const nestStatus = new Map<string, HeadingStatus>();
+  const lastNestedChild = new Map<string, string>();
+  for (const [starterKey, children] of nestedChildren) {
+    if (collapsedStarters.has(starterKey) && localLastVisitedAtById) {
+      const status = resolveHeadingStatus(children, localLastVisitedAtById);
+      if (status) nestStatus.set(starterKey, internHeadingStatus(status));
+    }
+    const last = children.findLast((child) => !nestHidden(threadKeyOf(child)));
+    if (last) lastNestedChild.set(starterKey, threadKeyOf(last));
+  }
   const toggleGroup = (section: SidebarSection, groupId: string) => {
     const key = collapseKey(section, groupId);
     // The list can hide a group's threads, so ids it does not show stay saved. The cap bounds storage.
@@ -222,6 +268,7 @@ export function useSidebarOutlines(input: {
     routeKey,
     input.settledThreads,
     input.loadedThreads,
+    nestHidden,
   );
   return {
     /** By thread key. */
@@ -233,11 +280,31 @@ export function useSidebarOutlines(input: {
       [...outlines.values()].map((outline) => [outline.group.id, outline]),
     ),
     toggleGroup,
+    /** Starter keys whose nested threads are hidden. */
+    collapsedStarters,
+    nestHidden,
+    toggleNest,
+    /** By starter key: the most urgent status among its hidden threads. */
+    nestStatus,
+    /** By starter key: the key of its last nested thread that shows. */
+    lastNestedChild,
     // A collapsed group still shows the open thread's row, so settling it finds the thread after it.
     orderedThreadKeys: threadKeys.filter(
-      (key) => key === routeKey || !outlines.get(key)?.collapsed,
+      (key) => key === routeKey || (!outlines.get(key)?.collapsed && !nestHidden(key)),
     ),
   };
+}
+
+const threadKeyOf = (thread: Thread) =>
+  scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+
+// One object for each status, so a collapsed starter's row re-renders only when its status changes.
+const internedHeadingStatuses = new Map<string, HeadingStatus>();
+function internHeadingStatus(status: HeadingStatus) {
+  const key = `${status.status}:${status.unread}:${status.goal}`;
+  let interned = internedHeadingStatuses.get(key);
+  if (!interned) internedHeadingStatuses.set(key, (interned = status));
+  return interned;
 }
 
 export function SidebarThreadGroup(props: {
