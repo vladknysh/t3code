@@ -149,6 +149,7 @@ import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { reportProjectFailure, useProjectPin } from "../hooks/useProjectGroupUpdate";
 import {
   readEnvironmentProviders,
+  useEnvironmentIdentities,
   useEnvironments,
   usePrimaryEnvironmentId,
 } from "../state/environments";
@@ -674,6 +675,7 @@ function OpenCommandPaletteDialog(props: {
   const currentView = viewStack.at(-1)?.view ?? null;
   const { environmentLabelById, projectEnvironmentLocationById } = useEnvironmentLookups();
   const projectGroups = useSortedProjectGroups(environmentLabelById);
+  const environmentIdentities = useEnvironmentIdentities();
   // A pull request's linked threads open as their own list; the finder stays out of it.
   const isLinkedThreadSearch =
     linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
@@ -681,7 +683,7 @@ function OpenCommandPaletteDialog(props: {
   // The thread finder takes `in:`, `on:`, `pr:` and `is:` out of the query; ranking sees the rest.
   const finderQuery = parseThreadFinderQuery(isRootSearch ? deferredQuery : "", {
     projects: projectGroups.map((group) => group.displayName),
-    machines: [...environmentLabelById.values()],
+    machines: environmentIdentities.map((identity) => identity.label),
   });
   const finderFiltering = hasThreadFinderFilters(finderQuery.filters);
   const threadSearchQuery = isRootSearch ? finderQuery.text : "";

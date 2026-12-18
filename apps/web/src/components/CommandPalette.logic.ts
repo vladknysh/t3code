@@ -499,6 +499,11 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
     runThread: (thread: TThread) => Promise<void>;
     /** Makes the environment searchable; pass it only with two or more environments. */
     environmentLabelOf?: (thread: TThread) => string | null;
+    /**
+     * The machine name `on:` matches: the name the sidebar's environment filter lists,
+     * so "Local" never stands in for this machine's own name.
+     */
+    machineNameOf?: (thread: TThread) => string | null;
     /** What `is:working` matches; without it no thread is working. */
     isWorking?: (thread: TThread) => boolean;
   },
@@ -548,7 +553,7 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
           projectId: thread.projectId,
           parentThreadId: thread.lineage.parentThreadId,
           projectTitle: projectTitle ?? null,
-          environmentLabel,
+          environmentLabel: input.machineNameOf?.(thread) ?? environmentLabel,
           pullRequestNumbers: (subject.pullRequests ?? []).map((pullRequest) => pullRequest.number),
           working: input.isWorking?.(thread) ?? false,
           settled: thread.settledOverride === "settled",

@@ -26,7 +26,7 @@ import {
   type ProviderInstanceEntry,
 } from "../providerInstances";
 import { readThreadShell, usePaletteThreadShells } from "../state/entities";
-import { useEnvironments } from "../state/environments";
+import { useEnvironmentIdentities, useEnvironments } from "../state/environments";
 import { environmentPresentations } from "../state/presentation";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { useThreadSearch } from "../state/queries";
@@ -163,6 +163,10 @@ function useThreadActionItems(input: {
     providerEntryByEnvironmentAndInstanceIdAtom,
   );
   const { projectByKey, projectIconFallbacksByKey } = useProjectLookups();
+  // The sidebar's environment filter lists machines by these names; `on:` matches the same.
+  const machineNameById = new Map(
+    useEnvironmentIdentities().map((identity) => [identity.environmentId, identity.label] as const),
+  );
   return buildThreadActionItems(
     {
       threads,
@@ -174,6 +178,7 @@ function useThreadActionItems(input: {
         : {}),
       ...(activeThread ? { activeThread } : {}),
       projectByKey,
+      machineNameOf: (thread) => machineNameById.get(thread.environmentId) ?? null,
       isWorking: isThreadWorking,
       icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
       renderLeadingContent: (thread) => <ThreadRowLeadingStatus thread={thread} />,
