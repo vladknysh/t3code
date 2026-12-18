@@ -1542,7 +1542,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       scopedProjectGroups.length > 0 ||
       (activeSpace === null
         ? group.pinned && !group.archived
-        : activeSpace.projectKeys.includes(group.projectKey)),
+        : activeSpace.projectKeys.includes(group.projectKey) && !group.archived),
   });
 
   const setThreadGroups = useSetThreadGroups();

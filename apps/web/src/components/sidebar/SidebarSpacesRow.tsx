@@ -225,7 +225,12 @@ function SpaceDot(props: {
             onContextMenu={(event) => void showMenu(event)}
             className={cn(
               "relative flex h-5 min-w-5 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-medium outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
-              active ? ["max-w-32 px-1.5", PILL_CLASS[color]] : "hover:bg-sidebar-row-hover",
+              active
+                ? [
+                    "max-w-32 px-1.5 hover:brightness-95 dark:hover:brightness-110",
+                    PILL_CLASS[color],
+                  ]
+                : "hover:bg-sidebar-row-hover",
             )}
           />
         }

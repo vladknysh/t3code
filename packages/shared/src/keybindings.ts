@@ -183,10 +183,11 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   // Spaces use Ctrl on macOS and Alt elsewhere, so the Mod+digit thread jumps keep their keys.
   ...SPACE_JUMP_KEYBINDING_COMMANDS.flatMap((command, index) => [
     { key: `ctrl+${index + 1}`, command, when: "isMac && !terminalFocus" },
-    { key: `alt+${index + 1}`, command, when: "!isMac && !terminalFocus" },
+    // Desktop only: browsers on Linux and Windows use Alt+digit for tabs.
+    { key: `alt+${index + 1}`, command, when: "!isMac && isDesktop && !terminalFocus" },
   ]),
   { key: "ctrl+0", command: "spaces.inbox", when: "isMac && !terminalFocus" },
-  { key: "alt+0", command: "spaces.inbox", when: "!isMac && !terminalFocus" },
+  { key: "alt+0", command: "spaces.inbox", when: "!isMac && isDesktop && !terminalFocus" },
   { key: "ctrl+alt+]", command: "spaces.next", when: "isMac && !terminalFocus" },
   { key: "ctrl+alt+[", command: "spaces.previous", when: "isMac && !terminalFocus" },
   { key: "alt+]", command: "spaces.next", when: "!isMac && !terminalFocus" },

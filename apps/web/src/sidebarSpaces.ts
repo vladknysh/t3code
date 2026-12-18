@@ -63,14 +63,17 @@ export function threadInView(state: SidebarSpaces, view: SpaceView, thread: Spac
   return resolveThreadSpace(state, thread) === (view === "inbox" ? null : view);
 }
 
-/** Places a thread, storing an override only when it would not land there on its own. */
+/**
+ * Places a thread. An explicit target is always stored, even when it matches the project
+ * default, so a later default change never drags the thread along. "inherit" clears it.
+ */
 export function moveThreadToSpace(
   state: SidebarSpaces,
   thread: SpaceThread,
   target: SidebarSpaceId | null | "inherit",
 ): SidebarSpaces {
   const hasOverride = Object.hasOwn(state.threadOverrides, thread.key);
-  if (target === "inherit" || inheritedSpace(state, thread) === target) {
+  if (target === "inherit") {
     if (!hasOverride) return state;
     const { [thread.key]: _removed, ...threadOverrides } = state.threadOverrides;
     return { ...state, threadOverrides };
@@ -79,7 +82,7 @@ export function moveThreadToSpace(
   return { ...state, threadOverrides: { ...state.threadOverrides, [thread.key]: target } };
 }
 
-/** A new thread joins the view it was started from. With Spaces ignored it follows its project. */
+/** A new thread is pinned to the view it was started from. With Spaces ignored it follows its project. */
 export function placeNewThread(
   state: SidebarSpaces,
   view: SpaceView,
@@ -154,6 +157,7 @@ export function setProjectDefaultSpace(
   projectKey: string,
   id: SidebarSpaceId,
 ): SidebarSpaces {
+  if (!spaceExists(state, id)) return state;
   const withMember = setProjectInSpace(state, id, projectKey, true);
   if (withMember.projectDefaults[projectKey] === id) return withMember;
   return { ...withMember, projectDefaults: { ...withMember.projectDefaults, [projectKey]: id } };
@@ -162,7 +166,8 @@ export function setProjectDefaultSpace(
 /** What a delete removed, enough to put it back. */
 export interface DeletedSpace {
   readonly space: SidebarSpace;
-  readonly index: number;
+  /** The Spaces after it at delete time, so undoing several deletes in any order keeps the order. */
+  readonly followingIds: readonly SidebarSpaceId[];
   readonly projectDefaults: Readonly<Record<string, SidebarSpaceId>>;
   readonly threadKeys: readonly string[];
 }
@@ -191,15 +196,17 @@ export function deleteSpace(
   for (const projectKey of Object.keys(projectDefaults)) {
     next = repairProjectDefault(next, projectKey);
   }
-  return { state: next, deleted: { space, index, projectDefaults, threadKeys } };
+  const followingIds = state.spaces.slice(index + 1).map((candidate) => candidate.id);
+  return { state: next, deleted: { space, followingIds, projectDefaults, threadKeys } };
 }
 
 /** Undo for `deleteSpace`. Threads moved by hand since then keep their new place. */
 export function restoreSpace(state: SidebarSpaces, deleted: DeletedSpace): SidebarSpaces {
   if (spaceExists(state, deleted.space.id)) return state;
   const id = deleted.space.id;
+  const next = state.spaces.findIndex((space) => deleted.followingIds.includes(space.id));
   return {
-    spaces: state.spaces.toSpliced(deleted.index, 0, deleted.space),
+    spaces: state.spaces.toSpliced(next === -1 ? state.spaces.length : next, 0, deleted.space),
     projectDefaults: { ...state.projectDefaults, ...deleted.projectDefaults },
     threadOverrides: {
       ...state.threadOverrides,

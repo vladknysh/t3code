@@ -59,9 +59,12 @@ describe("resolveThreadSpace", () => {
 describe("placeNewThread", () => {
   const withHomeDefault = () => setProjectInSpace(twoSpaces(), HOME, "repo-a", true);
 
-  it("stores nothing when the view is the project's default Space", () => {
-    const state = withHomeDefault();
-    expect(placeNewThread(state, HOME, thread("t1"))).toBe(state);
+  it("pins to the view even when it is the project's default, so a later default change keeps it", () => {
+    let state = placeNewThread(withHomeDefault(), HOME, thread("t1"));
+    expect(state.threadOverrides).toEqual({ t1: HOME });
+    state = setProjectDefaultSpace(state, "repo-a", WORK);
+    expect(resolveThreadSpace(state, thread("t1"))).toBe(HOME);
+    expect(resolveThreadSpace(state, thread("t2"))).toBe(WORK);
   });
 
   it("stores an override when the view is another Space", () => {
@@ -69,12 +72,11 @@ describe("placeNewThread", () => {
     expect(next.threadOverrides).toEqual({ t1: WORK });
   });
 
-  it("pins to the Inbox only when the project has a default Space", () => {
-    expect(placeNewThread(withHomeDefault(), "inbox", thread("t1")).threadOverrides).toEqual({
-      t1: null,
-    });
-    const noDefault = twoSpaces();
-    expect(placeNewThread(noDefault, "inbox", thread("t1", "repo-b"))).toBe(noDefault);
+  it("pins to the Inbox, so the thread stays there when its project later joins a Space", () => {
+    let state = placeNewThread(twoSpaces(), "inbox", thread("t1", "repo-b"));
+    expect(state.threadOverrides).toEqual({ t1: null });
+    state = setProjectInSpace(state, WORK, "repo-b", true);
+    expect(resolveThreadSpace(state, thread("t1", "repo-b"))).toBeNull();
   });
 
   it("leaves placement to the project when Spaces are ignored", () => {
@@ -98,6 +100,31 @@ describe("deleteSpace", () => {
     expect(restored.spaces.map((space) => space.id)).toEqual([HOME, WORK]);
     expect(resolveThreadSpace(restored, thread("t1", "repo-b"))).toBe(WORK);
     expect(resolveThreadSpace(restored, thread("t2"))).toBe(WORK);
+  });
+});
+
+describe("restoreSpace", () => {
+  it("keeps the original order when several deletes are undone in order", () => {
+    let state = createSpace(twoSpaces(), { id: "space-c", name: "C" });
+    const first = deleteSpace(state, HOME);
+    const second = deleteSpace(first.state, WORK);
+    state = restoreSpace(second.state, first.deleted!);
+    state = restoreSpace(state, second.deleted!);
+    expect(state.spaces.map((space) => space.id)).toEqual([HOME, WORK, "space-c"]);
+  });
+
+  it("keeps the order when several deletes are undone newest first", () => {
+    let state = createSpace(twoSpaces(), { id: "space-c", name: "C" });
+    const first = deleteSpace(state, HOME);
+    const second = deleteSpace(first.state, WORK);
+    state = restoreSpace(second.state, second.deleted!);
+    state = restoreSpace(state, first.deleted!);
+    expect(state.spaces.map((space) => space.id)).toEqual([HOME, WORK, "space-c"]);
+  });
+
+  it("ignores a default that points to a deleted Space", () => {
+    const state = twoSpaces();
+    expect(setProjectDefaultSpace(state, "repo-a", "space-gone")).toBe(state);
   });
 });
 

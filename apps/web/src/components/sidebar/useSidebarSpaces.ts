@@ -132,10 +132,11 @@ export function useSidebarSpaces(input: {
 }) {
   const { router, projectGroups, threads, routeThreadRef, routeDraftProjectId, onSwitch } = input;
   const state = useSidebarSpacesState();
-  const view = resolveSpaceView(
-    state,
-    useUiStateStore((store) => store.sidebarSpaceView),
-  );
+  const storedView = useUiStateStore((store) => store.sidebarSpaceView);
+  const view = resolveSpaceView(state, storedView);
+  // The active Space was deleted (here or on another window). Not while settings are still empty
+  // on startup, or a reload would forget the active Space.
+  const viewMissing = state.spaces.length > 0 && storedView !== view;
   const enabled = state.spaces.length > 0;
   const projectKeyByPhysicalKey = new Map(
     projectGroups.flatMap((group) =>
@@ -230,6 +231,22 @@ export function useSidebarSpaces(input: {
       parent: routeParentKey === null ? null : { key: routeParentKey, projectKey: routeProjectKey },
     });
   }, [routeKey, routeProjectKey, routeParentKey, routeResolvable]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- when the active Space is deleted, the open thread may now live elsewhere; show the view that holds it instead of hiding it
+  useEffect(() => {
+    if (!viewMissing) return;
+    if (routeResolvable && routeKey !== null) {
+      followRouteThread({
+        key: routeKey,
+        projectKey: routeProjectKey,
+        parent:
+          routeParentKey === null ? null : { key: routeParentKey, projectKey: routeProjectKey },
+      });
+    }
+    // Still pointing at the deleted Space: the open thread was in the Inbox, or none is open.
+    if (readSpaceView() === useUiStateStore.getState().sidebarSpaceView) return;
+    useUiStateStore.setState({ sidebarSpaceView: "inbox" });
+  }, [viewMissing, routeKey, routeProjectKey, routeParentKey, routeResolvable]);
 
   const navigateToLastThread = (target: SpaceView) => {
     const latest = readSidebarSpaces();
