@@ -22,6 +22,8 @@ const completedRun: ThreadRunSummary = {
   assistantMessageId: null,
 };
 
+const NOW = "2026-12-18T11:00:00.000Z";
+
 const idle = {
   hasPendingApprovals: false,
   hasPendingUserInput: false,
@@ -32,35 +34,62 @@ const idle = {
 
 describe("threadAttentionBucket", () => {
   it("counts a running agent as working", () => {
-    expect(threadAttentionBucket({ ...idle, runtime: runtime("running") })).toBe("working");
+    expect(threadAttentionBucket({ ...idle, runtime: runtime("running") }, NOW)).toBe("working");
   });
 
   it("puts approvals, questions and failures under needs you", () => {
-    expect(threadAttentionBucket({ ...idle, hasPendingApprovals: true })).toBe("needsYou");
-    expect(threadAttentionBucket({ ...idle, hasPendingUserInput: true })).toBe("needsYou");
-    expect(threadAttentionBucket({ ...idle, runtime: runtime("failed") })).toBe("needsYou");
+    expect(threadAttentionBucket({ ...idle, hasPendingApprovals: true }, NOW)).toBe("needsYou");
+    expect(threadAttentionBucket({ ...idle, hasPendingUserInput: true }, NOW)).toBe("needsYou");
+    expect(threadAttentionBucket({ ...idle, runtime: runtime("failed") }, NOW)).toBe("needsYou");
   });
 
   it("counts a result finished after the last visit as done, and drops it once opened", () => {
-    expect(threadAttentionBucket({ ...idle, lastVisitedAt: "2026-12-18T10:04:00.000Z" })).toBe(
+    expect(threadAttentionBucket({ ...idle, lastVisitedAt: "2026-12-18T10:04:00.000Z" }, NOW)).toBe(
       "done",
     );
-    expect(threadAttentionBucket(idle)).toBeNull();
+    expect(threadAttentionBucket(idle, NOW)).toBeNull();
+  });
+
+  it("leaves out settled and snoozed threads unless they work", () => {
+    const unread = { ...idle, lastVisitedAt: "2026-12-18T10:04:00.000Z" };
+    const settled = { settledOverride: "settled" as const };
+    const snoozed = {
+      snoozedAt: "2026-12-18T10:30:00.000Z",
+      snoozedUntil: "2026-12-19T09:00:00.000Z",
+    };
+    expect(threadAttentionBucket({ ...unread, ...settled }, NOW)).toBeNull();
+    expect(threadAttentionBucket({ ...unread, ...snoozed }, NOW)).toBeNull();
+    expect(
+      threadAttentionBucket({ ...idle, ...settled, hasPendingApprovals: true }, NOW),
+    ).toBeNull();
+    expect(threadAttentionBucket({ ...idle, ...settled, runtime: runtime("running") }, NOW)).toBe(
+      "working",
+    );
+    // A snooze that has ended no longer hides the result.
+    expect(threadAttentionBucket({ ...unread, ...snoozed }, "2026-12-19T10:00:00.000Z")).toBe(
+      "done",
+    );
   });
 
   it("leaves out a thread blocked on another thread", () => {
     expect(
-      threadAttentionBucket({ ...idle, runtime: runtime("running"), blockedOnThreadWait: true }),
+      threadAttentionBucket(
+        { ...idle, runtime: runtime("running"), blockedOnThreadWait: true },
+        NOW,
+      ),
     ).toBeNull();
   });
 
   it("leaves out work on a machine that is offline", () => {
     expect(
-      threadAttentionBucket({
-        ...idle,
-        runtime: runtime("running"),
-        connectionPhase: "offline",
-      }),
+      threadAttentionBucket(
+        {
+          ...idle,
+          runtime: runtime("running"),
+          connectionPhase: "offline",
+        },
+        NOW,
+      ),
     ).toBeNull();
   });
 });
@@ -70,7 +99,7 @@ describe("summarizeThreadAttention", () => {
     const a = { ...idle, id: "a", runtime: runtime("running") };
     const b = { ...idle, id: "b", hasPendingApprovals: true };
     const c = { ...idle, id: "c", runtime: runtime("running") };
-    const summary = summarizeThreadAttention([a, b, c, { ...idle, id: "d" }]);
+    const summary = summarizeThreadAttention([a, b, c, { ...idle, id: "d" }], NOW);
     expect(summary.working.map((thread) => thread.id)).toEqual(["a", "c"]);
     expect(summary.needsYou.map((thread) => thread.id)).toEqual(["b"]);
     expect(summary.done).toEqual([]);

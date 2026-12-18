@@ -4141,11 +4141,13 @@ const make = Effect.gen(function* () {
               .getShellSnapshot({ location: "active", threadIds: listed.map(({ id }) => id) })
               .pipe(Effect.mapError(attentionFailure))).threads;
       const order = new Map(listed.map(({ id }, index) => [id, index]));
+      const now = DateTime.formatIso(yield* DateTime.now);
       const summary = summarizeThreadAttention(
         shells
           .filter((shell) => shell.archivedAt === null)
           .toSorted((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0))
           .map((shell) => ({ shell, ...scopeThreadShell(scope.environmentId, shell) })),
+        now,
       );
       const wanted = new Set(input.buckets?.length ? input.buckets : THREAD_ATTENTION_BUCKETS);
       const limit = input.limit ?? DEFAULT_THREAD_ATTENTION_LIMIT;
