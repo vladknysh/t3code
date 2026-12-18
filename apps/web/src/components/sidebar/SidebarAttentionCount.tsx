@@ -61,6 +61,8 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount() {
   const gt = useGT();
   const counts = useAtomValue(countsAtom);
   const label = gt`${{ working: counts.working }} working, ${{ needsYou: counts.needsYou }} need you, ${{ done: counts.done }} done`;
+  // The environment filter narrows the thread list, not this count: it is the whole fleet's momentum.
+  const scope = gt`Counts every machine, even when the sidebar is filtered.`;
   return (
     <SidebarMenuItem
       data-sidebar-attention=""
@@ -76,7 +78,7 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount() {
               }
             />
           }
-          label={label}
+          label={`${label}. ${scope}`}
         >
           <span className="flex items-center gap-2 tabular-nums">
             {/* Working stays visible at zero, greyed, so an idle fleet reads as idle. */}

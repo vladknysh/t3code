@@ -23892,5 +23892,6 @@
   "1b7c524fccf06537": "Vous attend",
   "d251be30c475ce08": "Terminé, non lu",
   "ff1728d6a7065373": "En cours",
-  "5b3752cf54f9e2a0": "Aucun agent ne travaille, et rien ne vous attend."
+  "5b3752cf54f9e2a0": "Aucun agent ne travaille, et rien ne vous attend.",
+  "58a73944b6c081e2": "Compte toutes les machines, même quand la barre latérale est filtrée."
 }
