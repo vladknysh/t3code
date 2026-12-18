@@ -25475,5 +25475,17 @@
   "db7510b9fd01d062": "Nadpisania",
   "4b0d04596075e4c8": "Każde repozytorium używa konta domyślnego. Dodaj nadpisanie, aby użyć innego loginu dla właściciela lub repozytorium.",
   "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
-  "d474542c17ada902": "Dodaj nadpisanie"
+  "d474542c17ada902": "Dodaj nadpisanie",
+  "734a550c8f961367": [
+    ["working"],
+    " pracuje, ",
+    ["needsYou"],
+    " czeka na ciebie, ",
+    ["done"],
+    " gotowe"
+  ],
+  "1b7c524fccf06537": "Czeka na ciebie",
+  "d251be30c475ce08": "Gotowe, nieprzeczytane",
+  "ff1728d6a7065373": "Pracuje",
+  "5b3752cf54f9e2a0": "Żaden agent nie pracuje i nic na ciebie nie czeka."
 }

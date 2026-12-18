@@ -23781,5 +23781,17 @@
   "db7510b9fd01d062": "Substituições",
   "4b0d04596075e4c8": "Todos os repositórios usam a conta padrão. Adicione uma substituição para usar outro login em um proprietário ou repositório.",
   "1c62629150f90c20": "Todos os repositórios deste proprietário",
-  "d474542c17ada902": "Adicionar substituição"
+  "d474542c17ada902": "Adicionar substituição",
+  "734a550c8f961367": [
+    ["working"],
+    " trabalhando, ",
+    ["needsYou"],
+    " precisam de você, ",
+    ["done"],
+    " prontas"
+  ],
+  "1b7c524fccf06537": "Precisa de você",
+  "d251be30c475ce08": "Pronta, não lida",
+  "ff1728d6a7065373": "Trabalhando",
+  "5b3752cf54f9e2a0": "Nenhum agente está trabalhando e nada espera por você."
 }

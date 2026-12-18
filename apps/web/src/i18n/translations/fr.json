@@ -23880,5 +23880,17 @@
   "db7510b9fd01d062": "Remplacements",
   "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
-  "d474542c17ada902": "Ajouter un remplacement"
+  "d474542c17ada902": "Ajouter un remplacement",
+  "734a550c8f961367": [
+    ["working"],
+    " en cours, ",
+    ["needsYou"],
+    " vous attendent, ",
+    ["done"],
+    " terminés"
+  ],
+  "1b7c524fccf06537": "Vous attend",
+  "d251be30c475ce08": "Terminé, non lu",
+  "ff1728d6a7065373": "En cours",
+  "5b3752cf54f9e2a0": "Aucun agent ne travaille, et rien ne vous attend."
 }

@@ -23605,5 +23605,17 @@
   "db7510b9fd01d062": "Åsidosättningar",
   "4b0d04596075e4c8": "Alla repon använder standardkontot. Lägg till en åsidosättning för att använda en annan inloggning för en ägare eller ett repo.",
   "1c62629150f90c20": "Alla repon som ägaren har",
-  "d474542c17ada902": "Lägg till åsidosättning"
+  "d474542c17ada902": "Lägg till åsidosättning",
+  "734a550c8f961367": [
+    ["working"],
+    " arbetar, ",
+    ["needsYou"],
+    " behöver dig, ",
+    ["done"],
+    " klara"
+  ],
+  "1b7c524fccf06537": "Behöver dig",
+  "d251be30c475ce08": "Klar, oläst",
+  "ff1728d6a7065373": "Arbetar",
+  "5b3752cf54f9e2a0": "Ingen agent arbetar, och inget väntar på dig."
 }

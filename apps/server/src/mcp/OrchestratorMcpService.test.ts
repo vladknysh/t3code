@@ -5192,3 +5192,70 @@ describe("OrchestratorMcpService thread stop", () => {
       }),
   );
 });
+
+it.layer(layerMcpSupportBase)("OrchestratorMcpService thread attention", (it) => {
+  const client: McpInvocationScope = {
+    environmentId: EnvironmentId.make("environment:thread-attention"),
+    requestNamespace: "client:thread-attention",
+    thread: undefined,
+    client: { sessionId: "thread-attention", label: "Claude Code", access: "full-access" },
+    capabilities: new Set(["orchestration"]),
+    issuedAt: 1,
+  };
+  const finished = (id: string, visited: string): OrchestrationV2ThreadShell => ({
+    ...liveThreadShell(ThreadId.make(id), { activeRunId: null }),
+    latestRunId: RunId.make(`run:${id}`),
+    status: "completed",
+    latestRunCompletedAt: DateTime.makeUnsafe("2026-01-01T00:10:00Z"),
+    lastVisitedAt: DateTime.makeUnsafe(visited),
+  });
+  const shells: ReadonlyArray<OrchestrationV2ThreadShell> = [
+    { ...liveThreadShell(ThreadId.make("thread:running")), latestRunId: RunId.make("run:r") },
+    {
+      ...finished("thread:approval", "2026-01-01T00:20:00Z"),
+      pendingRuntimeRequest: {
+        id: RuntimeRequestId.make("request:approval"),
+        kind: "command",
+        createdAt: DateTime.makeUnsafe("2026-01-01T00:11:00Z"),
+      },
+    },
+    finished("thread:unread", "2026-01-01T00:05:00Z"),
+    finished("thread:read", "2026-01-01T00:20:00Z"),
+  ];
+  const service = layerOrchestratorMcp({
+    wrapThreads: (real) =>
+      ThreadManagementService.ThreadManagementService.of({
+        ...real,
+        listProjectThreads: () => Effect.succeed(shells),
+        getShellSnapshot: () => Effect.succeed(makeShellSnapshot(shells)),
+      }),
+  });
+
+  it.effect("buckets threads the way the sidebar footer counts them", () =>
+    Effect.gen(function* () {
+      const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+      const result = yield* mcp.threadAttention(client, {});
+      assert.deepStrictEqual(result.counts, { needsYou: 1, done: 1, working: 1 });
+      assert.deepStrictEqual(
+        [
+          result.threads.needsYou.map((thread) => [thread.threadId, thread.reason]),
+          result.threads.done.map((thread) => thread.threadId),
+          result.threads.working.map((thread) => thread.threadId),
+        ],
+        [[["thread:approval", "approval"]], ["thread:unread"], ["thread:running"]],
+      );
+    }).pipe(Effect.provide(service)),
+  );
+
+  it.effect("keeps full counts while listing only the buckets asked for", () =>
+    Effect.gen(function* () {
+      const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+      const result = yield* mcp.threadAttention(client, { buckets: ["working"] });
+      assert.deepStrictEqual(result.counts, { needsYou: 1, done: 1, working: 1 });
+      assert.deepStrictEqual(
+        [result.threads.needsYou.length, result.threads.done.length, result.threads.working.length],
+        [0, 0, 1],
+      );
+    }).pipe(Effect.provide(service)),
+  );
+});

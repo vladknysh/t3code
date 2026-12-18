@@ -30,6 +30,8 @@ import {
   OrchestratorMcpThreadForceStopInput,
   OrchestratorMcpThreadInterruptInput,
   OrchestratorMcpThreadInterruptResult,
+  OrchestratorMcpThreadAttentionInput,
+  OrchestratorMcpThreadAttentionResult,
   OrchestratorMcpThreadListInput,
   OrchestratorMcpThreadListResult,
   OrchestratorMcpThreadReadInput,
@@ -256,6 +258,20 @@ const ThreadListTool = Tool.make("t3_thread_list", {
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true);
 
+const ThreadAttentionTool = Tool.make("t3_thread_attention", {
+  description:
+    'Count and list the threads the user should look at, as the sidebar footer shows them: `needsYou` (approval, question, failure), `done` (finished since the user last opened it), `working`. Use it to answer "what\'s running?" or "what needs me?". One environment per call; pass `environmentId` for a linked one. Name threads by their `link`.',
+  parameters: OrchestratorMcpThreadAttentionInput,
+  success: OrchestratorMcpThreadAttentionResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies,
+})
+  .annotate(Tool.Title, "What needs attention")
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, true);
+
 const ThreadReadTool = Tool.make("t3_thread_read", {
   description:
     "Read any thread by id. View `messages` (default) or `activity` (all items). Newest first; older: `beforePosition=earlierPosition`; from the start: `afterPosition=-1`, then `nextPosition`. Cut-off text: `itemId`, `textOffset=nextTextOffset`. Reading a child's final result marks it delivered. In your reply, name it as its `link` verbatim.",
@@ -409,6 +425,7 @@ export const OrchestratorToolkit = Toolkit.make(
   RequestSecretTool,
   CreateThreadsTool,
   ThreadListTool,
+  ThreadAttentionTool,
   ThreadReadTool,
   ThreadUpdateTool,
   ThreadSendTool,

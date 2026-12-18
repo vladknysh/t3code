@@ -23843,5 +23843,17 @@
   "db7510b9fd01d062": "Überschreibungen",
   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
-  "d474542c17ada902": "Überschreibung hinzufügen"
+  "d474542c17ada902": "Überschreibung hinzufügen",
+  "734a550c8f961367": [
+    ["working"],
+    " arbeiten, ",
+    ["needsYou"],
+    " brauchen dich, ",
+    ["done"],
+    " fertig"
+  ],
+  "1b7c524fccf06537": "Braucht dich",
+  "d251be30c475ce08": "Fertig, ungelesen",
+  "ff1728d6a7065373": "Arbeitet",
+  "5b3752cf54f9e2a0": "Kein Agent arbeitet, und nichts wartet auf dich."
 }

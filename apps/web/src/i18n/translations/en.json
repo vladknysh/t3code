@@ -23464,5 +23464,10 @@
   "db7510b9fd01d062": "Overrides",
   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
   "1c62629150f90c20": "All of this owner's repositories",
-  "d474542c17ada902": "Add override"
+  "d474542c17ada902": "Add override",
+  "734a550c8f961367": [["working"], " working, ", ["needsYou"], " need you, ", ["done"], " done"],
+  "1b7c524fccf06537": "Needs you",
+  "d251be30c475ce08": "Done, unread",
+  "ff1728d6a7065373": "Working",
+  "5b3752cf54f9e2a0": "No agent is working, and nothing waits on you."
 }
