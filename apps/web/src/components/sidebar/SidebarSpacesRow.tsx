@@ -5,7 +5,7 @@ import {
   type SidebarSpaces,
 } from "@t3tools/contracts";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
-import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { ListFilterIcon, PlusIcon } from "lucide-react";
 import { type MouseEvent as ReactMouseEvent, useRef, useState } from "react";
 
@@ -120,8 +120,8 @@ export function SidebarSpacesRow({
       </div>
     );
   }
-  const activeSpace = state.spaces.find((space) => space.id === view);
-  const activeName = view === "inbox" ? gt`Inbox` : activeSpace?.name;
+  const activeName =
+    view === "inbox" ? gt`Inbox` : state.spaces.find((space) => space.id === view)?.name;
   return (
     <div className="flex min-w-0 flex-col">
       <div
@@ -200,8 +200,9 @@ export function SidebarSpacesRow({
           </SharedTooltipTrigger>
         ) : null}
       </div>
-      {activeName === undefined ? null : (
-        <SpaceStatusLine name={activeName} space={activeSpace} counts={activeViewCounts} />
+      {/* Nothing to break down in a quiet Space: a lone muted "0" is noise. */}
+      {activeName === undefined || !hasAttention(activeViewCounts) ? null : (
+        <SpaceStatusLine name={activeName} counts={activeViewCounts} />
       )}
     </div>
   );
@@ -216,29 +217,20 @@ function SpaceThreadCount(props: { readonly count: number }) {
  * What runs in the active Space, as the footer chip shows it for everything: the same icons,
  * colors and rules, only this Space's threads. Read-only; the footer chip lists the threads.
  */
-function SpaceStatusLine(props: {
-  readonly name: string;
-  readonly space: SidebarSpace | undefined;
-  readonly counts: AttentionCounts;
-}) {
+const hasAttention = (counts: AttentionCounts) =>
+  counts.working + counts.waiting + counts.needsYou + counts.done > 0;
+
+function SpaceStatusLine(props: { readonly name: string; readonly counts: AttentionCounts }) {
   const gt = useGT();
+  // The pill above already names the Space and its total, so this line only breaks the total
+  // down. The name stays in the label for screen readers.
   return (
     <div
       role="status"
       aria-label={`${props.name}: ${attentionCountsLabel(gt, props.counts)}`}
-      className="flex min-w-0 items-center justify-between gap-2 px-3 pt-1 text-xs text-sidebar-muted-foreground"
+      className="flex h-5 min-w-0 items-center px-3 pt-1 text-xs text-sidebar-muted-foreground"
     >
-      <span className="flex min-w-0 items-center gap-1.5">
-        {props.space?.icon === undefined ? null : <SpaceMark space={props.space} />}
-        <span className="min-w-0 truncate">
-          <T>
-            In <Var>{props.name}</Var>
-          </T>
-        </span>
-      </span>
-      <span className="flex h-5 shrink-0 items-center rounded-full border border-sidebar-border px-1.5">
-        <AttentionCountItems counts={props.counts} />
-      </span>
+      <AttentionCountItems counts={props.counts} />
     </div>
   );
 }
