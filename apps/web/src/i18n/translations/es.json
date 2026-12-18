@@ -23772,5 +23772,68 @@
   "db7510b9fd01d062": "Anulaciones",
   "4b0d04596075e4c8": "Todos los repositorios usan la cuenta predeterminada. Añade una anulación para usar otro inicio de sesión en un propietario o repositorio.",
   "1c62629150f90c20": "Todos los repositorios de este propietario",
-  "d474542c17ada902": "Añadir anulación"
+  "d474542c17ada902": "Añadir anulación",
+  "8d4ef168075d609b": "Instalar la build aprobada del fork en todas las máquinas",
+  "15c0fdb1423b9698": "Comprobar la build del fork con la nightly más reciente",
+  "ce5fed26644a49e8": "Aprobar la build comprobada del fork",
+  "286a9d77030ab08b": "Hay una build aprobada del fork lista para instalar",
+  "b2e61dce97d32054": "La build más reciente del fork no pasó sus comprobaciones",
+  "64fded2c0788d304": "Comprobando una build del fork",
+  "6a518c21c3732f65": "Instalando la build aprobada",
+  "564562f2fa434f2b": "Una build nueva espera comprobación y aprobación",
+  "985ee21c9df24d28": "Esta máquina ejecuta la build aprobada del fork",
+  "75825245b8189747": "Instalar en todas las máquinas",
+  "69b45516249da579": "Comprobar con la nightly más reciente",
+  "b7991fc888de06db": "Aprobar esta build",
+  "b62a16ff6d53ef0f": "Datos de demostración. Estos botones no hacen nada.",
+  "adb882bdf3ae9030": ["Build ", { "i": 1, "v": "v" }, " con nightly", " ", { "i": 2, "v": "v" }],
+  "f1f9a0a56b635528": "Todavía no se ha comprobado ninguna build en esta máquina.",
+  "3ae9795ab1c02113": [
+    "Ejecutando ",
+    { "i": 1, "v": "v" },
+    ", aprobada",
+    " ",
+    { "i": 2, "v": "v" }
+  ],
+  "018f2572bf164ce9": "¿Instalar la build aprobada en todas las máquinas? T3 Code se reiniciará.",
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Revisó la puerta de publicación del fork ", ["count"], " vez"],
+        "other": ["Revisó la puerta de publicación del fork ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó revisar la puerta de publicación del fork ", ["count"], " vez"],
+        "other": ["Intentó revisar la puerta de publicación del fork ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Avanzó una compilación del fork ", ["count"], " vez"],
+        "other": ["Avanzó compilaciones del fork ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó avanzar una compilación del fork ", ["count"], " vez"],
+        "other": ["Intentó avanzar compilaciones del fork ", ["count"], " veces"]
+      }
+    ]
+  ]
 }

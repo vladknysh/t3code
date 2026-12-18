@@ -6,12 +6,21 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import { Command, Flag } from "effect/cli";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
 import { BUILD_MIGRATION_HEAD, runMigrations } from "../src/persistence/Migrations.ts";
+
+class IntegrityCheckError extends Schema.TaggedError<IntegrityCheckError>()("IntegrityCheckError", {
+  result: Schema.String,
+}) {
+  override get message(): string {
+    return `quick_check failed: ${this.result}`;
+  }
+}
 
 const check = Command.make("fork-migrate-check", { db: Flag.String("db") }, ({ db }) =>
   Effect.gen(function* () {
@@ -20,11 +29,9 @@ const check = Command.make("fork-migrate-check", { db: Flag.String("db") }, ({ d
     const executed = yield* runMigrations();
     const [integrity] = yield* sql<{ readonly quick_check: string }>`PRAGMA quick_check`;
     if (integrity?.quick_check !== "ok") {
-      return yield* Effect.fail(new Error(`quick_check failed: ${integrity?.quick_check}`));
+      return yield* new IntegrityCheckError({ result: integrity?.quick_check ?? "no result" });
     }
-    yield* Console.log(
-      JSON.stringify({ ok: true, head: BUILD_MIGRATION_HEAD, executed: executed.length }),
-    );
+    yield* Console.log(`ok: migration head ${BUILD_MIGRATION_HEAD}, ran ${executed.length}`);
   }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: db }))),
 );
 

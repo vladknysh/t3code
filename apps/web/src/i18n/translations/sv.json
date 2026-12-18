@@ -23605,5 +23605,62 @@
   "db7510b9fd01d062": "Åsidosättningar",
   "4b0d04596075e4c8": "Alla repon använder standardkontot. Lägg till en åsidosättning för att använda en annan inloggning för en ägare eller ett repo.",
   "1c62629150f90c20": "Alla repon som ägaren har",
-  "d474542c17ada902": "Lägg till åsidosättning"
+  "d474542c17ada902": "Lägg till åsidosättning",
+  "8d4ef168075d609b": "Installera godkänt fork-bygge på alla datorer",
+  "15c0fdb1423b9698": "Kontrollera fork-bygget mot senaste nightly",
+  "ce5fed26644a49e8": "Godkänn kontrollerat fork-bygge",
+  "286a9d77030ab08b": "Ett godkänt fork-bygge är redo att installeras",
+  "b2e61dce97d32054": "Det senaste fork-bygget klarade inte sina kontroller",
+  "64fded2c0788d304": "Kontrollerar ett fork-bygge",
+  "6a518c21c3732f65": "Installerar det godkända bygget",
+  "564562f2fa434f2b": "Ett nytt bygge väntar på kontroll och godkännande",
+  "985ee21c9df24d28": "Den här datorn kör det godkända fork-bygget",
+  "75825245b8189747": "Installera på alla datorer",
+  "69b45516249da579": "Kontrollera mot senaste nightly",
+  "b7991fc888de06db": "Godkänn det här bygget",
+  "b62a16ff6d53ef0f": "Demodata. Knapparna här gör ingenting.",
+  "adb882bdf3ae9030": ["Bygge ", { "i": 1, "v": "v" }, " med nightly", " ", { "i": 2, "v": "v" }],
+  "f1f9a0a56b635528": "Inget bygge har kontrollerats på den här datorn än.",
+  "3ae9795ab1c02113": ["Kör ", { "i": 1, "v": "v" }, ", godkänt", " ", { "i": 2, "v": "v" }],
+  "018f2572bf164ce9": "Installera det godkända bygget på alla datorer? T3 Code startas om.",
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kontrollerade forkens releasespärr ", ["count"], " gång"],
+        "other": ["Kontrollerade forkens releasespärr ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte kontrollera forkens releasespärr ", ["count"], " gång"],
+        "other": ["Försökte kontrollera forkens releasespärr ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Flyttade fram ett fork-bygge ", ["count"], " gång"],
+        "other": ["Flyttade fram fork-byggen ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte flytta fram ett fork-bygge ", ["count"], " gång"],
+        "other": ["Försökte flytta fram fork-byggen ", ["count"], " gånger"]
+      }
+    ]
+  ]
 }

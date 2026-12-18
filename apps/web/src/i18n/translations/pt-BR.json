@@ -23781,5 +23781,68 @@
   "db7510b9fd01d062": "Substituições",
   "4b0d04596075e4c8": "Todos os repositórios usam a conta padrão. Adicione uma substituição para usar outro login em um proprietário ou repositório.",
   "1c62629150f90c20": "Todos os repositórios deste proprietário",
-  "d474542c17ada902": "Adicionar substituição"
+  "d474542c17ada902": "Adicionar substituição",
+  "8d4ef168075d609b": "Instalar o build aprovado do fork em todas as máquinas",
+  "15c0fdb1423b9698": "Verificar o build do fork com a nightly mais recente",
+  "ce5fed26644a49e8": "Aprovar o build verificado do fork",
+  "286a9d77030ab08b": "Um build aprovado do fork está pronto para instalar",
+  "b2e61dce97d32054": "O build mais recente do fork falhou nas verificações",
+  "64fded2c0788d304": "Verificando um build do fork",
+  "6a518c21c3732f65": "Instalando o build aprovado",
+  "564562f2fa434f2b": "Um novo build aguarda verificação e aprovação",
+  "985ee21c9df24d28": "Esta máquina executa o build aprovado do fork",
+  "75825245b8189747": "Instalar em todas as máquinas",
+  "69b45516249da579": "Verificar com a nightly mais recente",
+  "b7991fc888de06db": "Aprovar este build",
+  "b62a16ff6d53ef0f": "Dados de demonstração. Estes botões não fazem nada.",
+  "adb882bdf3ae9030": ["Build ", { "i": 1, "v": "v" }, " com nightly", " ", { "i": 2, "v": "v" }],
+  "f1f9a0a56b635528": "Nenhum build foi verificado nesta máquina ainda.",
+  "3ae9795ab1c02113": [
+    "Executando ",
+    { "i": 1, "v": "v" },
+    ", aprovado",
+    " ",
+    { "i": 2, "v": "v" }
+  ],
+  "018f2572bf164ce9": "Instalar o build aprovado em todas as máquinas? O T3 Code será reiniciado.",
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Verificou o portão de lançamento do fork ", ["count"], " vez"],
+        "other": ["Verificou o portão de lançamento do fork ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou verificar o portão de lançamento do fork ", ["count"], " vez"],
+        "other": ["Tentou verificar o portão de lançamento do fork ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Avançou um build do fork ", ["count"], " vez"],
+        "other": ["Avançou builds do fork ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou avançar um build do fork ", ["count"], " vez"],
+        "other": ["Tentou avançar builds do fork ", ["count"], " vezes"]
+      }
+    ]
+  ]
 }

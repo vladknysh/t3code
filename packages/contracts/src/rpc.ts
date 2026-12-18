@@ -502,6 +502,12 @@ import {
   HomeWidgetListResult,
 } from "./homeWidget.ts";
 import {
+  ForkGateError,
+  ForkGateReleaseInput,
+  ForkGateReleaseResult,
+  ForkGateStatus,
+} from "./forkGate.ts";
+import {
   SecretRequestAnswerInput,
   SecretRequestError,
   SecretStorePastedInput,
@@ -718,6 +724,8 @@ export const WS_METHODS = {
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
+  forkGateStatus: "forkGate.status",
+  forkGateRelease: "forkGate.release",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2711,6 +2719,18 @@ const WsHomeWidgetsApplyEditsRpc = Rpc.make(WS_METHODS.homeWidgetsApplyEdits, {
   error: Schema.Union([HomeWidgetError, EnvironmentAuthorizationError]),
 });
 
+const WsForkGateStatusRpc = Rpc.make(WS_METHODS.forkGateStatus, {
+  payload: Schema.Struct({}),
+  success: ForkGateStatus,
+  error: Schema.Union([ForkGateError, EnvironmentAuthorizationError]),
+});
+
+const WsForkGateReleaseRpc = Rpc.make(WS_METHODS.forkGateRelease, {
+  payload: ForkGateReleaseInput,
+  success: ForkGateReleaseResult,
+  error: Schema.Union([ForkGateError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2874,6 +2894,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,
   WsHomeWidgetsApplyEditsRpc,
+  WsForkGateStatusRpc,
+  WsForkGateReleaseRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

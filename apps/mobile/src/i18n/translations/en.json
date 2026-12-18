@@ -14309,5 +14309,45 @@
   "1200e62a6d540c14": [["hop"], " · Not checked"],
   "35191466396e93e0": ["+", ["percent"], "% now"],
   "eb1790e015a8b351": ["+", ["percent"], "% Resets momentarily"],
-  "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]]
+  "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]],
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked the fork release gate ", ["count"], " time"],
+        "other": ["Checked the fork release gate ", ["count"], " times"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check the fork release gate ", ["count"], " time"],
+        "other": ["Tried to check the fork release gate ", ["count"], " times"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Moved a fork build ", ["count"], " time"],
+        "other": ["Moved fork builds ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to move a fork build ", ["count"], " time"],
+        "other": ["Tried to move fork builds ", ["count"], " times"]
+      }
+    ]
+  ]
 }

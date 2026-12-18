@@ -23843,5 +23843,68 @@
   "db7510b9fd01d062": "Überschreibungen",
   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
-  "d474542c17ada902": "Überschreibung hinzufügen"
+  "d474542c17ada902": "Überschreibung hinzufügen",
+  "8d4ef168075d609b": "Freigegebenen Fork-Build auf allen Rechnern installieren",
+  "15c0fdb1423b9698": "Fork-Build gegen neueste Nightly prüfen",
+  "ce5fed26644a49e8": "Geprüften Fork-Build freigeben",
+  "286a9d77030ab08b": "Ein freigegebener Fork-Build ist bereit zur Installation",
+  "b2e61dce97d32054": "Der neueste Fork-Build hat seine Prüfungen nicht bestanden",
+  "64fded2c0788d304": "Fork-Build wird geprüft",
+  "6a518c21c3732f65": "Freigegebener Build wird installiert",
+  "564562f2fa434f2b": "Ein neuer Build wartet auf Prüfung und Freigabe",
+  "985ee21c9df24d28": "Dieser Rechner läuft mit dem freigegebenen Fork-Build",
+  "75825245b8189747": "Auf allen Rechnern installieren",
+  "69b45516249da579": "Gegen neueste Nightly prüfen",
+  "b7991fc888de06db": "Diesen Build freigeben",
+  "b62a16ff6d53ef0f": "Demodaten. Die Schaltflächen hier tun nichts.",
+  "adb882bdf3ae9030": ["Build ", { "i": 1, "v": "v" }, " mit Nightly", " ", { "i": 2, "v": "v" }],
+  "f1f9a0a56b635528": "Auf diesem Rechner wurde noch kein Build geprüft.",
+  "3ae9795ab1c02113": [
+    "Läuft: ",
+    { "i": 1, "v": "v" },
+    ", freigegeben:",
+    " ",
+    { "i": 2, "v": "v" }
+  ],
+  "018f2572bf164ce9": "Freigegebenen Build auf allen Rechnern installieren? T3 Code startet neu.",
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Fork-Freigabeschranke ", ["count"], "-mal geprüft"],
+        "other": ["Fork-Freigabeschranke ", ["count"], "-mal geprüft"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, die Fork-Freigabeschranke ", ["count"], "-mal zu prüfen"],
+        "other": ["Versucht, die Fork-Freigabeschranke ", ["count"], "-mal zu prüfen"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Fork-Build ", ["count"], "-mal weitergegeben"],
+        "other": ["Fork-Builds ", ["count"], "-mal weitergegeben"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, einen Fork-Build ", ["count"], "-mal weiterzugeben"],
+        "other": ["Versucht, Fork-Builds ", ["count"], "-mal weiterzugeben"]
+      }
+    ]
+  ]
 }

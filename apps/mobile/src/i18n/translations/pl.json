@@ -15662,5 +15662,53 @@
   "1200e62a6d540c14": [["hop"], " · Nie sprawdzono"],
   "35191466396e93e0": ["+", ["percent"], "% teraz"],
   "eb1790e015a8b351": ["+", ["percent"], "% resetuje się za chwilę"],
-  "8e371011c030c973": ["+", ["percent"], "% za ", ["duration"]]
+  "8e371011c030c973": ["+", ["percent"], "% za ", ["duration"]],
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Sprawdzono bramkę wydań forka ", ["count"], " raz"],
+        "few": ["Sprawdzono bramkę wydań forka ", ["count"], " razy"],
+        "many": ["Sprawdzono bramkę wydań forka ", ["count"], " razy"],
+        "other": ["Sprawdzono bramkę wydań forka ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano sprawdzić bramkę wydań forka ", ["count"], " raz"],
+        "few": ["Próbowano sprawdzić bramkę wydań forka ", ["count"], " razy"],
+        "many": ["Próbowano sprawdzić bramkę wydań forka ", ["count"], " razy"],
+        "other": ["Próbowano sprawdzić bramkę wydań forka ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Przesunięto build forka ", ["count"], " raz"],
+        "few": ["Przesunięto buildy forka ", ["count"], " razy"],
+        "many": ["Przesunięto buildy forka ", ["count"], " razy"],
+        "other": ["Przesunięto buildy forka ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano przesunąć build forka ", ["count"], " raz"],
+        "few": ["Próbowano przesunąć buildy forka ", ["count"], " razy"],
+        "many": ["Próbowano przesunąć buildy forka ", ["count"], " razy"],
+        "other": ["Próbowano przesunąć buildy forka ", ["count"], " razy"]
+      }
+    ]
+  ]
 }

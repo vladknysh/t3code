@@ -23464,5 +23464,62 @@
   "db7510b9fd01d062": "Overrides",
   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
   "1c62629150f90c20": "All of this owner's repositories",
-  "d474542c17ada902": "Add override"
+  "d474542c17ada902": "Add override",
+  "8d4ef168075d609b": "Install approved fork build on all machines",
+  "15c0fdb1423b9698": "Check fork build against newest nightly",
+  "ce5fed26644a49e8": "Approve checked fork build",
+  "286a9d77030ab08b": "An approved fork build is ready to install",
+  "b2e61dce97d32054": "The newest fork build failed its checks",
+  "64fded2c0788d304": "Checking a fork build",
+  "6a518c21c3732f65": "Installing the approved build",
+  "564562f2fa434f2b": "A new build waits for checks and approval",
+  "985ee21c9df24d28": "This machine runs the approved fork build",
+  "75825245b8189747": "Install on all machines",
+  "69b45516249da579": "Check against newest nightly",
+  "b7991fc888de06db": "Approve this build",
+  "b62a16ff6d53ef0f": "Demo data. Buttons here run nothing.",
+  "adb882bdf3ae9030": ["Build ", { "i": 1, "v": "v" }, " with nightly", " ", { "i": 2, "v": "v" }],
+  "f1f9a0a56b635528": "No build has been checked on this machine yet.",
+  "3ae9795ab1c02113": ["Running ", { "i": 1, "v": "v" }, ", approved", " ", { "i": 2, "v": "v" }],
+  "018f2572bf164ce9": "Install the approved build on every machine? T3 Code restarts.",
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked the fork release gate ", ["count"], " time"],
+        "other": ["Checked the fork release gate ", ["count"], " times"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check the fork release gate ", ["count"], " time"],
+        "other": ["Tried to check the fork release gate ", ["count"], " times"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Moved a fork build ", ["count"], " time"],
+        "other": ["Moved fork builds ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to move a fork build ", ["count"], " time"],
+        "other": ["Tried to move fork builds ", ["count"], " times"]
+      }
+    ]
+  ]
 }
