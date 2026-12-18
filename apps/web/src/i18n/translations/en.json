@@ -23491,5 +23491,65 @@
   "db7510b9fd01d062": "Overrides",
   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
   "1c62629150f90c20": "All of this owner's repositories",
-  "d474542c17ada902": "Add override"
+  "d474542c17ada902": "Add override",
+  "e29c283a04e38e9f": "Four panes is the limit",
+  "3123233a52de2a95": "Close a pane to open another.",
+  "c89b094fe1c6089f": "This chat is already new",
+  "ce18428f5b391427": "Send a message here first, or open another thread in a split.",
+  "290da5e05f921716": "Nothing needs you right now",
+  "05d77431d5eb0d8b": "Show all panes",
+  "212cd77444d035fd": ["Zoomed, ", ["count"], " panes"],
+  "4124954eca138cf4": ["Show all panes (", ["shortcut"], ")"],
+  "576b2e00811c853b": "Split right with a new chat",
+  "32b22a436059dff5": "Split down with a new chat",
+  "af774b88c3c1446b": "Zoom this pane",
+  "c662b3cfe97094fa": "Close pane",
+  "a959d634705a5dc5": "New chat",
+  "70b33a9511102fb8": [["title"], " (unavailable)"],
+  "5e379f1c17159cad": ["Close tab (", ["shortcut"], ")"],
+  "fde4e843d123ffe2": "Close tab",
+  "b6affa6940b32ca5": "Show the next pane",
+  "3a026ff1b47d4663": ["Pane ", ["index"], " of ", ["count"]],
+  "eea488954a5ff64e": "Go to the next thread that needs you",
+  "f932bce9e13d1a1a": "Resize panes",
+  "9651c05759234a71": "Zoom the focused pane",
+  "a55cd5e7485337b8": "Focus the pane to the left",
+  "421077127e4f4fae": "Focus the pane to the right",
+  "b68784f13f059dcf": "Focus the pane above",
+  "d15401849de79fa2": "Focus the pane below",
+  "96b9f1b7c4dc3751": "Next tab in pane",
+  "6f5ee22771d71b09": "Previous tab in pane",
+  "1854e6ebbdf480e4": "Close tab in pane",
+  "e46793481487d3cf": "Pane: Split Right",
+  "d76ba031df1b96e9": "Pane: Split Down",
+  "70108500ea06c778": "Pane: Toggle Zoom",
+  "87319ac0c8a29b25": "Pane: Focus Left",
+  "3d4b832a4fe7674f": "Pane: Focus Right",
+  "dd5cad97dc62b9a6": "Pane: Focus Up",
+  "0e4c8f881f40079a": "Pane: Focus Down",
+  "e43c0fa0471349f9": "Pane: Next Tab",
+  "84de9e12b5df9250": "Pane: Previous Tab",
+  "b807bae0f19a303b": "Pane: Close Tab",
+  "8013e00b6f6682ac": "Pane: Jump to Thread Needing Attention",
+  "195b37178bbf8cd5": "Open in split",
+  "3e16e7ef0833892d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Arranged panes ", ["count"], " time"],
+        "other": ["Arranged panes ", ["count"], " times"]
+      }
+    ]
+  ],
+  "f709d205301e3947": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to arrange panes ", ["count"], " time"],
+        "other": ["Tried to arrange panes ", ["count"], " times"]
+      }
+    ]
+  ]
 }

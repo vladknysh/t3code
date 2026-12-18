@@ -11,6 +11,8 @@ import { startPermissionUpdateNotices } from "./components/PermissionUpdateNotic
 import { startGuideRunNotifications } from "./components/pullRequest/guide/PullRequestGuideRunCoordinator";
 import { installChatRouteCommands } from "./shortcuts/chatRouteCommands";
 import { installCommandPaletteCommands } from "./shortcuts/commandPaletteCommands";
+import { installPaneCommands } from "./threadPanes/paneActions";
+import { startPaneRemote } from "./threadPanes/paneRemote";
 import { useStableCallback } from "./hooks/useStableCallback";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 
@@ -26,6 +28,8 @@ function AppNotifications({ router }: { readonly router: AppRouter }) {
   useEffect(() => {
     const stop = [
       installChatRouteCommands(router, m),
+      installPaneCommands(router, m),
+      startPaneRemote(),
       installCommandPaletteCommands(router, { messages: m }),
       startBackgroundThreadAnnouncements(appAtomRegistry, router, m),
       startHostFreezeToasts(m),

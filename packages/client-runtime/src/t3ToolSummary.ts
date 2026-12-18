@@ -1689,6 +1689,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "panes-arrange": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Arranged panes ${{ count }} time`,
+                other: part`Arranged panes ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to arrange panes ${{ count }} time`,
+                other: part`Tried to arrange panes ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "mcp-server-list": {
       const count = selected.length;
       label = done

@@ -628,6 +628,17 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "thread.popout": msg("Thread: Pop Out into Window"),
   "thread.regenerateTitle": msg("Thread: Regenerate Title"),
   "thread.undo": msg("Thread: Undo"),
+  "pane.splitRight": msg("Pane: Split Right"),
+  "pane.splitDown": msg("Pane: Split Down"),
+  "pane.toggleZoom": msg("Pane: Toggle Zoom"),
+  "pane.focusLeft": msg("Pane: Focus Left"),
+  "pane.focusRight": msg("Pane: Focus Right"),
+  "pane.focusUp": msg("Pane: Focus Up"),
+  "pane.focusDown": msg("Pane: Focus Down"),
+  "pane.nextTab": msg("Pane: Next Tab"),
+  "pane.previousTab": msg("Pane: Previous Tab"),
+  "pane.closeTab": msg("Pane: Close Tab"),
+  "pane.jumpToAttention": msg("Pane: Jump to Thread Needing Attention"),
 };
 
 // Whole labels: search titles keep the encoded message, which cannot nest another one.

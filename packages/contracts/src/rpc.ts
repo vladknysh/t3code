@@ -378,6 +378,7 @@ import {
   PreviewAdjustInput,
   PreviewSessionSnapshot,
 } from "./preview.ts";
+import { PaneIntentDelivery, PaneReportInput, PaneSubscribeInput } from "./panes.ts";
 import {
   DeviceActionInput,
   DeviceCloseInput,
@@ -810,6 +811,8 @@ export const WS_METHODS = {
   subscribeTerminalMetadata: "subscribeTerminalMetadata",
   subscribePreviewEvents: "subscribePreviewEvents",
   subscribeHtmlPreviewTheme: "subscribeHtmlPreviewTheme",
+  panesReport: "panes.report",
+  subscribePaneIntents: "subscribePaneIntents",
   subscribeDiscoveredLocalServers: "subscribeDiscoveredLocalServers",
   subscribeDeviceState: "subscribeDeviceState",
   subscribeServerConfig: "subscribeServerConfig",
@@ -2277,6 +2280,18 @@ const WsSubscribeHtmlPreviewThemeRpc = Rpc.make(WS_METHODS.subscribeHtmlPreviewT
   stream: true,
 });
 
+const WsPanesReportRpc = Rpc.make(WS_METHODS.panesReport, {
+  payload: PaneReportInput,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsSubscribePaneIntentsRpc = Rpc.make(WS_METHODS.subscribePaneIntents, {
+  payload: PaneSubscribeInput,
+  success: PaneIntentDelivery,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
 const WsPreviewStopLocalServerRpc = Rpc.make(WS_METHODS.previewStopLocalServer, {
   payload: PreviewStopLocalServerInput,
   error: Schema.Union([PreviewStopLocalServerError, EnvironmentAuthorizationError]),
@@ -3021,6 +3036,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsPreviewReportStatusRpc,
   WsSubscribePreviewEventsRpc,
   WsSubscribeHtmlPreviewThemeRpc,
+  WsPanesReportRpc,
+  WsSubscribePaneIntentsRpc,
   WsPreviewStopLocalServerRpc,
   WsSubscribeDiscoveredLocalServersRpc,
   WsDeviceConfigureRpc,

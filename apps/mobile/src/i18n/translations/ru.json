@@ -15419,5 +15419,25 @@
   "1200e62a6d540c14": [["hop"], " · Не проверено"],
   "35191466396e93e0": ["+", ["percent"], "% сейчас"],
   "eb1790e015a8b351": ["+", ["percent"], "% Сброс через мгновение"],
-  "8e371011c030c973": ["+", ["percent"], "% через ", ["duration"]]
+  "8e371011c030c973": ["+", ["percent"], "% через ", ["duration"]],
+  "3e16e7ef0833892d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Arranged panes ", ["count"], " time"],
+        "other": ["Arranged panes ", ["count"], " times"]
+      }
+    ]
+  ],
+  "f709d205301e3947": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to arrange panes ", ["count"], " time"],
+        "other": ["Tried to arrange panes ", ["count"], " times"]
+      }
+    ]
+  ]
 }

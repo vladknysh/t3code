@@ -14,7 +14,12 @@ import { useEffect, useState } from "react";
 
 import ChatView from "./ChatView";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
-import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
+import {
+  BackgroundThreadContext,
+  HiddenThreadContext,
+  UnfocusedPaneContext,
+} from "./chat/backgroundThread";
+import { ComposerHandleContext, useComposerHandleContext } from "../composerHandleContext";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
@@ -75,6 +80,17 @@ export function useThreadLoadFailure(
   return next?.error ?? null;
 }
 
+/** Where a pane without focus goes instead of moving the router: home closes its tab. */
+export type PaneRedirect =
+  | { readonly to: "home" }
+  | { readonly to: "thread"; readonly threadRef: ScopedThreadRef };
+
+/** A thread route shown in one of several panes; only the focused pane drives the router. */
+export interface ThreadRoutePane {
+  readonly focused: boolean;
+  readonly onRedirect: (redirect: PaneRedirect) => void;
+}
+
 /**
  * Unkeyed so navigating between server threads reuses one ChatView. Rendered by the `_chat`
  * layout, since an element only survives a route swap when the same parent renders it. Draft
@@ -84,10 +100,15 @@ export function useThreadLoadFailure(
 export function ThreadRouteView({
   target,
   background = false,
+  pane,
 }: {
   target: ThreadRouteTarget;
   background?: boolean;
+  pane?: ThreadRoutePane;
 }) {
+  const unfocusedPane = pane !== undefined && !pane.focused;
+  // The app's composer handle reaches only the focused pane, so global shortcuts type into it.
+  const composerHandle = useComposerHandleContext();
   const navigate = useNavigate();
   // Matches still name the thread being left while a navigation away from it loads.
   const navigating = useRouterState({ select: (state) => state.isLoading });
@@ -187,14 +208,26 @@ export function ThreadRouteView({
       const { clearPendingFileDropsForThread } = useSidebarPendingFileDropStore.getState();
       clearPendingFileDropsForThread(target.threadRef);
       // A navigation under way, such as archive opening the project's draft, is not replaced.
-      if (!background && !navigating) {
-        void navigate({ to: "/", replace: true });
+      // In a pane, going home closes the tab instead, so the other panes stay on screen.
+      if (unfocusedPane) pane.onRedirect({ to: "home" });
+      else if (!background && !navigating) {
+        if (pane !== undefined) pane.onRedirect({ to: "home" });
+        else void navigate({ to: "/", replace: true });
       }
     }
-  }, [background, bootstrapComplete, navigate, navigating, renderState, target]);
+  }, [
+    background,
+    bootstrapComplete,
+    navigate,
+    navigating,
+    pane,
+    renderState,
+    target,
+    unfocusedPane,
+  ]);
 
   let view: React.ReactNode = null;
-  let redirect: React.ReactNode = null;
+  let redirect: PaneRedirect | null = null;
   if (target.kind === "draft") {
     if (
       draftSession &&
@@ -203,7 +236,7 @@ export function ThreadRouteView({
       )
     ) {
       // A draft whose thread is already live and hidden (mid-promotion): never mount it.
-      redirect = <Navigate to="/" replace />;
+      redirect = { to: "home" };
     } else if (draftSession) {
       view = (
         <ChatView
@@ -217,16 +250,10 @@ export function ThreadRouteView({
       );
     } else if (draftRedirect && hiddenKeys.has(threadKey(draftRedirect))) {
       // Back to a promoted draft whose thread is now hidden: never mount it.
-      redirect = <Navigate to="/" replace />;
+      redirect = { to: "home" };
     } else if (draftRedirect && hidingAnywhere && draftRedirectShell === null) {
       // While hiding, a thread outside the live list is judged by the server route, unmounted here.
-      redirect = (
-        <Navigate
-          to="/$environmentId/$threadId"
-          params={buildThreadRouteParams(draftRedirect)}
-          replace
-        />
-      );
+      redirect = { to: "thread", threadRef: draftRedirect };
     } else if (draftRedirect) {
       // Same slot and key as the server route renders, so the swap keeps this instance.
       view = (
@@ -237,25 +264,19 @@ export function ThreadRouteView({
           routeKind="server"
         />
       );
-      redirect = (
-        <Navigate
-          to="/$environmentId/$threadId"
-          params={buildThreadRouteParams(draftRedirect)}
-          replace
-        />
-      );
+      redirect = { to: "thread", threadRef: draftRedirect };
     } else {
-      redirect = <Navigate to="/" replace />;
+      redirect = { to: "home" };
     }
   } else if (renderState === "unreachable") {
     view = <UnreachableEnvironmentState />;
   } else if (hiddenByTagFilter) {
-    redirect = <Navigate to="/" replace />;
+    redirect = { to: "home" };
   } else if (loadFailure !== null) {
     view = <ThreadLoadFailedState error={loadFailure} />;
   } else if (offShellBlocked) {
     // Before the shell bootstraps, a listed visible thread can still look off-shell.
-    if (bootstrapComplete && unlistedThread !== null) redirect = <Navigate to="/" replace />;
+    if (bootstrapComplete && unlistedThread !== null) redirect = { to: "home" };
   } else if (poppedOut) {
     view = <PoppedOutThreadState threadRef={target.threadRef} />;
   } else if (renderState === "ready" || (renderState === "loading" && serverThreadShell !== null)) {
@@ -269,17 +290,65 @@ export function ThreadRouteView({
     );
   }
 
+  const content = (
+    <>
+      <BackgroundThreadContext value={background || unfocusedPane}>
+        <HiddenThreadContext value={background}>
+          <UnfocusedPaneContext value={unfocusedPane}>
+            <ComposerHandleContext value={unfocusedPane ? null : composerHandle}>
+              {view}
+            </ComposerHandleContext>
+          </UnfocusedPaneContext>
+        </HiddenThreadContext>
+      </BackgroundThreadContext>
+      {background || redirect === null ? null : pane !== undefined &&
+        (unfocusedPane || redirect.to === "home") ? (
+        <PaneRedirectEffect redirect={redirect} onRedirect={pane.onRedirect} />
+      ) : redirect.to === "home" ? (
+        <Navigate to="/" replace />
+      ) : (
+        <Navigate
+          to="/$environmentId/$threadId"
+          params={buildThreadRouteParams(redirect.threadRef)}
+          replace
+        />
+      )}
+    </>
+  );
+  if (pane !== undefined) {
+    return (
+      <div
+        className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+        inert={background}
+      >
+        {content}
+      </div>
+    );
+  }
   return (
     <SidebarInset
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
       inert={background}
     >
-      <BackgroundThreadContext value={background}>
-        <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
-      </BackgroundThreadContext>
-      {background ? null : redirect}
+      {content}
     </SidebarInset>
   );
+}
+
+/** A pane without focus hands its redirect to the grid, which edits the layout instead. */
+function PaneRedirectEffect({
+  redirect,
+  onRedirect,
+}: {
+  redirect: PaneRedirect;
+  onRedirect: (redirect: PaneRedirect) => void;
+}) {
+  // Applying the same redirect twice changes nothing, so a new object each render is harmless.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the pane grid to retarget or close a pane whose thread moved or went away
+  useEffect(() => {
+    onRedirect(redirect);
+  }, [onRedirect, redirect]);
+  return null;
 }
 
 function ThreadLoadFailedState({ error }: { error: ThreadSyncError }) {
