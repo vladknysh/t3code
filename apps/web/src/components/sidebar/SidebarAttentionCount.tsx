@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   summarizeThreadAttention,
   type ThreadAttentionBucket,
@@ -7,7 +8,7 @@ import { isListedThreadLineage } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { Atom } from "effect/reactivity";
 import { T, useGT } from "gt-react";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
 import { useServerConfigs } from "../../state/entities";
@@ -35,6 +36,16 @@ const attentionAtom = Atom.make((get) =>
   ),
 );
 
+/** Thread keys that need you, by the footer's rule, for the Space pips to share. */
+export const needsYouThreadKeysAtom = Atom.make(
+  (get) =>
+    new Set(
+      get(attentionAtom).needsYou.map((thread) =>
+        scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+      ),
+    ),
+);
+
 type Counts = { readonly [Bucket in ThreadAttentionBucket]: number };
 
 // The chip re-renders only when a number changes.
@@ -57,53 +68,67 @@ const capped = (count: number) => (count > 99 ? "99+" : String(count));
 /**
  * Footer chip with how many threads work, need you, or finished unread, across every connected
  * machine. Running threads in a group stay in the group, so this is the overview. Agents read the
- * same numbers with the `t3_thread_attention` MCP tool.
+ * same numbers with the `t3_thread_attention` MCP tool. `leading` (the fork's update shield) sits
+ * inside the same chip, split off by a hairline; `alarm` gives the chip a red rim.
  */
-export const SidebarAttentionCount = memo(function SidebarAttentionCount() {
+export const SidebarAttentionCount = memo(function SidebarAttentionCount(props: {
+  readonly leading?: ReactNode;
+  readonly alarm?: boolean;
+}) {
   const gt = useGT();
   const counts = useAtomValue(countsAtom);
   const label = gt`${{ working: counts.working }} working, ${{ needsYou: counts.needsYou }} need you, ${{ done: counts.done }} done`;
   // The environment filter narrows the thread list, not this count: it is the whole fleet's momentum.
   const scope = gt`Counts every machine, even when the sidebar is filtered.`;
   return (
-    <SidebarMenuItem
-      data-sidebar-attention=""
-      className="ms-auto shrink-0 [[data-sidebar-update]+&]:ms-0"
-    >
-      <Popover>
-        <SharedTooltipTrigger
-          render={
-            <PopoverTrigger
-              render={
-                // Ghost like the footer's icon buttons; the icons and colors are the thread rows'.
-                <SidebarMenuButton
-                  type="button"
-                  size="compact"
-                  aria-label={label}
-                  className="w-auto"
-                />
-              }
-            />
-          }
-          label={`${label}. ${scope}`}
-        >
-          <span className="flex items-center gap-1 tabular-nums">
-            {/* Working stays visible at zero, greyed, so an idle fleet reads as idle. */}
-            <AttentionCountItem
-              status="working"
-              count={counts.working}
-              muted={counts.working === 0}
-            />
-            {counts.needsYou > 0 ? (
-              <AttentionCountItem status="action" count={counts.needsYou} />
-            ) : null}
-            {counts.done > 0 ? <AttentionCountItem status="ready" count={counts.done} /> : null}
-          </span>
-        </SharedTooltipTrigger>
-        <PopoverPopup side="top" align="end" padding="compact" width="md">
-          <AttentionList />
-        </PopoverPopup>
-      </Popover>
+    <SidebarMenuItem data-sidebar-attention="" className="ms-auto shrink-0">
+      <div
+        className={cn(
+          "flex items-center gap-0.5 overflow-hidden rounded-full border ps-0.5",
+          props.alarm ? "border-destructive/60" : "border-sidebar-border",
+        )}
+      >
+        {props.leading ? (
+          <>
+            {props.leading}
+            <span aria-hidden className="h-3.5 w-px bg-sidebar-border" />
+          </>
+        ) : null}
+        <Popover>
+          <SharedTooltipTrigger
+            render={
+              <PopoverTrigger
+                render={
+                  // Ghost like the footer's icon buttons; the icons and colors are the thread rows'.
+                  <SidebarMenuButton
+                    type="button"
+                    size="compact"
+                    aria-label={label}
+                    className="h-6 w-auto"
+                  />
+                }
+              />
+            }
+            label={`${label}. ${scope}`}
+          >
+            <span className="flex items-center gap-1 tabular-nums">
+              {/* Working stays visible at zero, greyed, so an idle fleet reads as idle. */}
+              <AttentionCountItem
+                status="working"
+                count={counts.working}
+                muted={counts.working === 0}
+              />
+              {counts.needsYou > 0 ? (
+                <AttentionCountItem status="action" count={counts.needsYou} />
+              ) : null}
+              {counts.done > 0 ? <AttentionCountItem status="ready" count={counts.done} /> : null}
+            </span>
+          </SharedTooltipTrigger>
+          <PopoverPopup side="top" align="end" padding="compact" width="md">
+            <AttentionList />
+          </PopoverPopup>
+        </Popover>
+      </div>
     </SidebarMenuItem>
   );
 });

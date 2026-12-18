@@ -14,7 +14,6 @@ import type { ReactNode } from "react";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
-import { SidebarMenuItem } from "../ui/sidebar";
 import type { ForkGate } from "./useForkGate";
 
 const shortSha = (sha: string | null | undefined) => (sha ? sha.slice(0, 7) : "?");
@@ -36,8 +35,9 @@ function GateIcon({ state }: { readonly state: ForkGateStatus["state"] }) {
 }
 
 /**
- * The update button on Vlad's fork. Machines install only a build an agent verified against the
- * newest official nightly and approved; the popover lists what that build passed.
+ * The update shield on Vlad's fork, shown at the front of the footer's status chip. Machines install
+ * only a build an agent verified against the newest official nightly and approved; the popover lists
+ * what that build passed.
  */
 export function ForkGateButton({ gate }: { readonly gate: ForkGate & { status: ForkGateStatus } }) {
   const gt = useGT();
@@ -87,71 +87,69 @@ export function ForkGateButton({ gate }: { readonly gate: ForkGate & { status: F
   }
 
   return (
-    <SidebarMenuItem data-sidebar-update="" className="ms-auto shrink-0">
-      <Popover>
-        <PopoverTrigger
-          render={
-            <button
-              type="button"
-              aria-label={headline[status.state]}
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-sidebar-control-surface text-sidebar-foreground outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset [&_svg]:size-4.5"
-            />
-          }
-        >
-          <GateIcon state={status.state} />
-        </PopoverTrigger>
-        <PopoverPopup side="top" align="end" padding="compact" width="sm">
-          <div className="flex flex-col gap-2 text-xs">
-            <div className="font-medium">{headline[status.state]}</div>
-            {status.demo ? (
-              <div className="text-warning">
-                <T>Demo data. Buttons here run nothing.</T>
-              </div>
-            ) : null}
-            {record !== null ? (
-              <div className="text-muted-foreground">
-                <T>
-                  Build <Var>{shortSha(record.sha)}</Var> with nightly{" "}
-                  <Var>{record.upstream?.tag ?? "none"}</Var>
-                </T>
-              </div>
-            ) : (
-              <div className="text-muted-foreground">
-                <T>No build has been checked on this machine yet.</T>
-              </div>
-            )}
-            {checklist}
-            {failedTail ? (
-              <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-all text-muted-foreground">
-                {failedTail}
-              </pre>
-            ) : null}
-            {status.run !== null && status.run.finishedAt === undefined ? (
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <LoaderCircleIcon className="size-3.5" />
-                <span>{status.run.step}</span>
-              </div>
-            ) : null}
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            aria-label={headline[status.state]}
+            className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-sidebar-foreground outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset [&_svg]:size-4"
+          />
+        }
+      >
+        <GateIcon state={status.state} />
+      </PopoverTrigger>
+      <PopoverPopup side="top" align="end" padding="compact" width="sm">
+        <div className="flex flex-col gap-2 text-xs">
+          <div className="font-medium">{headline[status.state]}</div>
+          {status.demo ? (
+            <div className="text-warning">
+              <T>Demo data. Buttons here run nothing.</T>
+            </div>
+          ) : null}
+          {record !== null ? (
             <div className="text-muted-foreground">
               <T>
-                Running <Var>{shortSha(status.installed?.sha)}</Var>, approved{" "}
-                <Var>{shortSha(status.approved)}</Var>
+                Build <Var>{shortSha(record.sha)}</Var> with nightly{" "}
+                <Var>{record.upstream?.tag ?? "none"}</Var>
               </T>
             </div>
-            {action !== null ? (
-              <div className="flex justify-end">
-                <Button
-                  size="xs"
-                  variant={action === "sync" ? "default" : "outline"}
-                  onClick={() => void runAction()}
-                >
-                  {actionLabel[action]}
-                </Button>
-              </div>
-            ) : null}
+          ) : (
+            <div className="text-muted-foreground">
+              <T>No build has been checked on this machine yet.</T>
+            </div>
+          )}
+          {checklist}
+          {failedTail ? (
+            <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-all text-muted-foreground">
+              {failedTail}
+            </pre>
+          ) : null}
+          {status.run !== null && status.run.finishedAt === undefined ? (
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <LoaderCircleIcon className="size-3.5" />
+              <span>{status.run.step}</span>
+            </div>
+          ) : null}
+          <div className="text-muted-foreground">
+            <T>
+              Running <Var>{shortSha(status.installed?.sha)}</Var>, approved{" "}
+              <Var>{shortSha(status.approved)}</Var>
+            </T>
           </div>
-        </PopoverPopup>
-      </Popover>
-    </SidebarMenuItem>
+          {action !== null ? (
+            <div className="flex justify-end">
+              <Button
+                size="xs"
+                variant={action === "sync" ? "default" : "outline"}
+                onClick={() => void runAction()}
+              >
+                {actionLabel[action]}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </PopoverPopup>
+    </Popover>
   );
 }
