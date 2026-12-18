@@ -65,7 +65,11 @@ import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
-const DESKTOP_APP_ID = "com.t3tools.t3code";
+// Vlad's fork: T3CODE_FORK_BUILD=1 builds "T3 Code Fork", which installs beside the stock app with
+// its own bundle id, name, deep-link scheme and icon. boot.ts gives it its own home and profile.
+const FORK_BUILD = process.env.T3CODE_FORK_BUILD === "1";
+const DESKTOP_APP_ID = FORK_BUILD ? "com.t3tools.t3code.fork" : "com.t3tools.t3code";
+const FORK_ICON_PNG = "assets/fork/fork-macos-1024.png";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -985,6 +989,7 @@ interface StagePackageJson {
   readonly buildVersion: string;
   readonly t3codeCommitHash: string;
   readonly t3codeWebAuthn?: MacWebAuthnEntitlements;
+  readonly t3codeFlavor?: "fork";
   readonly private: true;
   readonly packageManager: string;
   readonly description: string;
@@ -2871,6 +2876,13 @@ export function resolveDesktopWebAssetBrand(version: string): WebAssetBrand {
 }
 
 export function resolveDesktopBuildIconAssets(version: string): DesktopBuildIconAssets {
+  if (FORK_BUILD) {
+    return {
+      macIconPng: FORK_ICON_PNG,
+      linuxIconPng: FORK_ICON_PNG,
+      windowsIconIco: BRAND_ASSET_PATHS.productionWindowsIconIco,
+    };
+  }
   if (resolveDesktopUpdateChannel(version) === "nightly") {
     return {
       macIconPng: BRAND_ASSET_PATHS.nightlyMacIconPng,
@@ -2902,6 +2914,7 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
 }
 
 export function resolveDesktopProductName(version: string): string {
+  if (FORK_BUILD) return "T3 Code Fork";
   return resolveDesktopUpdateChannel(version) === "nightly"
     ? "T3 Code (Nightly)"
     : (desktopPackageJson.productName ?? "T3 Code");
@@ -2972,7 +2985,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   const updateChannel = resolveDesktopUpdateChannel(version);
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
-  if (!isDesktopPreviewVersion(version)) {
+  // A fork build never gets an update feed: the fork gate (scripts/fork) installs it.
+  if (!FORK_BUILD && !isDesktopPreviewVersion(version)) {
     const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
     if (publishConfig) {
       buildConfig.publish = [publishConfig];
@@ -3028,8 +3042,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
-          name: "T3 Code",
-          schemes: ["t3code", "t3code-dev"],
+          name: FORK_BUILD ? "T3 Code Fork" : "T3 Code",
+          // The fork leaves t3code:// links to the stock app.
+          schemes: FORK_BUILD ? ["t3code-fork"] : ["t3code", "t3code-dev"],
         },
         {
           name: "Web site URL",
@@ -3081,8 +3096,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       maintainer: "T3 Tools <hello@t3.codes>",
       protocols: [
         {
-          name: "T3 Code",
-          schemes: ["t3code", "t3code-dev"],
+          name: FORK_BUILD ? "T3 Code Fork" : "T3 Code",
+          // The fork leaves t3code:// links to the stock app.
+          schemes: FORK_BUILD ? ["t3code-fork"] : ["t3code", "t3code-dev"],
         },
       ],
       desktop: {
@@ -4195,7 +4211,9 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    // The fork's name also gives it its own "<name> Safe Storage" keychain item.
+    name: FORK_BUILD ? "t3code-fork" : "t3code",
+    ...(FORK_BUILD ? { t3codeFlavor: "fork" } : {}),
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,

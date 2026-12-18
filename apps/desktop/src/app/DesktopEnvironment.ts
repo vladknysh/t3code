@@ -39,6 +39,8 @@ export class DesktopEnvironment extends Context.Service<
     readonly platform: NodeJS.Platform;
     readonly processArch: string;
     readonly isPackaged: boolean;
+    /** Vlad's fork build, running beside the stock app (see boot.ts). */
+    readonly isForkBuild: boolean;
     readonly isDevelopment: boolean;
     readonly appVersion: string;
     readonly appPath: string;
@@ -175,7 +177,8 @@ const make = Effect.fn("desktop.environment.make")(function* (
     isDevelopment,
     appVersion: input.appVersion,
   });
-  const displayName = branding.displayName;
+  // Vlad's fork: name the window and About panel apart from the stock app beside it.
+  const displayName = config.forkBuild ? "T3 Code Fork" : branding.displayName;
   const stateDir = resolveDesktopStateDir({
     baseDir,
     isDevelopment,
@@ -194,15 +197,18 @@ const make = Effect.fn("desktop.environment.make")(function* (
     platform: input.platform,
     processArch: input.processArch,
     isPackaged: input.isPackaged,
+    isForkBuild: config.forkBuild,
     isDevelopment,
     appVersion: input.appVersion,
     appPath: input.appPath,
     resourcesPath,
     homeDirectory,
     appDataDirectory,
-    userDataDirectoryOverride: isDevelopment
-      ? Option.getOrUndefined(config.userDataDirectoryOverride)
-      : undefined,
+    // Vlad's fork: boot.ts sets T3CODE_FORK_BUILD and the profile dir for fork builds.
+    userDataDirectoryOverride:
+      isDevelopment || config.forkBuild
+        ? Option.getOrUndefined(config.userDataDirectoryOverride)
+        : undefined,
     baseDir,
     configuredT3Home: config.t3Home,
     stateDir,
