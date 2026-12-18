@@ -3,7 +3,7 @@ import { EnvironmentId, PullRequestMergeMethod } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
-import type { SpaceView } from "./sidebarSpaces";
+import type { SpaceView } from "@t3tools/shared/sidebarSpaces";
 
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
 const isEnvironmentId = Schema.is(EnvironmentId);
@@ -34,6 +34,7 @@ export interface PersistedUiState {
   pullRequestMergeMethod?: string;
   sidebarSpaceView?: string;
   sidebarSpaceLastThreadKeys?: Record<string, string>;
+  sidebarSpaceViewRequestAt?: string;
 }
 
 export interface UiProjectState {
@@ -44,6 +45,8 @@ export interface UiProjectState {
   sidebarSpaceView: SpaceView;
   /** The last thread opened in each Space view, restored when switching back to it. */
   sidebarSpaceLastThreadKeys: Record<string, string>;
+  /** The newest agent request to switch the view that this device has applied. */
+  sidebarSpaceViewRequestAt: string;
 }
 
 export interface UiThreadState {
@@ -68,6 +71,7 @@ const initialState: UiState = {
   sidebarExcludedEnvironmentIds: [],
   sidebarSpaceView: "inbox",
   sidebarSpaceLastThreadKeys: {},
+  sidebarSpaceViewRequestAt: "",
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
@@ -180,6 +184,7 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
       : initialState.pullRequestMergeMethod,
     sidebarSpaceView: sanitizeSpaceView(parsed.sidebarSpaceView),
     sidebarSpaceLastThreadKeys: sanitizeStringRecord(parsed.sidebarSpaceLastThreadKeys),
+    sidebarSpaceViewRequestAt: sanitizeOptionalKey(parsed.sidebarSpaceViewRequestAt) ?? "",
   };
 }
 
@@ -235,6 +240,7 @@ export function persistState(state: UiState): boolean {
         pullRequestMergeMethod: state.pullRequestMergeMethod,
         sidebarSpaceView: state.sidebarSpaceView,
         sidebarSpaceLastThreadKeys: state.sidebarSpaceLastThreadKeys,
+        sidebarSpaceViewRequestAt: state.sidebarSpaceViewRequestAt,
       } satisfies PersistedUiState),
     );
   } catch {
@@ -487,6 +493,9 @@ useUiStateStore.subscribe((state, previous) => {
   }
   if (state.sidebarSpaceLastThreadKeys !== previous.sidebarSpaceLastThreadKeys) {
     pendingPreferences.sidebarSpaceLastThreadKeys = state.sidebarSpaceLastThreadKeys;
+  }
+  if (state.sidebarSpaceViewRequestAt !== previous.sidebarSpaceViewRequestAt) {
+    pendingPreferences.sidebarSpaceViewRequestAt = state.sidebarSpaceViewRequestAt;
   }
   debouncedPersistState.maybeExecute(state);
 });

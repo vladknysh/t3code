@@ -21,30 +21,24 @@ import { create } from "zustand";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
 import {
+  changeSidebarSpaces,
   readSidebarSpaces,
   readSpaceView,
-  updateSidebarSpaces,
   useSidebarSpacesState,
+  useSidebarSpaceViewRequest,
 } from "../../hooks/sidebarSpacesStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { isInsideKeybindingCapture, registerCommands } from "../../shortcuts/dispatcher";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import {
-  createSpace,
   cycleSpaceView,
-  deleteSpace,
-  moveThreadToSpace,
-  reconcileProjectKeys,
   resolveSpaceView,
   resolveThreadSpace,
-  restoreSpace,
-  setProjectDefaultSpace,
-  setProjectInSpace,
   threadInView,
   type SpaceProjectGroup,
   type SpaceThread,
   type SpaceView,
-} from "../../sidebarSpaces";
+} from "@t3tools/shared/sidebarSpaces";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
 import { randomUUID } from "../../lib/utils";
@@ -62,7 +56,7 @@ export function openSpaceEditor(id: SidebarSpaceId, focus: "name" | "projects") 
 /** Adds a Space, shows it, and opens its editor on the name. */
 export function createSidebarSpace(name: string): SidebarSpaceId {
   const id: SidebarSpaceId = `space-${randomUUID()}`;
-  updateSidebarSpaces((state) => createSpace(state, { id, name }));
+  void changeSidebarSpaces({ _tag: "create", id, name });
   // The project filter and Spaces are separate views; a new Space starts unfiltered.
   useUiStateStore.setState({ sidebarSpaceView: id, sidebarProjectScopeKeys: [] });
   openSpaceEditor(id, "name");
@@ -70,19 +64,39 @@ export function createSidebarSpace(name: string): SidebarSpaceId {
 }
 
 /** Deletes a Space and offers an Undo toast. Its threads fall back to their project or the Inbox. */
-export function deleteSidebarSpace(id: SidebarSpaceId, m: M) {
-  const result = deleteSpace(readSidebarSpaces(), id);
-  const deleted = result.deleted;
-  if (deleted === null) return;
-  updateSidebarSpaces(() => result.state);
+export async function deleteSidebarSpace(id: SidebarSpaceId, m: M) {
+  const deleted = (await changeSidebarSpaces({ _tag: "delete", spaceId: id }))?.deleted;
+  if (deleted === undefined) return;
   toastManager.add({
     type: "success",
     title: m(msg`Deleted ${{ name: deleted.space.name }}`),
     actionProps: {
       children: m(msg("Undo")),
-      onClick: () => updateSidebarSpaces((state) => restoreSpace(state, deleted)),
+      onClick: () => void changeSidebarSpaces({ _tag: "restore", deleted }),
     },
   });
+}
+
+/** Moves a Space one step left or right in the dot row. */
+export function moveSidebarSpace(id: SidebarSpaceId, step: 1 | -1) {
+  const index = readSidebarSpaces().spaces.findIndex((space) => space.id === id);
+  if (index === -1) return;
+  void changeSidebarSpaces({ _tag: "reorder", spaceId: id, index: index + step });
+}
+
+// The mounted sidebar's switch, which also clears the project filter and opens the Space's last
+// thread. The command palette switches through it.
+let mountedSwitch: ((view: SpaceView) => void) | null = null;
+
+/** Switches the sidebar's view the way its Spaces row does. */
+export function switchSidebarSpace(view: SpaceView) {
+  if (mountedSwitch) mountedSwitch(view);
+  else useUiStateStore.setState({ sidebarSpaceView: view });
+}
+
+/** The next or previous view, as the `spaces.next` and `spaces.previous` shortcuts step. */
+export function stepSidebarSpace(direction: 1 | -1) {
+  switchSidebarSpace(cycleSpaceView(readSidebarSpaces(), readSpaceView(), direction));
 }
 
 const ATTENTION_STATUSES = new Set(["approval", "input", "action", "request", "failed"]);
@@ -167,7 +181,7 @@ export function useSidebarSpaces(input: {
     if (storedProjectKeys === "") return;
     const groups: SpaceProjectGroup[] = JSON.parse(groupsJson);
     if (groups.length === 0) return;
-    updateSidebarSpaces((current) => reconcileProjectKeys(current, groups));
+    void changeSidebarSpaces({ _tag: "reconcileProjectKeys", groups });
   }, [storedProjectKeys, groupsJson]);
   const spaceThreadOf = (
     environmentId: EnvironmentId,
@@ -319,6 +333,17 @@ export function useSidebarSpaces(input: {
     if (target !== "all") navigateToLastThread(target);
   });
 
+  const viewRequest = useSidebarSpaceViewRequest();
+  const requestedView = viewRequest?.view ?? null;
+  const requestedAt = viewRequest?.at ?? "";
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- an agent's t3_space_switch arrives with the server's settings; each request switches this device once, then the user's own switches win
+  useEffect(() => {
+    if (requestedView === null) return;
+    if (requestedAt <= useUiStateStore.getState().sidebarSpaceViewRequestAt) return;
+    useUiStateStore.setState({ sidebarSpaceViewRequestAt: requestedAt });
+    switchTo(requestedView);
+  }, [requestedView, requestedAt, switchTo]);
+
   const runSpaceCommand = useStableCallback((command: string): boolean => {
     const latest = readSidebarSpaces();
     if (latest.spaces.length === 0) return false;
@@ -339,14 +364,15 @@ export function useSidebarSpaces(input: {
     return true;
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the Spaces shortcuts with the window key dispatcher for as long as the sidebar is mounted
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the Spaces shortcuts with the window key dispatcher, and the switch with the command palette, for as long as the sidebar is mounted
   useEffect(() => {
+    mountedSwitch = switchTo;
     const handle = (command: string) => (event: KeyboardEvent) => {
       if (!runSpaceCommand(command)) return false;
       event.preventDefault();
       event.stopPropagation();
     };
-    return registerCommands(
+    const unregister = registerCommands(
       Object.fromEntries(
         ["spaces.inbox", "spaces.next", "spaces.previous", ...SPACE_JUMP_KEYBINDING_COMMANDS].map(
           (command) => [command, handle(command)],
@@ -354,7 +380,11 @@ export function useSidebarSpaces(input: {
       ),
       { when: (event) => !event.repeat && !isInsideKeybindingCapture(event.target) },
     );
-  }, [runSpaceCommand]);
+    return () => {
+      unregister();
+      if (mountedSwitch === switchTo) mountedSwitch = null;
+    };
+  }, [runSpaceCommand, switchTo]);
 
   return {
     state,
@@ -413,17 +443,16 @@ export function withMoveToSpaceMenu<T extends string>(
 
 export function runMoveToSpace(thread: SpaceThread, id: MoveToSpaceMenuId) {
   const target = id.slice("move-space:".length);
-  updateSidebarSpaces((state) =>
-    moveThreadToSpace(
-      state,
-      thread,
-      target === "inherit"
-        ? "inherit"
-        : target === "inbox"
-          ? null
-          : (state.spaces.find((space) => space.id === target)?.id ?? "inherit"),
-    ),
-  );
+  const to =
+    target === "inherit" || target === "inbox"
+      ? target
+      : readSidebarSpaces().spaces.find((space) => space.id === target)?.id;
+  if (to === undefined) return;
+  void changeSidebarSpaces({
+    _tag: "moveThreads",
+    threads: [{ key: thread.key, projectKey: thread.projectKey }],
+    to,
+  });
 }
 
 export type ProjectSpacesMenuId = `project-space:${"member" | "default"}:${SidebarSpaceId}`;
@@ -467,11 +496,17 @@ export function runProjectSpacesMenu(projectKey: string, id: ProjectSpacesMenuId
     "member" | "default",
     SidebarSpaceId,
   ];
-  updateSidebarSpaces((state) => {
-    if (kind === "default") return setProjectDefaultSpace(state, projectKey, spaceId);
-    const member = state.spaces
-      .find((space) => space.id === spaceId)
-      ?.projectKeys.includes(projectKey);
-    return setProjectInSpace(state, spaceId, projectKey, !member);
+  if (kind === "default") {
+    void changeSidebarSpaces({ _tag: "setProjectDefault", spaceId, projectKey });
+    return;
+  }
+  const member = readSidebarSpaces()
+    .spaces.find((space) => space.id === spaceId)
+    ?.projectKeys.includes(projectKey);
+  void changeSidebarSpaces({
+    _tag: "setProjectMembership",
+    spaceId,
+    projectKey,
+    member: member !== true,
   });
 }

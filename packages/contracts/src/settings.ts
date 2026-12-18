@@ -445,7 +445,7 @@ export const SidebarSpace = Schema.Struct({
 });
 export type SidebarSpace = typeof SidebarSpace.Type;
 
-/** Device-local sidebar Spaces. A thread lives in its override, else its project's default Space, else the Inbox. */
+/** Sidebar Spaces, held by the server so every client sees the same ones. A thread lives in its override, else its project's default Space, else the Inbox. */
 export const SidebarSpaces = Schema.Struct({
   spaces: Schema.Array(SidebarSpace),
   projectDefaults: Schema.Record(Schema.String, SidebarSpaceId),
@@ -465,6 +465,86 @@ export const EMPTY_SIDEBAR_SPACES: SidebarSpaces = {
   threadOverrides: {},
   projectRefs: {},
 };
+
+/** What a Space delete removed, enough for `restore` to put it back. */
+export const SidebarSpaceDeleted = Schema.Struct({
+  space: SidebarSpace,
+  // The Spaces after it at delete time, so undoing several deletes in any order keeps the order.
+  followingIds: Schema.Array(SidebarSpaceId),
+  projectDefaults: Schema.Record(Schema.String, SidebarSpaceId),
+  threadKeys: Schema.Array(Schema.String),
+});
+export type SidebarSpaceDeleted = typeof SidebarSpaceDeleted.Type;
+
+/** Where threads go: a Space, the Inbox, or back to their parent's or project's Space. */
+export const SidebarSpaceTarget = Schema.Union([
+  SidebarSpaceId,
+  Schema.Literals(["inbox", "inherit"]),
+]);
+export type SidebarSpaceTarget = typeof SidebarSpaceTarget.Type;
+
+/** What the sidebar shows: one Space, the Inbox, or everything with Spaces ignored. */
+export const SidebarSpaceView = Schema.Union([SidebarSpaceId, Schema.Literals(["inbox", "all"])]);
+export type SidebarSpaceView = typeof SidebarSpaceView.Type;
+
+/** An agent's request to show a view. Clients apply each `at` once, like an agent-set theme. */
+export const SidebarSpaceViewRequest = Schema.Struct({
+  view: SidebarSpaceView,
+  at: Schema.String.check(Schema.isMaxLength(64)),
+});
+export type SidebarSpaceViewRequest = typeof SidebarSpaceViewRequest.Type;
+
+const SpaceName = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80));
+const SpaceThreadInput = Schema.Struct({
+  key: Schema.String,
+  projectKey: Schema.NullOr(Schema.String),
+});
+
+/** One change to the Spaces, applied by the server on its latest state. */
+export const SidebarSpacesOperation = Schema.Union([
+  Schema.TaggedStruct("create", {
+    id: SidebarSpaceId,
+    name: SpaceName,
+    color: Schema.optionalKey(Schema.String),
+  }),
+  Schema.TaggedStruct("update", {
+    spaceId: SidebarSpaceId,
+    name: Schema.optionalKey(SpaceName),
+    color: Schema.optionalKey(Schema.String),
+  }),
+  Schema.TaggedStruct("reorder", { spaceId: SidebarSpaceId, index: Schema.Int }),
+  Schema.TaggedStruct("delete", { spaceId: SidebarSpaceId }),
+  Schema.TaggedStruct("restore", { deleted: SidebarSpaceDeleted }),
+  Schema.TaggedStruct("setProjectMembership", {
+    spaceId: SidebarSpaceId,
+    projectKey: Schema.String,
+    member: Schema.Boolean,
+  }),
+  Schema.TaggedStruct("setProjectDefault", { spaceId: SidebarSpaceId, projectKey: Schema.String }),
+  Schema.TaggedStruct("moveThreads", {
+    threads: Schema.Array(SpaceThreadInput),
+    to: SidebarSpaceTarget,
+  }),
+  Schema.TaggedStruct("placeNewThread", { view: SidebarSpaceView, thread: SpaceThreadInput }),
+  Schema.TaggedStruct("reconcileProjectKeys", {
+    groups: Schema.Array(
+      Schema.Struct({ projectKey: Schema.String, physicalKeys: Schema.Array(Schema.String) }),
+    ),
+  }),
+  // A client's Spaces from before they lived on the server; ignored once the server has any.
+  Schema.TaggedStruct("importLocal", { state: SidebarSpaces }),
+]);
+export type SidebarSpacesOperation = typeof SidebarSpacesOperation.Type;
+
+export const SidebarSpacesUpdateResult = Schema.Struct({
+  deleted: Schema.optionalKey(SidebarSpaceDeleted),
+});
+export type SidebarSpacesUpdateResult = typeof SidebarSpacesUpdateResult.Type;
+
+export class SidebarSpacesError extends Schema.TaggedError<SidebarSpacesError>()(
+  "SidebarSpacesError",
+  { message: Schema.String },
+) {}
 
 export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
@@ -1704,6 +1784,13 @@ export const ServerSettings = Schema.Struct({
   defaultSidebarRowLayoutSetAt: Schema.String.check(Schema.isMaxLength(64)).pipe(
     Schema.withDecodingDefault(Effect.succeed("")),
   ),
+  /** Written only through `SidebarSpacesService`, which applies each change on the latest state. */
+  sidebarSpaces: SidebarSpaces.pipe(
+    Schema.withDecodingDefault(Effect.succeed(EMPTY_SIDEBAR_SPACES)),
+  ),
+  sidebarSpaceViewRequest: Schema.NullOr(SidebarSpaceViewRequest).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
   environmentIcon: ForwardCompatibleNullable(EnvironmentMachineKind).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -2453,6 +2540,8 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Record(Schema.String, Schema.Array(Schema.String)),
   ),
   defaultSidebarRowLayoutSetAt: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(64))),
+  sidebarSpaces: Schema.optionalKey(SidebarSpaces),
+  sidebarSpaceViewRequest: Schema.optionalKey(Schema.NullOr(SidebarSpaceViewRequest)),
   environmentIcon: Schema.optionalKey(Schema.NullOr(EnvironmentMachineKind)),
   environmentName: Schema.optionalKey(EnvironmentName),
   defaultThreadEnvMode: Schema.optionalKey(Schema.NullOr(ThreadEnvMode)),
@@ -2527,7 +2616,10 @@ export const ServerSettingsPatch = Schema.Struct({
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 
-/** Clients choose approvals through the request that offered them. Theme tools validate their defaults. */
+/**
+ * Clients choose approvals through the request that offered them. Theme tools validate their
+ * defaults. Spaces change through their own operations, so one client cannot overwrite another's.
+ */
 export const ClientServerSettingsPatch = ServerSettingsPatch.mapFields(
   Struct.omit([
     "rememberCodexMcpToolApproval",
@@ -2537,6 +2629,8 @@ export const ClientServerSettingsPatch = ServerSettingsPatch.mapFields(
     "defaultAppearanceSetAt",
     "defaultSidebarRowLayout",
     "defaultSidebarRowLayoutSetAt",
+    "sidebarSpaces",
+    "sidebarSpaceViewRequest",
   ]),
 );
 

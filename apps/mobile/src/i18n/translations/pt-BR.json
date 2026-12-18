@@ -6193,6 +6193,26 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Verificou os espaços ", ["count"], " vez"],
+        "other": ["Verificou os espaços ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou verificar os espaços ", ["count"], " vez"],
+        "other": ["Tentou verificar os espaços ", ["count"], " vezes"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",

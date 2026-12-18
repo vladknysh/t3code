@@ -6152,6 +6152,26 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kontrollerade utrymmen ", ["count"], " gång"],
+        "other": ["Kontrollerade utrymmen ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte kontrollera utrymmen ", ["count"], " gång"],
+        "other": ["Försökte kontrollera utrymmen ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",

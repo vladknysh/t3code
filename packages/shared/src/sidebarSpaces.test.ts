@@ -2,9 +2,11 @@ import { EMPTY_SIDEBAR_SPACES, type SidebarSpaces } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  applySidebarSpacesOperation,
   createSpace,
   cycleSpaceView,
   deleteSpace,
+  localSpacesMigration,
   moveThreadToSpace,
   placeNewThread,
   reconcileProjectKeys,
@@ -12,7 +14,7 @@ import {
   restoreSpace,
   setProjectDefaultSpace,
   setProjectInSpace,
-} from "./sidebarSpaces";
+} from "./sidebarSpaces.ts";
 
 const HOME = "space-home" as const;
 const WORK = "space-work" as const;
@@ -166,5 +168,40 @@ describe("reconcileProjectKeys", () => {
     ]);
     expect(offline.projectDefaults).toEqual(state.projectDefaults);
     expect(reconcileProjectKeys(state, [folder])).toBe(state);
+  });
+});
+
+describe("localSpacesMigration", () => {
+  it("imports local Spaces into an empty server, keeps a server's own, and waits for it to load", () => {
+    const local = twoSpaces();
+    expect(localSpacesMigration(EMPTY_SIDEBAR_SPACES, null)).toBe("done");
+    expect(localSpacesMigration(local, null)).toBe("wait");
+    expect(localSpacesMigration(local, EMPTY_SIDEBAR_SPACES)).toBe("import");
+    expect(
+      localSpacesMigration(local, createSpace(EMPTY_SIDEBAR_SPACES, { id: WORK, name: "W" })),
+    ).toBe("clear");
+  });
+});
+
+describe("applySidebarSpacesOperation", () => {
+  it("returns its input when the state already shows the change, so a client can drop it", () => {
+    const state = twoSpaces();
+    for (const operation of [
+      { _tag: "create", id: HOME, name: "Home" },
+      { _tag: "update", spaceId: HOME, name: "Home" },
+      { _tag: "reorder", spaceId: WORK, index: 1 },
+      { _tag: "delete", spaceId: "space-gone" },
+      { _tag: "moveThreads", threads: [thread("t1")], to: "inherit" },
+      { _tag: "importLocal", state: twoSpaces() },
+    ] as const) {
+      expect(applySidebarSpacesOperation(state, operation).state).toBe(state);
+    }
+    expect(
+      applySidebarSpacesOperation(state, {
+        _tag: "reorder",
+        spaceId: WORK,
+        index: 0,
+      }).state.spaces.map((space) => space.id),
+    ).toEqual([WORK, HOME]);
   });
 });

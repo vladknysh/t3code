@@ -25,6 +25,7 @@ import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration
 import { outputRequestProblem } from "../../../orchestration-v2/runOutput.ts";
 import { runOutcome } from "../../../orchestration-v2/RestartBackgroundNote.ts";
 import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
+import * as SidebarSpaces from "../../../sidebarSpaces.ts";
 import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
@@ -682,6 +683,14 @@ const launchesThread = McpToolAccess.startsThreads(
         yield* SpawnGroup.groupSpawnedThread(scope, context.threads, caller.id, (group) =>
           SpawnGroup.joinSpawnGroup(context.threads, thread.id, group),
         );
+      if (!replaying && !result.resumed)
+        yield* SidebarSpaces.placeAgentLaunchedThread({
+          environmentId: scope.environmentId,
+          launched: thread,
+          callerEnvironmentId: scope.environmentId,
+          caller,
+          spaceId: input.spaceId,
+        });
       const link = McpInvocationContext.threadLinkFor(scope, thread.id, thread.title);
       if (input.notifyOnCompletion === true && caller !== undefined && run !== undefined)
         yield* notifyWhenLaunchEnds({
@@ -710,6 +719,14 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
     (input, environmentId, launched) =>
       Effect.gen(function* () {
         const { scope, threads, caller } = yield* loadCaller();
+        // The thread runs there, but this environment's apps show it in their Spaces.
+        yield* SidebarSpaces.placeAgentLaunchedThread({
+          environmentId,
+          launched: { id: launched.threadId, projectId: launched.projectId },
+          callerEnvironmentId: scope.environmentId,
+          caller,
+          spaceId: input.spaceId,
+        });
         const forwarding = yield* Effect.serviceOption(PeerForwarding.PeerForwarding);
         if (input.notifyOnCompletion === true && caller !== undefined && launched.runId !== null)
           yield* notifyWhenLaunchEnds(

@@ -456,6 +456,9 @@ import {
   ListTextGeneratorModelsInput,
   ListTextGeneratorModelsResult,
   TextGeneratorError,
+  SidebarSpacesError,
+  SidebarSpacesOperation,
+  SidebarSpacesUpdateResult,
 } from "./settings.ts";
 import {
   WorkflowAnswerInput,
@@ -718,6 +721,7 @@ export const WS_METHODS = {
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
+  sidebarSpacesUpdate: "sidebarSpaces.update",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2711,6 +2715,12 @@ const WsHomeWidgetsApplyEditsRpc = Rpc.make(WS_METHODS.homeWidgetsApplyEdits, {
   error: Schema.Union([HomeWidgetError, EnvironmentAuthorizationError]),
 });
 
+const WsSidebarSpacesUpdateRpc = Rpc.make(WS_METHODS.sidebarSpacesUpdate, {
+  payload: SidebarSpacesOperation,
+  success: SidebarSpacesUpdateResult,
+  error: Schema.Union([SidebarSpacesError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2874,6 +2884,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,
   WsHomeWidgetsApplyEditsRpc,
+  WsSidebarSpacesUpdateRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

@@ -6,31 +6,33 @@ import {
 } from "@t3tools/contracts";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
-import { PlusIcon } from "lucide-react";
+import { ListFilterIcon, PlusIcon } from "lucide-react";
 import { type MouseEvent as ReactMouseEvent, useRef, useState } from "react";
 
 import { contextMenuSourceOf } from "~/contextMenuSource";
-import { updateSidebarSpaces } from "~/hooks/sidebarSpacesStore";
+import { changeSidebarSpaces } from "~/hooks/sidebarSpacesStore";
 import { shortcutLabelForCommand } from "~/keybindings";
 import { readLocalApi } from "~/localApi";
 import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import {
   SPACE_COLORS,
-  setProjectDefaultSpace,
-  setProjectInSpace,
   spaceColor,
-  updateSpace,
   type SpaceColor,
   type SpaceView,
-} from "~/sidebarSpaces";
+} from "@t3tools/shared/sidebarSpaces";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
 import { Popover, PopoverPopup } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { deleteSidebarSpace, openSpaceEditor, useSpaceEditorStore } from "./useSidebarSpaces";
+import {
+  deleteSidebarSpace,
+  moveSidebarSpace,
+  openSpaceEditor,
+  useSpaceEditorStore,
+} from "./useSidebarSpaces";
 
 // Whole class names, so Tailwind sees each one.
 const DOT_CLASS: Record<SpaceColor, string> = {
@@ -76,6 +78,8 @@ export interface SidebarSpacesRowProps {
   readonly keybindings: ResolvedKeybindingsConfig;
   readonly onSwitch: (view: SpaceView) => void;
   readonly onCreate: () => void;
+  /** Set while the environment filter hides some threads, so a sparse Space reads as filtered. */
+  readonly onShowAllEnvironments: (() => void) | null;
 }
 
 /** The Inbox ring, one dot per Space (the active one as a named pill), and a "+" to add one. */
@@ -87,6 +91,7 @@ export function SidebarSpacesRow({
   keybindings,
   onSwitch,
   onCreate,
+  onShowAllEnvironments,
 }: SidebarSpacesRowProps) {
   const gt = useGT();
   const inboxShortcut = shortcutLabelForCommand(keybindings, "spaces.inbox");
@@ -126,6 +131,8 @@ export function SidebarSpacesRow({
           space={space}
           state={state}
           active={view === space.id}
+          first={index === 0}
+          last={index === state.spaces.length - 1}
           attention={attentionViews.has(space.id)}
           shortcutLabel={jumpShortcutLabel(index, keybindings)}
           projectGroups={projectGroups}
@@ -146,6 +153,21 @@ export function SidebarSpacesRow({
       >
         <PlusIcon />
       </SharedTooltipTrigger>
+      {onShowAllEnvironments ? (
+        <SharedTooltipTrigger
+          label={gt`Some environments are hidden. Show all`}
+          render={
+            <button
+              type="button"
+              onClick={onShowAllEnvironments}
+              className="ml-auto flex h-5 cursor-pointer items-center gap-1 rounded-full px-1.5 text-xs text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+            />
+          }
+        >
+          <ListFilterIcon aria-hidden className="size-3" />
+          <T>Filtered</T>
+        </SharedTooltipTrigger>
+      ) : null}
     </div>
   );
 }
@@ -154,6 +176,8 @@ function SpaceDot(props: {
   readonly space: SidebarSpace;
   readonly state: SidebarSpaces;
   readonly active: boolean;
+  readonly first: boolean;
+  readonly last: boolean;
   readonly attention: boolean;
   readonly shortcutLabel: string | null;
   readonly projectGroups: readonly SidebarProjectSnapshot[];
@@ -188,6 +212,10 @@ function SpaceDot(props: {
           })),
         },
         { id: "projects", label: gt`Add or remove projects…` },
+        ...(props.first ? [] : [{ id: "move-left", label: gt`Move left`, separatorBefore: true }]),
+        ...(props.last
+          ? []
+          : [{ id: "move-right", label: gt`Move right`, separatorBefore: props.first }]),
         { id: "delete", label: gt`Delete Space`, destructive: true, separatorBefore: true },
       ],
       { x: event.clientX, y: event.clientY },
@@ -196,11 +224,15 @@ function SpaceDot(props: {
     if (clicked === null) return;
     if (clicked === "rename") openSpaceEditor(space.id, "name");
     else if (clicked === "projects") openSpaceEditor(space.id, "projects");
-    else if (clicked === "delete") deleteSidebarSpace(space.id, m);
+    else if (clicked === "move-left") moveSidebarSpace(space.id, -1);
+    else if (clicked === "move-right") moveSidebarSpace(space.id, 1);
+    else if (clicked === "delete") void deleteSidebarSpace(space.id, m);
     else if (clicked.startsWith("color:")) {
-      updateSidebarSpaces((state) =>
-        updateSpace(state, space.id, { color: clicked.slice("color:".length) }),
-      );
+      void changeSidebarSpaces({
+        _tag: "update",
+        spaceId: space.id,
+        color: clicked.slice("color:".length),
+      });
     }
   };
 
@@ -278,7 +310,7 @@ function SpaceEditor(props: {
   const commitName = () => {
     const trimmed = name.trim();
     if (trimmed.length > 0 && trimmed !== space.name) {
-      updateSidebarSpaces((current) => updateSpace(current, space.id, { name: trimmed }));
+      void changeSidebarSpaces({ _tag: "update", spaceId: space.id, name: trimmed });
     }
   };
   const color = spaceColor(space.color);
@@ -288,6 +320,7 @@ function SpaceEditor(props: {
       <Input
         aria-label={gt`Space name`}
         value={name}
+        maxLength={80}
         autoFocus={props.focus === "name"}
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setName(event.currentTarget.value)}
@@ -309,7 +342,7 @@ function SpaceEditor(props: {
             aria-checked={swatch === color}
             aria-label={m(SPACE_COLOR_LABELS[swatch])}
             onClick={() =>
-              updateSidebarSpaces((current) => updateSpace(current, space.id, { color: swatch }))
+              void changeSidebarSpaces({ _tag: "update", spaceId: space.id, color: swatch })
             }
             className={cn(
               "size-5 cursor-pointer rounded-full outline-none hover:ring-2 hover:ring-border hover:ring-inset focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
@@ -363,8 +396,13 @@ function SpaceProjectRow(props: {
 }) {
   const { group, space } = props;
   const member = space.projectKeys.includes(group.projectKey);
-  const setMember = (next: boolean) =>
-    updateSidebarSpaces((state) => setProjectInSpace(state, space.id, group.projectKey, next));
+  const setMember = (member: boolean) =>
+    void changeSidebarSpaces({
+      _tag: "setProjectMembership",
+      spaceId: space.id,
+      projectKey: group.projectKey,
+      member,
+    });
   return (
     <div className="group/project flex h-7 items-center gap-2 rounded-md px-1 hover:bg-accent">
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
@@ -392,9 +430,11 @@ function SpaceProjectRow(props: {
           variant="ghost-muted"
           className="shrink-0"
           onClick={() =>
-            updateSidebarSpaces((state) =>
-              setProjectDefaultSpace(state, group.projectKey, space.id),
-            )
+            void changeSidebarSpaces({
+              _tag: "setProjectDefault",
+              spaceId: space.id,
+              projectKey: group.projectKey,
+            })
           }
         >
           <T>Make default</T>

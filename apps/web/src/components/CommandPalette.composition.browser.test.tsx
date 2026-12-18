@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { DEFAULT_CLIENT_SETTINGS, EMPTY_SIDEBAR_SPACES } from "@t3tools/contracts/settings";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -61,6 +61,11 @@ vi.mock("@effect/atom-react", async (original) => ({
   ...(await original<typeof import("@effect/atom-react")>()),
   useAtomValue: (atom: unknown) =>
     atom === primaryServerKeybindingsAtom ? DEFAULT_RESOLVED_KEYBINDINGS : [],
+}));
+// useAtomValue above returns [] for every atom, which is not a Spaces state.
+vi.mock("../hooks/sidebarSpacesStore", async (original) => ({
+  ...(await original<typeof import("../hooks/sidebarSpacesStore")>()),
+  useSidebarSpacesState: () => EMPTY_SIDEBAR_SPACES,
 }));
 vi.mock("../hooks/useTheme", () => ({
   useRenderedAppearance: () => "light",

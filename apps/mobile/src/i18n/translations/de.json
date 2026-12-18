@@ -6181,6 +6181,26 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Bereiche ", ["count"], "-mal geprüft"],
+        "other": ["Bereiche ", ["count"], "-mal geprüft"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Bereiche ", ["count"], "-mal zu prüfen versucht"],
+        "other": ["Bereiche ", ["count"], "-mal zu prüfen versucht"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",

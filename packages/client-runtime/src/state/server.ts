@@ -2096,6 +2096,12 @@ export function createServerEnvironmentAtoms<R, E>(
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),
+    updateSidebarSpaces: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:sidebar-spaces:update",
+      tag: WS_METHODS.sidebarSpacesUpdate,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
     deleteHomeWidget: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:home-widget:delete",
       tag: WS_METHODS.homeWidgetsDelete,

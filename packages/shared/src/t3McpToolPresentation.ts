@@ -57,6 +57,7 @@ export type T3McpToolSummaryAction =
   | "environment-update"
   | "theme-read"
   | "theme-set"
+  | "space-list"
   | "widget-set"
   | "widget-list"
   | "widget-delete"
@@ -452,6 +453,14 @@ const T3_MCP_TOOL_DEFINITIONS = {
   ),
   t3_theme_read: tool(["Read", "Reading", "Read", "themes"], "theme-read"),
   t3_theme_set: tool(["Set", "Setting", "Set", "the theme"], "theme-set"),
+  t3_space_list: tool(["List", "Listing", "Listed", "Spaces"], "space-list"),
+  t3_space_update: tool(["Change", "Changing", "Changed", "a Space"], "thread-organize"),
+  t3_space_projects: tool(["Set", "Setting", "Set", "a Space's projects"], "thread-organize"),
+  t3_space_move_threads: tool(["Move", "Moving", "Moved", "threads to a Space"], "thread-organize"),
+  t3_space_switch: tool(
+    ["Switch", "Switching", "Switched", "the sidebar's Space"],
+    "thread-organize",
+  ),
   t3_widget_set: tool(["Set", "Setting", "Set", "a Home Screen widget"], "widget-set"),
   t3_widget_list: tool(["List", "Listing", "Listed", "Home Screen widgets"], "widget-list"),
   t3_widget_delete: tool(

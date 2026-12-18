@@ -1,15 +1,26 @@
-import type { SidebarSpace, SidebarSpaceId, SidebarSpaces } from "@t3tools/contracts";
+import type {
+  SidebarSpace,
+  SidebarSpaceDeleted,
+  SidebarSpaceId,
+  SidebarSpaces,
+  SidebarSpacesOperation,
+  SidebarSpaceView,
+} from "@t3tools/contracts";
 
 /**
- * Pure rules for sidebar Spaces. Every function returns the same object when nothing changes,
- * so callers can skip a settings write.
- *
- * Precedence for a thread: its own override, then its parent's Space, then its project's default
- * Space, then the Inbox (`null`).
+ * Pure Spaces rules for the server and for clients' pending changes. Each returns its input when
+ * nothing changes. A thread lives in its override, else its parent's Space, else its project's
+ * default Space, else the Inbox (`null`).
  */
 
-/** What the sidebar shows: one Space, the Inbox, or everything with Spaces ignored. */
-export type SpaceView = SidebarSpaceId | "inbox" | "all";
+export type SpaceView = SidebarSpaceView;
+
+// Hermes has no Array#toSpliced.
+function spliced<T>(items: readonly T[], start: number, remove: number, ...insert: T[]): T[] {
+  const copy = [...items];
+  copy.splice(start, remove, ...insert);
+  return copy;
+}
 
 export const SPACE_COLORS = [
   "blue",
@@ -94,8 +105,13 @@ export function placeNewThread(
 
 export function createSpace(
   state: SidebarSpaces,
-  input: { readonly id: SidebarSpaceId; readonly name: string; readonly color?: string },
+  input: {
+    readonly id: SidebarSpaceId;
+    readonly name: string;
+    readonly color?: string | undefined;
+  },
 ): SidebarSpaces {
+  if (spaceExists(state, input.id)) return state;
   const space: SidebarSpace = {
     id: input.id,
     name: input.name,
@@ -108,12 +124,32 @@ export function createSpace(
 export function updateSpace(
   state: SidebarSpaces,
   id: SidebarSpaceId,
-  patch: Partial<Pick<SidebarSpace, "name" | "color">>,
+  patch: { readonly name?: string | undefined; readonly color?: string | undefined },
 ): SidebarSpaces {
+  const space = state.spaces.find((candidate) => candidate.id === id);
+  if (space === undefined) return state;
+  const name = patch.name ?? space.name;
+  const color = patch.color ?? space.color;
+  if (name === space.name && color === space.color) return state;
   return {
     ...state,
-    spaces: state.spaces.map((space) => (space.id === id ? { ...space, ...patch } : space)),
+    spaces: state.spaces.map((candidate) =>
+      candidate.id === id ? { ...candidate, name, color } : candidate,
+    ),
   };
+}
+
+/** Moves a Space to `index` in the order, clamped to the ends. */
+export function reorderSpace(
+  state: SidebarSpaces,
+  id: SidebarSpaceId,
+  index: number,
+): SidebarSpaces {
+  const from = state.spaces.findIndex((space) => space.id === id);
+  if (from === -1) return state;
+  const to = Math.max(0, Math.min(state.spaces.length - 1, Math.trunc(index)));
+  if (to === from) return state;
+  return { ...state, spaces: spliced(spliced(state.spaces, from, 1), to, 0, state.spaces[from]!) };
 }
 
 /** Each project with a membership keeps exactly one default, the first Space that holds it. */
@@ -163,14 +199,7 @@ export function setProjectDefaultSpace(
   return { ...withMember, projectDefaults: { ...withMember.projectDefaults, [projectKey]: id } };
 }
 
-/** What a delete removed, enough to put it back. */
-export interface DeletedSpace {
-  readonly space: SidebarSpace;
-  /** The Spaces after it at delete time, so undoing several deletes in any order keeps the order. */
-  readonly followingIds: readonly SidebarSpaceId[];
-  readonly projectDefaults: Readonly<Record<string, SidebarSpaceId>>;
-  readonly threadKeys: readonly string[];
-}
+export type DeletedSpace = SidebarSpaceDeleted;
 
 /** Its threads fall back to their project's default Space or the Inbox. */
 export function deleteSpace(
@@ -188,7 +217,7 @@ export function deleteSpace(
   );
   let next: SidebarSpaces = {
     ...state,
-    spaces: state.spaces.toSpliced(index, 1),
+    spaces: spliced(state.spaces, index, 1),
     projectDefaults: state.projectDefaults,
     threadOverrides: Object.fromEntries(
       Object.entries(state.threadOverrides).filter(([, spaceId]) => spaceId !== id),
@@ -208,7 +237,7 @@ export function restoreSpace(state: SidebarSpaces, deleted: DeletedSpace): Sideb
   const next = state.spaces.findIndex((space) => deleted.followingIds.includes(space.id));
   return {
     ...state,
-    spaces: state.spaces.toSpliced(next === -1 ? state.spaces.length : next, 0, deleted.space),
+    spaces: spliced(state.spaces, next === -1 ? state.spaces.length : next, 0, deleted.space),
     projectDefaults: { ...state.projectDefaults, ...deleted.projectDefaults },
     threadOverrides: {
       ...state.threadOverrides,
@@ -306,4 +335,132 @@ export function cycleSpaceView(
 export function resolveSpaceView(state: SidebarSpaces, view: SpaceView): SpaceView {
   if (view === "all" || view === "inbox") return view;
   return spaceExists(state, view) ? view : "inbox";
+}
+
+/** A project's per-machine key, as `projectRefs` stores it. */
+export function physicalProjectKey(environmentId: string, projectId: string): string {
+  return `${environmentId}:${projectId}`;
+}
+
+/**
+ * The stored key for a project known only by its machine key, as on the server, which cannot
+ * see how a client groups projects. A project no client has grouped yet is stored under its
+ * machine key; `reconcileProjectKeys` moves it to the client's key on the next sidebar render.
+ */
+export function storedProjectKey(state: SidebarSpaces, physicalKey: string): string {
+  if (Object.hasOwn(state.projectRefs, physicalKey)) return physicalKey;
+  for (const [key, refs] of Object.entries(state.projectRefs)) {
+    if (refs.includes(physicalKey)) return key;
+  }
+  return physicalKey;
+}
+
+/** Records that `key` stands for the machine key, so a client can re-key it. */
+export function rememberProjectRef(
+  state: SidebarSpaces,
+  key: string,
+  physicalKey: string,
+): SidebarSpaces {
+  const refs = state.projectRefs[key] ?? [];
+  if (refs.includes(physicalKey)) return state;
+  return { ...state, projectRefs: { ...state.projectRefs, [key]: [...refs, physicalKey] } };
+}
+
+/** A client's Spaces from before the server held them. Taken only while the server has none. */
+function importLocalSpaces(state: SidebarSpaces, local: SidebarSpaces): SidebarSpaces {
+  if (state.spaces.length > 0 || local.spaces.length === 0) return state;
+  return local;
+}
+
+const targetSpace = (target: SidebarSpaceId | "inbox" | "inherit") =>
+  target === "inbox" ? null : target;
+
+/** Applies one operation. `deleted` is set when a delete removed a Space, for its undo. */
+export function applySidebarSpacesOperation(
+  state: SidebarSpaces,
+  operation: SidebarSpacesOperation,
+): { readonly state: SidebarSpaces; readonly deleted?: DeletedSpace } {
+  switch (operation._tag) {
+    case "create":
+      return { state: createSpace(state, operation) };
+    case "update":
+      return { state: updateSpace(state, operation.spaceId, operation) };
+    case "reorder":
+      return { state: reorderSpace(state, operation.spaceId, operation.index) };
+    case "delete": {
+      const result = deleteSpace(state, operation.spaceId);
+      return result.deleted === null ? { state } : { state: result.state, deleted: result.deleted };
+    }
+    case "restore":
+      return { state: restoreSpace(state, operation.deleted) };
+    case "setProjectMembership":
+      return {
+        state: setProjectInSpace(state, operation.spaceId, operation.projectKey, operation.member),
+      };
+    case "setProjectDefault":
+      return {
+        state: setProjectDefaultSpace(state, operation.projectKey, operation.spaceId),
+      };
+    case "moveThreads": {
+      // A move to a Space deleted meanwhile leaves the threads where they are.
+      if (
+        operation.to !== "inbox" &&
+        operation.to !== "inherit" &&
+        !spaceExists(state, operation.to)
+      )
+        return { state };
+      const to = targetSpace(operation.to);
+      return {
+        state: operation.threads.reduce(
+          (current, thread) => moveThreadToSpace(current, thread, to),
+          state,
+        ),
+      };
+    }
+    case "placeNewThread":
+      return {
+        state: placeNewThread(state, resolveSpaceView(state, operation.view), operation.thread),
+      };
+    case "reconcileProjectKeys":
+      return { state: reconcileProjectKeys(state, operation.groups) };
+    case "importLocal":
+      return { state: importLocalSpaces(state, operation.state) };
+  }
+}
+
+/**
+ * A thread an agent launches joins `spaceId` when given, else the Space its caller is in. An
+ * override is stored only when that differs from where the thread would land on its own.
+ */
+export function placeLaunchedThread(
+  state: SidebarSpaces,
+  input: {
+    readonly launched: SpaceThread;
+    readonly caller: SpaceThread | null;
+    readonly spaceId?: SidebarSpaceId | undefined;
+  },
+): SidebarSpaces {
+  if (input.spaceId !== undefined) {
+    return spaceExists(state, input.spaceId)
+      ? moveThreadToSpace(state, input.launched, input.spaceId)
+      : state;
+  }
+  if (input.caller === null || state.spaces.length === 0) return state;
+  const callerSpace = resolveThreadSpace(state, input.caller);
+  if (resolveThreadSpace(state, input.launched) === callerSpace) return state;
+  return moveThreadToSpace(state, input.launched, callerSpace);
+}
+
+/**
+ * What a client does with the Spaces it kept locally before the server held them: wait for the
+ * server's, import them into an empty server, or only clear them, since a server that already
+ * has Spaces keeps those for every client.
+ */
+export function localSpacesMigration(
+  local: SidebarSpaces,
+  server: SidebarSpaces | null,
+): "done" | "wait" | "import" | "clear" {
+  if (local.spaces.length === 0) return "done";
+  if (server === null) return "wait";
+  return server.spaces.length === 0 ? "import" : "clear";
 }

@@ -20,6 +20,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     sidebarExcludedEnvironmentIds: [],
     sidebarSpaceView: "inbox",
     sidebarSpaceLastThreadKeys: {},
+    sidebarSpaceViewRequestAt: "",
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -97,6 +98,7 @@ describe("parsePersistedState", () => {
       pullRequestMergeMethod: "merge",
       sidebarSpaceView: "inbox",
       sidebarSpaceLastThreadKeys: {},
+      sidebarSpaceViewRequestAt: "",
     });
   });
 });
@@ -201,6 +203,7 @@ describe("uiStateStore persistence", () => {
       pullRequestMergeMethod: "merge",
       sidebarSpaceView: "inbox",
       sidebarSpaceLastThreadKeys: {},
+      sidebarSpaceViewRequestAt: "",
     });
     expect(parsePersistedState(persisted)).toEqual({
       ...state,

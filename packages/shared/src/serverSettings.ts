@@ -602,6 +602,11 @@ export function applyServerSettingsPatch(
     ...(patch.defaultSidebarRowLayout !== undefined
       ? { defaultSidebarRowLayout: patch.defaultSidebarRowLayout }
       : {}),
+    // Whole, so removed overrides and memberships stay removed.
+    ...(patch.sidebarSpaces !== undefined ? { sidebarSpaces: patch.sidebarSpaces } : {}),
+    ...(patch.sidebarSpaceViewRequest !== undefined
+      ? { sidebarSpaceViewRequest: patch.sidebarSpaceViewRequest }
+      : {}),
     ...(patch.worktreesDirectory !== undefined &&
     patch.worktreesDirectory !== current.worktreesDirectory
       ? {

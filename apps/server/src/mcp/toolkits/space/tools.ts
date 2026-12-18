@@ -1,0 +1,113 @@
+import {
+  NonNegativeInt,
+  OrchestratorMcpFailure,
+  ProjectId,
+  SidebarSpaceDeleted,
+  SidebarSpaceId,
+  SidebarSpaceTarget,
+  SidebarSpaceView,
+  ThreadId,
+} from "@t3tools/contracts";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Schema from "effect/Schema";
+import { Tool, Toolkit } from "effect/ai";
+
+import * as ProjectService from "../../../project/ProjectService.ts";
+import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as SidebarSpaces from "../../../sidebarSpaces.ts";
+import * as McpInvocationContext from "../../McpInvocationContext.ts";
+
+const shared = {
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: [
+    McpInvocationContext.McpInvocationContext,
+    ThreadManagementService.ThreadManagementService,
+    ProjectService.ProjectService,
+    SidebarSpaces.SidebarSpacesService,
+    SecureRandom.SecureRandom,
+  ],
+};
+
+const SpaceName = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80));
+
+const SpaceListTool = Tool.make("t3_space_list", {
+  ...shared,
+  description:
+    "Sidebar Spaces in order: each with its projects here (`isDefault`: new threads of that project land in it) and the count of this environment's threads in it, plus the Inbox count. A Space only filters the sidebar.",
+  success: Schema.Struct({
+    spaces: Schema.Array(
+      Schema.Struct({
+        id: SidebarSpaceId,
+        name: Schema.String,
+        color: Schema.String,
+        projects: Schema.Array(
+          Schema.Struct({ projectId: ProjectId, title: Schema.String, isDefault: Schema.Boolean }),
+        ),
+        threadCount: NonNegativeInt,
+      }),
+    ),
+    inboxThreadCount: NonNegativeInt,
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
+const SpaceUpdateTool = Tool.make("t3_space_update", {
+  ...shared,
+  description:
+    "Create a Space (omit `spaceId`, give `name`), or change one: `name`, `color`, `position` (0 is first), or `delete: true`. Its threads then fall back to their project's Space or the Inbox; pass the returned `deleted` as `restore` to undo.",
+  parameters: Schema.Struct({
+    spaceId: Schema.optional(SidebarSpaceId),
+    name: Schema.optional(SpaceName),
+    color: Schema.optional(
+      Schema.Literals(["blue", "violet", "pink", "red", "orange", "yellow", "green", "gray"]),
+    ),
+    position: Schema.optional(NonNegativeInt),
+    delete: Schema.optional(Schema.Literal(true)),
+    restore: Schema.optional(SidebarSpaceDeleted),
+  }),
+  success: Schema.Struct({
+    spaceId: SidebarSpaceId,
+    deleted: Schema.optional(SidebarSpaceDeleted),
+  }),
+}).annotate(Tool.Destructive, true);
+
+const SpaceProjectsTool = Tool.make("t3_space_projects", {
+  ...shared,
+  description:
+    "Add projects to a Space, remove them, or make it their default (`setDefault` also adds them). A project's new threads land in its default Space; one in no Space lands in the Inbox.",
+  parameters: Schema.Struct({
+    spaceId: SidebarSpaceId,
+    projectIds: Schema.Array(ProjectId).check(Schema.isMinLength(1)),
+    action: Schema.Literals(["add", "remove", "setDefault"]),
+  }),
+  success: Schema.Struct({ spaceId: SidebarSpaceId }),
+}).annotate(Tool.Destructive, true);
+
+const SpaceMoveThreadsTool = Tool.make("t3_space_move_threads", {
+  ...shared,
+  description:
+    "Move threads to a Space, to the Inbox, or \"inherit\" to follow their parent's or project's Space again. Omit `threadIds` for this thread.",
+  parameters: Schema.Struct({
+    threadIds: Schema.optional(Schema.Array(ThreadId).check(Schema.isMinLength(1))),
+    to: SidebarSpaceTarget,
+  }),
+  success: Schema.Struct({ moved: NonNegativeInt }),
+}).annotate(Tool.Destructive, true);
+
+const SpaceSwitchTool = Tool.make("t3_space_switch", {
+  ...shared,
+  description:
+    'Show a Space, the Inbox, or "all" (Spaces ignored) in the sidebar of this environment\'s open apps, only when the user asks. Leaves their project and environment filters as they are.',
+  parameters: Schema.Struct({ to: SidebarSpaceView }),
+  success: Schema.Struct({ to: SidebarSpaceView }),
+}).annotate(Tool.Destructive, false);
+
+export const SpaceToolkit = Toolkit.make(
+  SpaceListTool,
+  SpaceUpdateTool,
+  SpaceProjectsTool,
+  SpaceMoveThreadsTool,
+  SpaceSwitchTool,
+);

@@ -1258,10 +1258,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  // Spaces place every environment's threads; the environment filter only narrows what is listed,
+  // so a Space hidden by it still shows its attention pip.
+  const allProjectGroups = useSidebarProjectGroups();
   const spaces = useSidebarSpaces({
     router,
-    projectGroups,
-    threads,
+    projectGroups: allProjectGroups,
+    threads: allThreads,
     routeThreadRef,
     routeDraftProjectId: routeDraftThread?.projectId ?? null,
     onSwitch: (target) => {
@@ -3865,6 +3868,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 keybindings={keybindings}
                 onSwitch={spaces.switchTo}
                 onCreate={() => createSidebarSpace(nextSpaceName)}
+                onShowAllEnvironments={
+                  hasEnvironmentFilter ? () => changeEnvironmentFilter(new Set()) : null
+                }
               />
             ) : null}
           </>

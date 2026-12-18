@@ -21,6 +21,7 @@ import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
   OrchestratorMcpModelSelection,
+  SidebarSpaceId,
   SourceControlCloneRepositoryInput,
   SourceControlCloneRepositoryResult,
   OrchestratorMcpThreadImportInput,
@@ -193,6 +194,11 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
     outputSchema: Schema.optional(
       Schema.Record(Schema.String, Schema.Json).annotate({
         description: "As in `t3_thread_send`. Needs `message`.",
+      }),
+    ),
+    spaceId: Schema.optional(
+      SidebarSpaceId.annotate({
+        description: "Sidebar Space to show it in, from `t3_space_list`. Default: yours.",
       }),
     ),
     clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),

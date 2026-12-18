@@ -6230,6 +6230,26 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Espaces vérifiés ", ["count"], " fois"],
+        "other": ["Espaces vérifiés ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de vérification des espaces ", ["count"], " fois"],
+        "other": ["Tentative de vérification des espaces ", ["count"], " fois"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",

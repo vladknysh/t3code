@@ -1721,6 +1721,26 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Espaces vérifiés ", ["count"], " fois"],
+        "other": ["Espaces vérifiés ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de vérification des espaces ", ["count"], " fois"],
+        "other": ["Tentative de vérification des espaces ", ["count"], " fois"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",
@@ -8925,6 +8945,8 @@
   "5c08b15651d839e7": [["shortcut"], " pour annuler"],
   "c9d86f68f5e2e61f": "Annuler",
   "5516c7d05e9e9565": [["summary"], ", ", ["label"]],
+  "82a2c724f32f0adc": "Espaces non enregistrés",
+  "8056d7329c66e889": "Le serveur n’a pas pris en compte la modification. Réessayez quand il sera joignable.",
   "1cb8a5dbdef2d085": ["L’API Presse-papiers n’est pas disponible pour copier ", ["target"], "."],
   "7ee89f8b69b18700": ["Échec de la copie de ", ["target"], " dans le presse-papiers."],
   "d1904a749c9a71c2": "L’API Presse-papiers n’est pas disponible pour copier le texte.",
@@ -23881,37 +23903,45 @@
   "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
   "d474542c17ada902": "Ajouter un remplacement",
-  "05408ed28b9b8cb0": "New Space…",
-  "16a8373d078b4de8": ["Space ", ["number"]],
-  "038484a8387cc75a": "Spaces: Go to Inbox",
-  "616d21c26c3aa9c8": "Spaces: Next",
-  "493dcdfc0c4064e8": "Spaces: Previous",
-  "e2a0b4d9beef032f": ["Spaces: Jump: ", ["n"]],
-  "f78df56be9c317a2": "Blue",
+  "05408ed28b9b8cb0": "Nouvel espace…",
+  "16a8373d078b4de8": ["Espace ", ["number"]],
+  "7dc9638869c0bad7": "Aller à la boîte de réception",
+  "0856e7e2cfcf77fc": ["Aller à ", ["name"]],
+  "3fb09e22358115a2": "Espace suivant",
+  "26c5a75edb059233": "Espace précédent",
+  "038484a8387cc75a": "Espaces : aller à la boîte de réception",
+  "616d21c26c3aa9c8": "Espaces : suivant",
+  "493dcdfc0c4064e8": "Espaces : précédent",
+  "e2a0b4d9beef032f": ["Espaces : aller à : ", ["n"]],
+  "f78df56be9c317a2": "Bleu",
   "f8a8d8d2a14b9a50": "Violet",
-  "70fa0f2b9aad63ad": "Pink",
-  "fdc11021c5b6394b": "Red",
+  "70fa0f2b9aad63ad": "Rose",
+  "fdc11021c5b6394b": "Rouge",
   "c97d5420b0e8e85c": "Orange",
-  "cc35fd299c0eb064": "Yellow",
-  "2643d950f242d2e4": "Green",
-  "0663e99c088defbd": "Gray",
-  "e6d6aec35f5c283d": ["Inbox (", ["shortcut"], ")"],
-  "d7fd5405856262ab": "Inbox",
-  "41f15351cf357553": "Spaces",
-  "ad4fdbb3ec94ff04": "New Space",
+  "cc35fd299c0eb064": "Jaune",
+  "2643d950f242d2e4": "Vert",
+  "0663e99c088defbd": "Gris",
+  "e6d6aec35f5c283d": ["Boîte de réception (", ["shortcut"], ")"],
+  "d7fd5405856262ab": "Boîte de réception",
+  "41f15351cf357553": "Espaces",
+  "ad4fdbb3ec94ff04": "Nouvel espace",
+  "6693008059087eb0": "Certains environnements sont masqués. Tout afficher",
   "3e3e41e4a8e19705": [["name"], " (", ["shortcut"], ")"],
-  "8383b103a48252b4": "Change color",
-  "61af02ab993d4b8d": "Add or remove projects…",
-  "58b7232588b389fd": "Delete Space",
-  "7b4e4f1f7fe04710": "Space name",
-  "42c550438a206e01": "Color",
-  "3159c4f6f80940f4": "Inbox",
-  "3a16e63273d7d383": "Projects",
-  "72b81b76a3e063c0": "No projects yet.",
-  "be0780d280ca1c8a": "Delete Space",
-  "01a07a3e26c3af43": "Make default",
-  "54f7dace038a1165": ["Deleted ", ["name"]],
-  "c763fe7f06487002": "Move to Space",
-  "3197810b50fc57ee": "Follow project default",
-  "4339a020c0d68ee7": ["Default: ", ["name"]]
+  "8383b103a48252b4": "Changer la couleur",
+  "61af02ab993d4b8d": "Ajouter ou retirer des projets…",
+  "14860e8cd952d1ca": "Déplacer à gauche",
+  "fd3cae74f96bbb15": "Déplacer à droite",
+  "58b7232588b389fd": "Supprimer l’espace",
+  "7b4e4f1f7fe04710": "Nom de l’espace",
+  "42c550438a206e01": "Couleur",
+  "3159c4f6f80940f4": "Boîte de réception",
+  "cace44c25b2529ad": "Filtré",
+  "3a16e63273d7d383": "Projets",
+  "72b81b76a3e063c0": "Aucun projet pour l’instant.",
+  "be0780d280ca1c8a": "Supprimer l’espace",
+  "01a07a3e26c3af43": "Par défaut",
+  "54f7dace038a1165": [["name"], " supprimé"],
+  "c763fe7f06487002": "Déplacer vers un espace",
+  "3197810b50fc57ee": "Suivre le défaut du projet",
+  "4339a020c0d68ee7": ["Par défaut : ", ["name"]]
 }
