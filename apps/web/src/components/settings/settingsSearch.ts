@@ -26,6 +26,7 @@ export type SettingsPath =
   | "/settings/chat"
   | "/settings/diffs"
   | "/settings/keybindings"
+  | "/settings/quick-lists"
   | "/settings/snap-shot"
   | "/settings/providers"
   | "/settings/tools"
@@ -109,6 +110,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/chat": msg("Chat"),
   "/settings/diffs": msg("Diffs & pull requests"),
   "/settings/keybindings": msg("Keybindings"),
+  "/settings/quick-lists": msg("Quick lists"),
   "/settings/snap-shot": msg("SnapShots"),
   "/settings/providers": msg("Providers"),
   "/settings/threads": msg("Threads"),
@@ -152,6 +154,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/chat",
       "/settings/diffs",
       "/settings/keybindings",
+      "/settings/quick-lists",
       "/settings/voice",
       "/settings/snap-shot",
     ],
@@ -1308,6 +1311,12 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/scheduled-tasks",
   },
   {
+    id: "quick-lists",
+    title: msg("Quick lists"),
+    to: "/settings/quick-lists",
+    searchTerms: [msg("custom menus commands prompts shortcut quicklist")],
+  },
+  {
     id: "mcp-servers",
     title: msg("MCP servers"),
     to: "/settings/tools",
@@ -1753,6 +1762,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/diffs": null,
   "/settings/snap-shot": null,
   "/settings/keybindings": null,
+  "/settings/quick-lists": null,
   "/settings/providers": null,
   "/settings/threads": null,
   "/settings/browser": null,

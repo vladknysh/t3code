@@ -6877,6 +6877,18 @@
   "68759d0de0b46dcf": "Rediriger un port",
   "8fc2e7e1744aa5e2": "Ports redirigés",
   "f844c41fac2d339c": "Actuel",
+  "2b3868fc1333f35d": ["Liste rapide : ", ["title"]],
+  "27a6e41a5be1e583": "Gérer les listes rapides",
+  "f99f1eff5738077b": "Cette commande n’est pas disponible ici.",
+  "d4f69db1afc8f796": "Indisponible ici",
+  "c7152ec5acbba095": "Ouvrez un fil pour utiliser ce prompt.",
+  "e36aec1aab87581a": "Modifier cette liste",
+  "9fb5ac18218ef31f": "Ajouter une commande…",
+  "10316a11834fd9c2": "Modifier dans les réglages",
+  "6e7688d2dc69611f": [["command"], " ajouté à ", ["list"]],
+  "5fca58d0700744a3": ["Ajouter à ", ["list"]],
+  "b95f959f56b6b18a": "Listes rapides",
+  "61e6beade048d49d": "Cette liste rapide a été supprimée.",
   "69154433587763c0": "Aucune action correspondante.",
   "90c3a382ecefa0ce": "Aucune commande, aucun projet ni aucun fil correspondant.",
   "0462710704f77d56": "Système",
@@ -8965,6 +8977,7 @@
   "3dbc99316ad469fa": "La pull request n’est pas disponible dans cet environnement.",
   "57f3d7b112a367d4": "Cet environnement ne permet pas d’associer cette pull request.",
   "9133f5853fb54758": "Mise à jour de l’association interrompue.",
+  "c067e870b15769b8": "Liste rapide non enregistrée",
   "ee5d3169444bf0f9": "Échec du retrait du projet",
   "d485924edc843cf7": "Impossible de démarrer sans projet",
   "21db41cd2ce37666": "Préférences de modèle non enregistrées",
@@ -17603,6 +17616,7 @@
   "12d674360d35e41c": "Aperçu : rechercher dans la page",
   "1ff0e38c0910f5b9": ["Fil : aller à : ", ["n"]],
   "e4578896f73e2944": ["Sélecteur de modèle : aller à : ", ["n"]],
+  "fd85b8dc0e5a6aec": ["Ouvrir la liste rapide : ", ["name"]],
   "c173c8bbc749f2b9": ["Lancer le script : ", ["name"]],
   "1e7d2b8d44b85e9a": "Rechercher des raccourcis clavier",
   "780aba71ed14255d": ["Condition inconnue : ", ["condition"]],
@@ -18561,6 +18575,29 @@
   "db1e3734340dd332": "Impossible d’enregistrer l’autorisation de routage des pull requests",
   "e91d7f236678f00d": ["Routage des pull requests de ", ["environment"]],
   "ae4761ddc038b102": "Les machines auxquelles vous faites confiance ici peuvent lire les données des PR via l’accès à la gestion de versions des unes et des autres. Activez les deux machines. Lire et agir peut utiliser des autorisations plus larges que celles de la machine qui les possède. Ne s’applique qu’à cet appareil.",
+  "fa1dbce63658e1b3": "Nouvelle liste rapide",
+  "4d7d190e56587f16": "Vos propres menus de commandes et de prompts. Donnez un raccourci à une liste, appuyez dessus n’importe où, puis choisissez une ligne ou appuyez sur ⌘1 à ⌘9.",
+  "bd11e5259193de9f": [
+    "Également attribué à ",
+    ["commands"],
+    ". Certains écrans peuvent exécuter cela à la place."
+  ],
+  "795f6b613f378165": "Retirer",
+  "895eed5aca23e3d8": "Ajouter une commande",
+  "7239c30702b8e022": "Nom du prompt",
+  "34ee0ed781e72414": "Nom du prompt, par exemple Relire ce diff",
+  "6b8bc10ac365490e": "Texte du prompt",
+  "289d4fe7f1aba230": "Le texte qui va dans l’éditeur",
+  "b07987599f452efb": "Nouvelle liste rapide",
+  "d6dcab89313f3e52": "Aucune liste rapide pour l’instant. Créez-en une ou demandez à un agent de le faire.",
+  "1938f83479ad1616": "Description (facultatif)",
+  "a8fc6ea2136520ab": "Éléments",
+  "a0f1c193f558b4d3": "Vide. Ajoutez ci-dessous une commande, un prompt ou un séparateur.",
+  "43332bb1e5ebfa20": "Ajouter un séparateur",
+  "5ca39500e390a880": "Pour ajouter une action ⌘K sans commande de raccourci, comme Redémarrer la session de l’agent, ouvrez cette liste depuis ⌘K et choisissez Ajouter une commande.",
+  "f963042782883d3e": "Supprimer la liste",
+  "ce9baabdc0a2310e": "Ajouter une commande",
+  "3f2f77a822e622d9": "Ajouter un prompt",
   "add9fe899cdbb545": "Connectez-vous à cet environnement pour le renommer.",
   "b628f596e7e9e45d": "Mettez à jour T3 Code dans cet environnement pour le renommer.",
   "d9b307729a2ddeaf": "Nom de la machine",
@@ -21476,6 +21513,7 @@
   "4789486105d5b4aa": "modèle api clé d’api openai openrouter anthropic ollama lm studio point de terminaison personnalisé url de base titres de fils messages de commit",
   "ba742ef27be1950e": "Intervalle de vérification de l’état",
   "17705d2a5c2f4986": "actualiser disponibilité versions état d’authentification modèles sondes en arrière-plan secondes désactivé",
+  "f7e3c6d332a8afdb": "custom menus commands prompts shortcut quicklist menus personnalisés commandes raccourci liste rapide",
   "d0a704131bf21945": "outils tools mcp serveur ajouter modifier retirer connexion déconnexion oauth passerelle connecteur jeton révoquer",
   "152ac21fae301582": "importer mcp serveurs claude codex grok cursor kiro antigravity configuration",
   "9218dce2812c9f0d": "autoriser désactiver activer ouvrir piloter aperçu outils sessions remplacement par projet",
@@ -23855,6 +23893,46 @@
       {
         "one": ["Tentative de supprimer un widget de l’écran d’accueil ", ["count"], " fois"],
         "other": ["Tentative de supprimer des widgets de l’écran d’accueil ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listes rapides consultées ", ["count"], " fois"],
+        "other": ["Listes rapides consultées ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de consulter les listes rapides ", ["count"], " fois"],
+        "other": ["Tentatives de consulter les listes rapides ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listes rapides modifiées ", ["count"], " fois"],
+        "other": ["Listes rapides modifiées ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de modifier les listes rapides ", ["count"], " fois"],
+        "other": ["Tentatives de modifier les listes rapides ", ["count"], " fois"]
       }
     ]
   ],

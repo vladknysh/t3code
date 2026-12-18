@@ -83,6 +83,7 @@ import {
   LinkIcon,
   MessageSquareIcon,
   PaletteIcon,
+  ZapIcon,
   RotateCcwIcon,
   SettingsIcon,
   InboxIcon,
@@ -300,6 +301,8 @@ import { Kbd, KbdGroup } from "./ui/kbd";
 import { useThreadFinderPreviews } from "./useThreadFinderPreviews";
 import { useCommandPaletteSettingsItems } from "./CommandPaletteSettingsItems";
 import { useCommandPaletteThemeItems } from "./CommandPaletteThemeItems";
+import { useQuickListPaletteItems } from "./CommandPaletteQuickLists";
+import { QUICK_LIST_VIEW_PREFIX, QUICK_LISTS_VIEW } from "../quickLists";
 import {
   PORT_FORWARD_GROUP_PREFIX,
   useCommandPalettePortForwardItem,
@@ -364,6 +367,14 @@ function openIntentView(
         addonIcon: <PaletteIcon className={ADDON_ICON_CLASS} />,
         groups: [{ value: "themes", label: resolve(msg("Change theme")), items: [] }],
       };
+    case "quick-list": {
+      const value =
+        intent.id === undefined ? QUICK_LISTS_VIEW : `${QUICK_LIST_VIEW_PREFIX}${intent.id}`;
+      return {
+        addonIcon: <ZapIcon className={ADDON_ICON_CLASS} />,
+        groups: [{ value, label: "", items: [] }],
+      };
+    }
     case "search":
     case "change-workspace-folder":
     case undefined:
@@ -684,6 +695,7 @@ function OpenCommandPaletteDialog(props: {
   );
   const { changeThemeItem, changeAppearanceItem, themeEditorItem } = useCommandPaletteThemeItems();
   const forkGateItem = useCommandPaletteForkGateItem();
+  const quickListPalette = useQuickListPaletteItems();
   const portForwardItem = useCommandPalettePortForwardItem({
     activeThread: activeThread ?? null,
     query: deferredQuery,
@@ -2312,6 +2324,11 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  actionItems.push(...quickListPalette.rootItems);
+  const quickListGroups = quickListPalette.groupsForView(
+    currentView?.groups[0]?.value,
+    actionItems,
+  );
   const rootGroups = buildRootGroups(
     {
       // Filters ask for threads only, so the list is just the matching threads.
@@ -2348,11 +2365,13 @@ function OpenCommandPaletteDialog(props: {
               ]
             : currentView?.groups[0]?.value.startsWith(PORT_FORWARD_GROUP_PREFIX) && portForwardItem
               ? portForwardItem.groups
-              : currentView?.groups[0]?.value === "themes"
-                ? changeThemeItem.groups
-                : currentView?.groups[0]?.value === "appearance"
-                  ? changeAppearanceItem.groups
-                  : (currentView?.groups ?? rootGroups);
+              : quickListGroups
+                ? quickListGroups
+                : currentView?.groups[0]?.value === "themes"
+                  ? changeThemeItem.groups
+                  : currentView?.groups[0]?.value === "appearance"
+                    ? changeAppearanceItem.groups
+                    : (currentView?.groups ?? rootGroups);
 
   const searchedGroups = filterCommandPaletteGroups(
     {

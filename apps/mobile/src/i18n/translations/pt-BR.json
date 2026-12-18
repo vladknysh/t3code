@@ -14513,6 +14513,46 @@
       }
     ]
   ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listas rápidas verificadas ", ["count"], " vez"],
+        "other": ["Listas rápidas verificadas ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou verificar as listas rápidas ", ["count"], " vez"],
+        "other": ["Tentou verificar as listas rápidas ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listas rápidas alteradas ", ["count"], " vez"],
+        "other": ["Listas rápidas alteradas ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou alterar as listas rápidas ", ["count"], " vez"],
+        "other": ["Tentou alterar as listas rápidas ", ["count"], " vezes"]
+      }
+    ]
+  ],
   "c2b9464a71145c2c": "Escolha um widget",
   "25bccb6a4e3571f5": "Essa conversa não carregou. Verifique se o ambiente dela está conectado.",
   "159da61a487ae4d0": ["Enviado para ", ["title"], "."],

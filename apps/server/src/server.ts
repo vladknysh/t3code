@@ -145,6 +145,7 @@ import * as PreviewBrowser from "./preview/PreviewBrowser.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import * as GitManager from "./git/GitManager.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
+import * as QuickLists from "./quickLists.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as ForkGate from "./fork/ForkGate.ts";
 import * as SidebarSpaces from "./sidebarSpaces.ts";
@@ -884,9 +885,15 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ),
   Layer.provideMerge(SecretCheck.layer),
   Layer.provideMerge(SecretResolver.layer),
-  // Above the settings they write: themes when one is applied, Spaces on every change.
+  // Above the settings they write: themes when one is applied, Spaces and quick lists on every change.
   Layer.provideMerge(
-    Layer.mergeAll(EnvironmentTheme.layer, HomeWidgets.layer, ForkGate.layer, SidebarSpaces.layer),
+    Layer.mergeAll(
+      EnvironmentTheme.layer,
+      HomeWidgets.layer,
+      ForkGate.layer,
+      SidebarSpaces.layer,
+      QuickLists.layer,
+    ),
   ),
   Layer.provideMerge(layerServerSettings),
   Layer.provideMerge(layerSourceControlProviderRegistry),

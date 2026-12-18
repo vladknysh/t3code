@@ -94,6 +94,8 @@ import { PanesToolkit } from "./toolkits/panes/tools.ts";
 import * as PanesHandlers from "./toolkits/panes/handlers.ts";
 import { SpaceToolkit } from "./toolkits/space/tools.ts";
 import * as SpaceHandlers from "./toolkits/space/handlers.ts";
+import { QuickListsToolkit } from "./toolkits/quickLists/tools.ts";
+import * as QuickListsHandlers from "./toolkits/quickLists/handlers.ts";
 import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
 import * as HomeWidgetHandlers from "./toolkits/homeWidgets/handlers.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
@@ -1661,6 +1663,10 @@ const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.
 
 const layerPanesToolkit = servedToolkitRegistration(PanesToolkit, PanesHandlers.layer);
 export const layerSpaceToolkit = servedToolkitRegistration(SpaceToolkit, SpaceHandlers.layer);
+const layerQuickListsToolkit = servedToolkitRegistration(
+  QuickListsToolkit,
+  QuickListsHandlers.layer,
+).pipe(Layer.provide(ThreadCommandExecutor.layer));
 
 // Only the unreleased Nitro app can place these widgets, so agents see the tools behind a flag.
 const layerHomeWidgetToolkit = Layer.unwrap(
@@ -1763,6 +1769,7 @@ export const layerTools = Layer.mergeAll(
   layerThemeToolkit,
   layerPanesToolkit,
   layerSpaceToolkit,
+  layerQuickListsToolkit,
   layerHomeWidgetToolkit,
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,

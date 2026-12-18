@@ -37,6 +37,7 @@ import {
   WorktreeSubmodules,
 } from "./environment.ts";
 import { KeybindingShortcut } from "./keybindings.ts";
+import { QuickLists } from "./quickLists.ts";
 import {
   CustomModelSetting,
   DEFAULT_TEXT_GENERATION_MODEL,
@@ -1894,6 +1895,8 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  /** User-defined menus. Each opens with `quickList.<id>.open`, bound in keybindings.json. */
+  quickLists: QuickLists.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
 });
 export type ServerSettings = typeof ServerSettings.Type;
 
@@ -2618,6 +2621,8 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Struct({ projectId: ProjectId, name: McpServerName }),
   ),
   disabledSkills: Schema.optionalKey(DisabledSkills),
+  /** Replaces every quick list. */
+  quickLists: Schema.optionalKey(QuickLists),
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 

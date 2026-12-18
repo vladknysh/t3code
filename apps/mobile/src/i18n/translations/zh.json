@@ -13336,6 +13336,10 @@
       }
     ]
   ],
+  "75efcdc11aac24f2": [["count", "plural", { "other": ["已查看快捷列表 ", ["count"], " 次"] }]],
+  "204ba978350ac813": [["count", "plural", { "other": ["尝试查看快捷列表 ", ["count"], " 次"] }]],
+  "ad3279c9796dff54": [["count", "plural", { "other": ["已更改快捷列表 ", ["count"], " 次"] }]],
+  "1bb2aeb034e7bfb3": [["count", "plural", { "other": ["尝试更改快捷列表 ", ["count"], " 次"] }]],
   "c2b9464a71145c2c": "选择小组件",
   "25bccb6a4e3571f5": "无法加载该线程。请检查其环境是否已连接。",
   "159da61a487ae4d0": ["已发送到 ", ["title"], "。"],

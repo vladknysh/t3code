@@ -14574,6 +14574,46 @@
       }
     ]
   ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listes rapides consultées ", ["count"], " fois"],
+        "other": ["Listes rapides consultées ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de consulter les listes rapides ", ["count"], " fois"],
+        "other": ["Tentatives de consulter les listes rapides ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listes rapides modifiées ", ["count"], " fois"],
+        "other": ["Listes rapides modifiées ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de modifier les listes rapides ", ["count"], " fois"],
+        "other": ["Tentatives de modifier les listes rapides ", ["count"], " fois"]
+      }
+    ]
+  ],
   "c2b9464a71145c2c": "Choisir un widget",
   "25bccb6a4e3571f5": "Ce fil n'a pas été chargé. Vérifiez que son environnement est connecté.",
   "159da61a487ae4d0": ["Envoyé à ", ["title"], "."],

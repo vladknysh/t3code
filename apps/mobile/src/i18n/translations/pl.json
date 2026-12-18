@@ -15649,6 +15649,54 @@
       }
     ]
   ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Sprawdzono szybkie listy ", ["count"], " razy"],
+        "many": ["Sprawdzono szybkie listy ", ["count"], " razy"],
+        "one": ["Sprawdzono szybkie listy ", ["count"], " raz"],
+        "other": ["Sprawdzono szybkie listy ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano sprawdzić szybkie listy ", ["count"], " razy"],
+        "many": ["Próbowano sprawdzić szybkie listy ", ["count"], " razy"],
+        "one": ["Próbowano sprawdzić szybkie listy ", ["count"], " raz"],
+        "other": ["Próbowano sprawdzić szybkie listy ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Zmieniono szybkie listy ", ["count"], " razy"],
+        "many": ["Zmieniono szybkie listy ", ["count"], " razy"],
+        "one": ["Zmieniono szybkie listy ", ["count"], " raz"],
+        "other": ["Zmieniono szybkie listy ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano zmienić szybkie listy ", ["count"], " razy"],
+        "many": ["Próbowano zmienić szybkie listy ", ["count"], " razy"],
+        "one": ["Próbowano zmienić szybkie listy ", ["count"], " raz"],
+        "other": ["Próbowano zmienić szybkie listy ", ["count"], " razy"]
+      }
+    ]
+  ],
   "c2b9464a71145c2c": "Wybierz widżet",
   "25bccb6a4e3571f5": "Nie udało się wczytać tego wątku. Sprawdź, czy jego środowisko jest połączone.",
   "159da61a487ae4d0": ["Wysłano do ", ["title"], "."],

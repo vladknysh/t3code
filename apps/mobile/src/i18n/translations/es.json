@@ -14529,6 +14529,46 @@
       }
     ]
   ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listas rápidas consultadas ", ["count"], " vez"],
+        "other": ["Listas rápidas consultadas ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se intentó consultar las listas rápidas ", ["count"], " vez"],
+        "other": ["Se intentó consultar las listas rápidas ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listas rápidas cambiadas ", ["count"], " vez"],
+        "other": ["Listas rápidas cambiadas ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se intentó cambiar las listas rápidas ", ["count"], " vez"],
+        "other": ["Se intentó cambiar las listas rápidas ", ["count"], " veces"]
+      }
+    ]
+  ],
   "c2b9464a71145c2c": "Elige un widget",
   "25bccb6a4e3571f5": "Ese hilo no se cargó. Comprueba que su entorno esté conectado.",
   "159da61a487ae4d0": ["Enviado a ", ["title"], "."],

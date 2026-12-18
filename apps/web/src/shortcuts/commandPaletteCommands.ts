@@ -1,4 +1,5 @@
 import type { AnyRouter } from "@tanstack/react-router";
+import { quickListIdFromCommand } from "@t3tools/contracts";
 import { msg, mSource, select, type M } from "gt-react";
 
 import {
@@ -13,6 +14,9 @@ import { toastManager } from "../components/ui/toast";
 import { getThemeSnapshot, setAppearanceMode } from "../hooks/useTheme";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { type CommandHandler, type CommandScopeOptions, registerCommands } from "./dispatcher";
+import { resolveShortcutCommand } from "../keybindings";
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import { primaryServerKeybindingsAtom } from "../state/server";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 
@@ -64,6 +68,27 @@ export function installCommandPaletteCommands(
         consume(event);
         if (event.repeat) return;
         dispatchCommandPalette({ _tag: "BackToCommand" });
+      },
+    },
+  );
+
+  // `quickList.<id>.open` commands are user-defined, so they are matched here, not by name.
+  const disposeQuickLists = registerCommands(
+    {},
+    {
+      ...options,
+      when: isCommandPaletteShortcutEvent,
+      onKeyDown: (event) => {
+        const command = resolveShortcutCommand(
+          event,
+          options.keybindings?.() ?? appAtomRegistry.get(primaryServerKeybindingsAtom),
+          { matchCommand: (candidate) => quickListIdFromCommand(candidate) !== null },
+        );
+        const id = command === null ? null : quickListIdFromCommand(command);
+        if (id === null) return false;
+        consume(event);
+        if (event.repeat) return;
+        dispatchCommandPalette({ _tag: "OpenQuickList", id });
       },
     },
   );
@@ -143,6 +168,7 @@ export function installCommandPaletteCommands(
 
   return () => {
     disposeEscape();
+    disposeQuickLists();
     disposeCommands();
   };
 }

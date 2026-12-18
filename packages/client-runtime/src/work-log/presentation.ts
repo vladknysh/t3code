@@ -879,6 +879,7 @@ function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction)
     case "environment-update":
     case "theme-set":
     case "panes-arrange":
+    case "quick-list-update":
     case "widget-set":
     case "widget-delete":
     case "mcp-server-update":

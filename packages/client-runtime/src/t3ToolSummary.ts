@@ -1735,6 +1735,52 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "quick-list-read": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Checked quick lists ${{ count }} time`,
+                other: part`Checked quick lists ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to check quick lists ${{ count }} time`,
+                other: part`Tried to check quick lists ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "quick-list-update": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Changed quick lists ${{ count }} time`,
+                other: part`Changed quick lists ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to change quick lists ${{ count }} time`,
+                other: part`Tried to change quick lists ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "theme-set": {
       const count = selected.length;
       label = done

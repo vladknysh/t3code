@@ -25,6 +25,8 @@ import * as ServerConfig from "../config.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EnvironmentThemeService from "../environmentTheme.ts";
+import * as Keybindings from "../keybindings.ts";
+import * as QuickLists from "../quickLists.ts";
 import * as HomeWidgets from "../homeWidgets.ts";
 import * as ForkGate from "../fork/ForkGate.ts";
 import * as SidebarSpaces from "../sidebarSpaces.ts";
@@ -205,6 +207,8 @@ const layerIdentityAndStores = Layer.mergeAll(
   AnalyticsService.layer,
   DocumentText.layer,
   EnvironmentThemeService.layer,
+  // The quick list tools are advertised, so their service must resolve.
+  QuickLists.layer.pipe(Layer.provide(Keybindings.layer)),
   HomeWidgets.layer,
   ForkGate.layer,
   SidebarSpaces.layer,
