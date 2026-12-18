@@ -362,6 +362,10 @@
       "types": "./src/paletteSearch.ts",
       "import": "./src/paletteSearch.ts"
     },
+    "./threadFinderQuery": {
+      "types": "./src/threadFinderQuery.ts",
+      "import": "./src/threadFinderQuery.ts"
+    },
     "./threadPullRequests": {
       "types": "./src/threadPullRequests.ts",
       "import": "./src/threadPullRequests.ts"

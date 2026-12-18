@@ -337,6 +337,90 @@ it.layer(layerTest)("ThreadSearch", (it) => {
     }),
   );
 
+  it.effect("applies the palette's filters to an agent's search", () =>
+    Effect.gen(function* () {
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const search = yield* ThreadSearch.ThreadSearch;
+      const alpha = ProjectId.make("project:finder-alpha");
+      const beta = ProjectId.make("project:finder-beta");
+      yield* createProject(alpha);
+      yield* createProject(beta);
+      const open = ThreadId.make("thread:finder-open");
+      const settled = ThreadId.make("thread:finder-settled");
+      const other = ThreadId.make("thread:finder-other");
+      yield* Effect.forEach(
+        [
+          thread(open, alpha, { title: "Fix auth" }),
+          thread(settled, alpha, { title: "Auth docs", settledAt: at(5) }),
+          thread(other, beta, { title: "Auth elsewhere" }),
+        ],
+        projections.apply,
+        { discard: true },
+      );
+      const ids = (query: string) =>
+        search
+          .searchThreads({ query })
+          .pipe(Effect.map(({ matches }) => matches.map((match) => match.threadId).toSorted()));
+
+      assert.deepEqual(yield* ids("auth in:finder-alpha"), [open, settled].toSorted());
+      assert.deepEqual(yield* ids("auth is:settled"), [settled]);
+      // Filters alone list the matching threads.
+      assert.deepEqual(yield* ids("in:finder-beta"), [other]);
+      // A name no project has stays text, so nothing matches it.
+      assert.deepEqual(yield* ids("in:nowhere"), []);
+    }),
+  );
+
+  it.effect("previews each thread's newest finished message as one line", () =>
+    Effect.gen(function* () {
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const search = yield* ThreadSearch.ThreadSearch;
+      const project = ProjectId.make("project:previews");
+      yield* createProject(project);
+      const answered = ThreadId.make("thread:preview-answered");
+      const streaming = ThreadId.make("thread:preview-streaming");
+      const empty = ThreadId.make("thread:preview-empty");
+      yield* Effect.forEach(
+        [
+          thread(answered, project),
+          message(answered, "answered-user", "user", "Fix the login page", { minute: 1 }),
+          message(
+            answered,
+            "answered-agent",
+            "assistant",
+            "**Done.**\n\n- The `login`   [page](https://example.com) loads.",
+            {
+              minute: 2,
+            },
+          ),
+          thread(streaming, project),
+          message(streaming, "streaming-user", "user", "Ship it", { minute: 1 }),
+          message(streaming, "streaming-agent", "assistant", "Working on", {
+            minute: 2,
+            streaming: true,
+          }),
+          thread(empty, project),
+        ],
+        projections.apply,
+        { discard: true },
+      );
+
+      const previews = yield* search.previews([answered, streaming, empty]);
+      assert.deepEqual(
+        Object.fromEntries(
+          Object.entries(previews).map(([threadId, preview]) => [
+            threadId,
+            [preview.role, preview.text],
+          ]),
+        ),
+        {
+          [answered]: ["assistant", "Done. The login page loads."],
+          [streaming]: ["user", "Ship it"],
+        },
+      );
+    }),
+  );
+
   it.effect("indexes a message when it finishes streaming and follows later edits", () =>
     Effect.gen(function* () {
       const projections = yield* ProjectionStore.ProjectionStoreV2;

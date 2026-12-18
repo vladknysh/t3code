@@ -3721,6 +3721,16 @@ const layerWsRpc = (
                   }),
               ),
             ),
+          [ORCHESTRATION_V2_WS_METHODS.getThreadPreviews]: (input) =>
+            threadSearch.previews(input.threadIds).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new OrchestrationV2GetShellSnapshotError({
+                    message: "Failed to load thread previews",
+                    cause,
+                  }),
+              ),
+            ),
           [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: (input) =>
             loadOlderSettledThreadsPage({
               sql,

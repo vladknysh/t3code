@@ -14,6 +14,8 @@ import {
   type OrchestrationV2SearchThreadsInput,
   type OrchestrationV2SearchThreadsResult,
   type OrchestrationV2ThreadShellSnapshot,
+  type OrchestrationV2ThreadPreview,
+  type OrchestrationV2ThreadPreviews,
   ProjectId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -38,6 +40,11 @@ import {
   type ThreadSearchSubject,
 } from "@t3tools/shared/paletteSearch";
 import { threadSearchPullRequests } from "@t3tools/shared/threadPullRequests";
+import {
+  hasThreadFinderFilters,
+  matchesThreadFinderFilters,
+  parseThreadFinderQuery,
+} from "@t3tools/shared/threadFinderQuery";
 import {
   unaccentedMessageSearchText,
   indexedMessageCondition,
@@ -466,35 +473,7 @@ export const messageHitsQuery = (
           WHERE ${nonPlaceholderMessageCondition(sql)}
         `
     }
-      -- Answers to an agent's question show inside its question card, where
-      -- neither find nor a jump can reach them.
-      AND messages.message_id NOT LIKE 'async-answer:%'
-      -- Nor can they reach a rolled-back turn, or a message of a stopped turn
-      -- that no shown item carries, such as a queued prompt that never ran.
-      AND NOT EXISTS (
-        SELECT 1 FROM orchestration_v2_projection_runs AS runs
-        WHERE runs.run_id = messages.run_id
-          AND (
-            runs.status = 'rolled_back'
-            OR (
-              runs.status = 'cancelled'
-              AND NOT EXISTS (
-                SELECT 1 FROM orchestration_v2_projection_turn_items AS items
-                -- Seeks migration 94's message index rather than reading every item of
-                -- the run; + drops the column's affinity, which would stop the seek.
-                WHERE items.thread_id = messages.thread_id
-                  AND items.type IN ('user_message', 'assistant_message')
-                  AND json_valid(items.payload_json)
-                  AND json_extract(items.payload_json, '$.messageId') = +messages.message_id
-                  AND items.run_id = runs.run_id
-                  AND (
-                    json_extract(items.payload_json, '$.inputIntent') IS NOT 'queued_turn'
-                    OR json_extract(runs.payload_json, '$.startedAt') IS NOT NULL
-                  )
-              )
-            )
-          )
-      )
+      AND ${shownMessageCondition(sql)}
       -- SQLite normalizes each message once per filter, even when json_each has no rows.
       ${
         substrings === "[]"
@@ -534,6 +513,8 @@ export const messageHitsQuery = (
 const TitleCandidateRow = Schema.Struct({
   thread: Schema.fromJsonString(OrchestrationV2AppThreadJson),
   projectTitle: Schema.String,
+  /** 1 while a run is under way, for `is:working`. */
+  working: Schema.Number,
 });
 
 const LatestUserMessageRow = Schema.Struct({
@@ -579,8 +560,76 @@ export class ThreadSearch extends Context.Service<
       readonly environmentLabel?: string | undefined;
       readonly messageThreadIds: ReadonlyArray<ThreadId>;
     }) => Effect.Effect<ReadonlyArray<ThreadId>, ThreadSearchError>;
+    /** The last message of each thread, as one plain line, for picker rows. */
+    readonly previews: (
+      threadIds: ReadonlyArray<ThreadId>,
+    ) => Effect.Effect<OrchestrationV2ThreadPreviews, ThreadSearchError>;
   }
 >()("t3/orchestration-v2/ThreadSearch") {}
+
+/**
+ * A message the thread view shows: not an answer folded into its question card,
+ * not from a rolled-back turn, and not a stopped turn's message no item carries.
+ * Reads the row aliased `messages`.
+ */
+const shownMessageCondition = (sql: SqlClient.SqlClient) =>
+  sql.literal(`
+      -- Answers to an agent's question show inside its question card, where
+      -- neither find nor a jump can reach them.
+      messages.message_id NOT LIKE 'async-answer:%'
+      -- Nor can they reach a rolled-back turn, or a message of a stopped turn
+      -- that no shown item carries, such as a queued prompt that never ran.
+      AND NOT EXISTS (
+        SELECT 1 FROM orchestration_v2_projection_runs AS runs
+        WHERE runs.run_id = messages.run_id
+          AND (
+            runs.status = 'rolled_back'
+            OR (
+              runs.status = 'cancelled'
+              AND NOT EXISTS (
+                SELECT 1 FROM orchestration_v2_projection_turn_items AS items
+                -- Seeks migration 94's message index rather than reading every item of
+                -- the run; + drops the column's affinity, which would stop the seek.
+                WHERE items.thread_id = messages.thread_id
+                  AND items.type IN ('user_message', 'assistant_message')
+                  AND json_valid(items.payload_json)
+                  AND json_extract(items.payload_json, '$.messageId') = +messages.message_id
+                  AND items.run_id = runs.run_id
+                  AND (
+                    json_extract(items.payload_json, '$.inputIntent') IS NOT 'queued_turn'
+                    OR json_extract(runs.payload_json, '$.startedAt') IS NOT NULL
+                  )
+              )
+            )
+          )
+      )
+`);
+
+/** A picker asks only for the rows it shows; more than this is a caller bug, not a page. */
+const PREVIEW_THREAD_LIMIT = 50;
+/** One row's worth of text: the line is cut by CSS, this only bounds the payload. */
+const PREVIEW_TEXT_LENGTH = 240;
+
+const PreviewRow = Schema.Struct({
+  threadId: ThreadId,
+  role: Schema.Literals(["user", "assistant"]),
+  text: Schema.NullOr(Schema.String),
+  updatedAt: Schema.String,
+});
+
+/** Message text as one line: markdown marks dropped, whitespace collapsed, cut to the preview length. */
+function previewLine(text: string): string {
+  const line = plainSearchText(text)
+    // Headings, quotes and list bullets at line starts, then links to their text, then emphasis and code marks.
+    .replace(/^[ \t]*(?:#{1,6}|>|[-*+]|\d+[.)])[ \t]+/gm, "")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__|`+|~~)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return line.length > PREVIEW_TEXT_LENGTH
+    ? `${line.slice(0, PREVIEW_TEXT_LENGTH).trimEnd()}…`
+    : line;
+}
 
 // Title rows a client gets per search: the best ones, since a common word can match every thread.
 // Each message hit gets its row: lists show every hit, and the search already caps the hits.
@@ -660,7 +709,12 @@ export const make = Effect.gen(function* () {
     execute: ({ projectId }) => sql`
       SELECT
         threads.payload_json AS thread,
-        projects.title AS "projectTitle"
+        projects.title AS "projectTitle",
+        EXISTS (
+          SELECT 1 FROM orchestration_v2_projection_runs AS runs
+          WHERE runs.thread_id = threads.thread_id
+            AND runs.status IN ('preparing', 'queued', 'starting', 'running', 'waiting')
+        ) AS working
       FROM orchestration_v2_projection_threads AS threads
       INNER JOIN projection_projects AS projects
         ON projects.project_id = threads.project_id
@@ -901,11 +955,53 @@ export const make = Effect.gen(function* () {
     "ThreadSearch.searchThreads",
   )(function* (input) {
     const limit = input.limit ?? 50;
-    const normalizedQuery = foldSearchQuery(input.query);
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     // Agents call this rarely, and a project has hundreds of threads, not
     // millions, so ranking every active thread in memory stays cheap.
-    const candidates = yield* read(titleCandidates({ projectId: input.projectId ?? null }));
+    const allCandidates = yield* read(titleCandidates({ projectId: input.projectId ?? null }));
+    // The palette's filters, so an agent's `in:`/`pr:`/`is:` means what Vlad's does. This server
+    // is one machine: callers pick it with `environmentId`, so `on:` stays plain text here.
+    const { text, filters } = parseThreadFinderQuery(input.query, {
+      projects: [...new Set(allCandidates.map((row) => row.projectTitle))],
+      machines: [],
+    });
+    const candidates = hasThreadFinderFilters(filters)
+      ? allCandidates.filter((row) =>
+          matchesThreadFinderFilters(
+            {
+              projectTitle: row.projectTitle,
+              environmentLabel: null,
+              pullRequestNumbers: threadSearchPullRequests(row.thread).map(({ number }) => number),
+              working: row.working === 1,
+              settled: row.thread.settledOverride === "settled",
+              pinned: row.thread.pinnedAt != null,
+            },
+            filters,
+          ),
+        )
+      : allCandidates;
+    const normalizedQuery = foldSearchQuery(text);
+    if (normalizedQuery.length === 0) {
+      // Filters alone: the matching threads, latest written-in first.
+      const latest = new Map(
+        (yield* read(
+          latestUserMessagesByThread({ threadIds: candidates.map((row) => row.thread.id) }),
+        )).map((row) => [row.threadId, row.latestUserMessageAt] as const),
+      );
+      const activityOf = (row: (typeof candidates)[number]) =>
+        latest.get(row.thread.id) ?? DateTime.formatIso(row.thread.createdAt);
+      return {
+        matches: candidates
+          .toSorted((left, right) => activityOf(right).localeCompare(activityOf(left)))
+          .slice(0, limit)
+          .map((row) => ({
+            threadId: row.thread.id,
+            projectId: row.thread.projectId,
+            title: row.thread.title,
+            source: "title" as const,
+          })),
+      };
+    }
     const titleById = new Map(candidates.map((row) => [row.thread.id, row.thread.title] as const));
     const titleRanked = yield* rankTitles({
       candidates,
@@ -949,7 +1045,7 @@ export const make = Effect.gen(function* () {
     // found again by its messages would push out a better one.
     const shown = new Set(titleRanked.map(({ item }) => item.thread.id));
     const { matches } = yield* searchMessages({
-      query: input.query,
+      query: text,
       limit: 50,
       projectIds: input.projectId === undefined ? null : [input.projectId],
       excludedThreadIds: shown,
@@ -1029,7 +1125,48 @@ export const make = Effect.gen(function* () {
     return [...titleIds, ...messageCandidates.filter((id) => older.has(id))];
   });
 
-  return ThreadSearch.of({ search, searchThreads, searchOlderSettled });
+  // The newest message each thread would show in search, found through the per-thread index.
+  const previewRows = SqlSchema.findAll({
+    Request: Schema.Struct({ threadIds: TokenList }),
+    Result: PreviewRow,
+    execute: ({ threadIds }) => sql`
+      SELECT
+        ids.value AS "threadId",
+        latest.role AS role,
+        json_extract(latest.payload_json, '$.text') AS text,
+        latest.updated_at AS "updatedAt"
+      FROM json_each(${threadIds}) AS ids
+      INNER JOIN orchestration_v2_projection_messages AS latest
+        ON latest.message_id = (
+          SELECT messages.message_id
+          FROM orchestration_v2_projection_messages AS messages
+          WHERE messages.thread_id = ids.value
+            AND ${indexedMessageCondition(sql, "messages")}
+            AND ${nonPlaceholderMessageCondition(sql, "messages")}
+            AND ${shownMessageCondition(sql)}
+          ORDER BY messages.created_at DESC, messages.message_id DESC
+          LIMIT 1
+        )
+    `,
+  });
+
+  const previews: ThreadSearch["Service"]["previews"] = Effect.fn("ThreadSearch.previews")(
+    function* (threadIds) {
+      if (threadIds.length === 0) return {};
+      const rows = yield* read(
+        previewRows({ threadIds: threadIds.slice(0, PREVIEW_THREAD_LIMIT) }),
+      );
+      const result: Record<ThreadId, OrchestrationV2ThreadPreview> = {};
+      for (const row of rows) {
+        const text = row.text === null ? "" : previewLine(row.text);
+        if (text.length > 0)
+          result[row.threadId] = { role: row.role, text, updatedAt: row.updatedAt };
+      }
+      return result;
+    },
+  );
+
+  return ThreadSearch.of({ search, searchThreads, searchOlderSettled, previews });
 });
 
 export const layer = Layer.effect(ThreadSearch, make);

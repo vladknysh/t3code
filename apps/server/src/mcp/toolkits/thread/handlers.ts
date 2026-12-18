@@ -238,15 +238,27 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       const { caller } = yield* readCaller();
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const threadSearch = yield* ThreadSearch.ThreadSearch;
+      const { allProjects, ...search } = input;
       const { matches } = yield* threadSearch
-        .searchThreads({ ...input, projectId: input.projectId ?? caller?.projectId })
+        .searchThreads({
+          ...search,
+          projectId: allProjects ? undefined : (input.projectId ?? caller?.projectId),
+        })
+        .pipe(Effect.mapError(unavailable));
+      // The palette shows each row's last message; an agent tells threads apart the same way.
+      const lastMessages = yield* threadSearch
+        .previews(matches.map((match) => match.threadId))
         .pipe(Effect.mapError(unavailable));
       return {
         currentThreadId: scope.thread?.threadId ?? null,
-        matches: matches.map((match) => ({
-          ...match,
-          link: McpInvocationContext.threadLinkFor(scope, match.threadId, match.title),
-        })),
+        matches: matches.map((match) => {
+          const lastMessage = lastMessages[match.threadId];
+          return {
+            ...match,
+            link: McpInvocationContext.threadLinkFor(scope, match.threadId, match.title),
+            ...(lastMessage ? { lastMessage } : {}),
+          };
+        }),
       };
     }),
   ),

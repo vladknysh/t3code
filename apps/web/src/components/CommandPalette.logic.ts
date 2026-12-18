@@ -34,6 +34,7 @@ import {
   type EnvironmentMachineKind,
   type FilesystemBrowseEntry,
   type KeybindingCommand,
+  type OrchestrationV2ThreadPreview,
   type SourceControlDiscoveryResult,
   type SourceControlRepositoryInfo,
   THREAD_JUMP_KEYBINDING_COMMANDS,
@@ -43,6 +44,7 @@ import { type ReactNode } from "react";
 import { mSource, msg } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 import { formatRelativeTimeLabel } from "../timestampFormat";
+import type { ThreadFinderFacts } from "./threadFinder";
 import { type Project, type SidebarThreadSummary, type Thread } from "../types";
 
 export const RECENT_THREAD_LIMIT = 12;
@@ -233,6 +235,10 @@ export interface CommandPaletteItem {
   readonly timestamp?: string;
   /** Thread rows rank by this, with use history, instead of by `searchTerms`. */
   readonly threadSearch?: ThreadSearchSubject;
+  /** Thread rows only: what scoping and `in:`/`on:`/`pr:`/`is:` filters read. */
+  readonly threadFinder?: ThreadFinderFacts;
+  /** The thread's last message, shown in place of the project line. */
+  readonly threadPreview?: OrchestrationV2ThreadPreview;
   readonly threadRef?: ScopedThreadRef;
   /** Shown in place of the description when the match is not in the title. */
   readonly matchHint?: SearchMatchHint;
@@ -493,6 +499,8 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
     runThread: (thread: TThread) => Promise<void>;
     /** Makes the environment searchable; pass it only with two or more environments. */
     environmentLabelOf?: (thread: TThread) => string | null;
+    /** What `is:working` matches; without it no thread is working. */
+    isWorking?: (thread: TThread) => boolean;
   },
   resolve: MessageResolver = mSource,
 ): CommandPaletteActionItem[] {
@@ -524,18 +532,28 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
       ? input.renderDescription(thread, { projectTitle })
       : descriptionParts.join(` · `);
 
+    const environmentLabel = input.environmentLabelOf?.(thread) ?? null;
+    // The shell itself keys the subject cache, so a copy would rebuild it every time.
+    const subject = threadSearchSubject(thread, searchableProjectTitle, environmentLabel);
     return Object.assign(
       {
         kind: "action" as const,
         value: `thread:${thread.environmentId}:${thread.id}`,
         threadRef: { environmentId: thread.environmentId, threadId: thread.id },
         searchTerms: [thread.title],
-        // The shell itself keys the subject cache, so a copy would rebuild it every time.
-        threadSearch: threadSearchSubject(
-          thread,
-          searchableProjectTitle,
-          input.environmentLabelOf?.(thread),
-        ),
+        threadSearch: subject,
+        threadFinder: {
+          environmentId: thread.environmentId,
+          id: thread.id,
+          projectId: thread.projectId,
+          parentThreadId: thread.lineage.parentThreadId,
+          projectTitle: projectTitle ?? null,
+          environmentLabel,
+          pullRequestNumbers: (subject.pullRequests ?? []).map((pullRequest) => pullRequest.number),
+          working: input.isWorking?.(thread) ?? false,
+          settled: thread.settledOverride === "settled",
+          pinned: thread.pinnedAt != null,
+        },
         title: thread.title,
         description,
         descriptionBelow: true,
@@ -871,25 +889,41 @@ export function getCommandPaletteMode(input: {
   return input.isBrowsing ? "root-browse" : "root";
 }
 
+/**
+ * The palette before typing. Scoped to a project, it is a resume list: that
+ * project's recent threads come first, named after the scope, and actions follow.
+ */
 export function buildRootGroups(
   input: {
     actionItems: ReadonlyArray<CommandPaletteActionItem | CommandPaletteSubmenuItem>;
     recentThreadItems: ReadonlyArray<CommandPaletteActionItem>;
+    /** The finder scope's name; set, recents lead. */
+    scopeLabel?: string;
+    /** The recents are what a typed filter matched, not just the latest threads. */
+    filtered?: boolean;
   },
   resolve: MessageResolver = mSource,
 ): CommandPaletteGroup[] {
-  const groups: CommandPaletteGroup[] = [];
-  if (input.actionItems.length > 0) {
-    groups.push({ value: "actions", label: resolve(msg("Actions")), items: input.actionItems });
-  }
-  if (input.recentThreadItems.length > 0) {
-    groups.push({
-      value: "recent-threads",
-      label: resolve(msg("Recent Threads")),
-      items: input.recentThreadItems,
-    });
-  }
-  return groups;
+  const actions: CommandPaletteGroup[] =
+    input.actionItems.length > 0
+      ? [{ value: "actions", label: resolve(msg("Actions")), items: input.actionItems }]
+      : [];
+  const scope = input.scopeLabel;
+  const recents: CommandPaletteGroup[] =
+    input.recentThreadItems.length > 0
+      ? [
+          {
+            value: "recent-threads",
+            label: input.filtered
+              ? resolve(msg("Matching threads"))
+              : scope === undefined
+                ? resolve(msg("Recent Threads"))
+                : resolve(msg`Recent in ${{ scope }}`),
+            items: input.recentThreadItems,
+          },
+        ]
+      : [];
+  return scope === undefined ? [...actions, ...recents] : [...recents, ...actions];
 }
 
 export function getCommandPaletteInputPlaceholder(

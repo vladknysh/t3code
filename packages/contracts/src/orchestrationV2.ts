@@ -4437,6 +4437,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getArchivedShellSnapshot: "orchestration.getArchivedShellSnapshot",
   getThreadFamily: "orchestration.getThreadFamily",
   getThreadTitles: "orchestration.getThreadTitles",
+  getThreadPreviews: "orchestration.getThreadPreviews",
   getThreadLinkMetadata: "orchestration.getThreadLinkMetadata",
   getWorktreeThreadIds: "orchestration.getWorktreeThreadIds",
   getOlderSettledThreads: "orchestration.getOlderSettledThreads",
@@ -4656,6 +4657,18 @@ export const OrchestrationV2GetThreadTitlesInput = Schema.Struct({
 
 /** Titles of the requested threads that exist, archived ones included. Deleted and unknown ids are absent. */
 export const OrchestrationV2ThreadTitles = Schema.Record(ThreadId, Schema.String);
+
+/** The last message a person or the agent wrote in a thread, cut short, for a one-line row preview. */
+export const OrchestrationV2ThreadPreview = Schema.Struct({
+  role: Schema.Literals(["user", "assistant"]),
+  text: Schema.String,
+  updatedAt: Schema.String,
+});
+export type OrchestrationV2ThreadPreview = typeof OrchestrationV2ThreadPreview.Type;
+
+/** Previews of the requested threads that have a message. Threads without one are absent. */
+export const OrchestrationV2ThreadPreviews = Schema.Record(ThreadId, OrchestrationV2ThreadPreview);
+export type OrchestrationV2ThreadPreviews = typeof OrchestrationV2ThreadPreviews.Type;
 
 export const OrchestrationV2ThreadLinkMetadata = Schema.Struct({
   title: Schema.String,
@@ -5281,6 +5294,10 @@ export const OrchestrationV2RpcSchemas = {
   getThreadTitles: {
     input: OrchestrationV2GetThreadTitlesInput,
     output: OrchestrationV2ThreadTitles,
+  },
+  getThreadPreviews: {
+    input: OrchestrationV2GetThreadTitlesInput,
+    output: OrchestrationV2ThreadPreviews,
   },
   getThreadLinkMetadata: {
     input: OrchestrationV2GetThreadTitlesInput,

@@ -273,6 +273,18 @@ import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
 } from "./CommandPaletteThreadItems";
+import {
+  applyThreadFinder,
+  FINDER_FILTERED_LIMIT,
+  FINDER_SCOPED_RECENT_LIMIT,
+  projectGroupScope,
+  threadPreviewRefs,
+  withThreadPreviews,
+} from "./threadFinder";
+import { hasThreadFinderFilters, parseThreadFinderQuery } from "@t3tools/shared/threadFinderQuery";
+import { ThreadFinderScopeChip } from "./ThreadFinderScopeChip";
+import { Kbd, KbdGroup } from "./ui/kbd";
+import { useThreadFinderPreviews } from "./useThreadFinderPreviews";
 import { useCommandPaletteSettingsItems } from "./CommandPaletteSettingsItems";
 import { useCommandPaletteThemeItems } from "./CommandPaletteThemeItems";
 import {
@@ -660,7 +672,19 @@ function OpenCommandPaletteDialog(props: {
     query: deferredQuery,
   });
   const currentView = viewStack.at(-1)?.view ?? null;
-  const threadSearchQuery = currentView === null && !isActionsOnly ? deferredQuery : "";
+  const { environmentLabelById, projectEnvironmentLocationById } = useEnvironmentLookups();
+  const projectGroups = useSortedProjectGroups(environmentLabelById);
+  // A pull request's linked threads open as their own list; the finder stays out of it.
+  const isLinkedThreadSearch =
+    linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
+  const isRootSearch = currentView === null && !isActionsOnly && !isLinkedThreadSearch;
+  // The thread finder takes `in:`, `on:`, `pr:` and `is:` out of the query; ranking sees the rest.
+  const finderQuery = parseThreadFinderQuery(isRootSearch ? deferredQuery : "", {
+    projects: projectGroups.map((group) => group.displayName),
+    machines: [...environmentLabelById.values()],
+  });
+  const finderFiltering = hasThreadFinderFilters(finderQuery.filters);
+  const threadSearchQuery = isRootSearch ? finderQuery.text : "";
   const [previousThreadSearchQuery, setPreviousThreadSearchQuery] = useState(threadSearchQuery);
   if (previousThreadSearchQuery !== threadSearchQuery) {
     setPreviousThreadSearchQuery(threadSearchQuery);
@@ -769,8 +793,6 @@ function OpenCommandPaletteDialog(props: {
   const cloneLookupGeneration = useRef(0);
   const [isRemoteProjectLookingUp, setIsRemoteProjectLookingUp] = useState(false);
   const [isRemoteProjectCloning, setIsRemoteProjectCloning] = useState(false);
-  const { environmentLabelById, projectEnvironmentLocationById } = useEnvironmentLookups();
-  const projectGroups = useSortedProjectGroups(environmentLabelById);
   const contextualProjectRef = resolveThreadActionProjectRef({
     activeDraftThread,
     activeThread: activeThread ?? undefined,
@@ -791,6 +813,19 @@ function OpenCommandPaletteDialog(props: {
       group,
     ]),
   );
+  // Opened on a thread or draft, the palette looks in that project first, on every
+  // machine, like `claude --resume` in a folder. Tab widens to everything and back.
+  const [finderWide, setFinderWide] = useState(false);
+  const finderProjectRef = activeThread
+    ? scopeProjectRef(activeThread.environmentId, activeThread.projectId)
+    : paletteRouteTarget?.kind === "draft" && activeDraftThread
+      ? scopeProjectRef(activeDraftThread.environmentId, activeDraftThread.projectId)
+      : null;
+  // With a Space active (feat/sidebar-spaces), the scope becomes that Space: a
+  // ThreadFinderScope whose `includes` is the Space's thread predicate, with no project ids.
+  const finderScopeOption =
+    finderProjectRef === null ? null : projectGroupScope(projectGroups, finderProjectRef);
+  const finderScope = finderWide || !isRootSearch ? null : finderScopeOption;
   const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
   // A row's target record can change when another machine's copy loads, so the kept
   // order follows the project group instead.
@@ -1188,20 +1223,37 @@ function OpenCommandPaletteDialog(props: {
     threadSearchQuery,
     hasInteractedWithResults:
       threadSearchQuery.length > 0 && interactedSearchQuery === threadSearchQuery,
+    ...(finderScope?.projectIdsByEnvironment
+      ? { projectIdsByEnvironment: finderScope.projectIdsByEnvironment }
+      : {}),
   });
+  const finderThreadItems = applyThreadFinder(allThreadItems, finderScope, finderQuery.filters);
+  const finderMessageItems = applyThreadFinder(
+    threadMessageItems,
+    finderScope,
+    finderQuery.filters,
+  );
   // Recent means used recently: written in or opened, whichever is later. The
   // open thread would always lead that list, so it is left out.
   const activeThreadValue = activeThread
     ? `thread:${activeThread.environmentId}:${activeThread.id}`
     : null;
-  const recentThreadItems = allThreadItems
-    .filter((item) => item.value !== activeThreadValue)
+  // A filter's answer may be the open thread itself (`is:working`), so only plain recents skip it.
+  const recentThreadItems = finderThreadItems
+    .filter((item) => finderFiltering || item.value !== activeThreadValue)
     .toSorted(
       (left, right) =>
         (right.threadSearch ? threadRecentUse(right.threadSearch) : 0) -
         (left.threadSearch ? threadRecentUse(left.threadSearch) : 0),
     )
-    .slice(0, RECENT_THREAD_LIMIT);
+    .slice(
+      0,
+      finderFiltering
+        ? FINDER_FILTERED_LIMIT
+        : finderScope
+          ? FINDER_SCOPED_RECENT_LIMIT
+          : RECENT_THREAD_LIMIT,
+    );
 
   const pushPaletteView = useStableCallback((view: CommandPaletteView): void => {
     viewGeneration.current += 1;
@@ -2188,7 +2240,17 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  const rootGroups = buildRootGroups(
+    {
+      // Filters ask for threads only, so the list is just the matching threads.
+      actionItems: finderFiltering ? [] : actionItems,
+      recentThreadItems,
+      ...(finderScope ? { scopeLabel: finderScope.label } : {}),
+      filtered: finderFiltering,
+    },
+    messages,
+  );
+  const paletteQuery = isRootSearch ? finderQuery.text : deferredQuery;
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
@@ -2220,18 +2282,16 @@ function OpenCommandPaletteDialog(props: {
                   ? changeAppearanceItem.groups
                   : (currentView?.groups ?? rootGroups);
 
-  const isLinkedThreadSearch =
-    linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
   const searchedGroups = filterCommandPaletteGroups(
     {
       activeGroups,
-      query: deferredQuery,
+      query: paletteQuery,
       isInSubmenu: currentView !== null,
-      ...(deferredQuery.trim().length > 0
+      ...(paletteQuery.trim().length > 0
         ? {
             allOptions: {
               rootGroups,
-              nestedItems: buildNestedSearchItems(actionItems, deferredQuery),
+              nestedItems: buildNestedSearchItems(actionItems, paletteQuery),
             },
           }
         : {}),
@@ -2260,8 +2320,8 @@ function OpenCommandPaletteDialog(props: {
               },
               messages,
             )
-          : allThreadItems,
-      threadMessageItems: isLinkedThreadSearch ? [] : threadMessageItems,
+          : finderThreadItems,
+      threadMessageItems: isLinkedThreadSearch ? [] : finderMessageItems,
       now: searchNow,
     },
     messages,
@@ -2281,6 +2341,9 @@ function OpenCommandPaletteDialog(props: {
     );
     return { ...group, items: group.items.map((item) => jumpItems.get(item.value) ?? item) };
   });
+  const threadPreviews = useThreadFinderPreviews(
+    isLinkedThreadSearch ? [] : threadPreviewRefs(filteredGroups),
+  );
 
   function captureProjectViewCurrent(): () => boolean {
     const palette = useCommandPaletteStore.getState();
@@ -3050,7 +3113,10 @@ function OpenCommandPaletteDialog(props: {
           },
         ];
 
-  let displayedGroups: CommandPaletteView["groups"] = filteredGroups;
+  let displayedGroups: CommandPaletteView["groups"] = withThreadPreviews(
+    filteredGroups,
+    threadPreviews,
+  );
   if (newProjectFlow !== null) {
     displayedGroups = [
       ...(newProjectMachineGroup ? [newProjectMachineGroup] : []),
@@ -3068,13 +3134,23 @@ function OpenCommandPaletteDialog(props: {
   const autoHighlightsFirstRow =
     !isBrowsing && !isRemoteProjectCloneFlow && newProjectFlow === null;
 
+  // Only the root search lists threads; submenus, folder browsing and project flows keep Tab.
+  const canToggleFinderScope =
+    finderScopeOption !== null &&
+    isRootSearch &&
+    !isBrowsing &&
+    workspaceFolder === null &&
+    newProjectFlow === null &&
+    addProjectCloneFlow === null;
   const inputPlaceholder =
     workspaceFolder !== null
       ? gt`Choose a workspace folder`
       : newProjectFlow !== null
         ? gt`Project name`
         : (remoteProjectInputPlaceholder(addProjectCloneFlow, messages) ??
-          getCommandPaletteInputPlaceholder(paletteMode, messages));
+          (paletteMode === "root" && finderScope !== null
+            ? gt`Search ${{ scope: finderScope.label }}, or Tab for all projects`
+            : getCommandPaletteInputPlaceholder(paletteMode, messages)));
   const isSubmenu = paletteMode === "submenu" || paletteMode === "submenu-browse";
   const handleSubmenuEscape = useStableCallback((): boolean => {
     if (!isSubmenu) return false;
@@ -3181,6 +3257,26 @@ function OpenCommandPaletteDialog(props: {
     if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) {
       // Confirming an IME candidate must not submit a path or select a row.
       (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+      return;
+    }
+    // Tab flips the thread finder between the open project and every project;
+    // Backspace on an empty query drops the project, like deleting a chip.
+    const finderKey =
+      canToggleFinderScope &&
+      !event.nativeEvent.isComposing &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      ((event.key === "Tab" && !event.shiftKey) ||
+        (event.key === "Backspace" &&
+          finderScope !== null &&
+          event.currentTarget.selectionStart === 0 &&
+          event.currentTarget.selectionEnd === 0));
+    if (finderKey) {
+      (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+      event.preventDefault();
+      event.stopPropagation();
+      setFinderWide(event.key === "Tab" ? !finderWide : true);
       return;
     }
 
@@ -3613,6 +3709,8 @@ function OpenCommandPaletteDialog(props: {
           }
         }}
       />
+    ) : finderScope !== null && workspaceFolder === null ? (
+      <ThreadFinderScopeChip label={finderScope.label} onClear={() => setFinderWide(true)} />
     ) : null;
 
   const footerActionLabel =
@@ -3651,6 +3749,24 @@ function OpenCommandPaletteDialog(props: {
       aria-label={gt`Command palette`}
       autoHighlight={autoHighlightsFirstRow ? "always" : false}
       footerActionLabel={footerActionLabel}
+      footerHint={
+        canToggleFinderScope && finderScopeOption ? (
+          // Tab's visible twin: clicking flips the scope the same way.
+          <button
+            type="button"
+            className="cursor-pointer rounded hover:text-foreground"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setFinderWide(!finderWide)}
+          >
+            <KbdGroup>
+              <Kbd>Tab</Kbd>
+              <span>
+                {finderWide ? gt`Only ${{ scope: finderScopeOption.label }}` : gt`All projects`}
+              </span>
+            </KbdGroup>
+          </button>
+        ) : undefined
+      }
       footerTrailing={footerTrailing}
       inputAccessory={inputAccessory}
       inputProps={{
@@ -3664,7 +3780,9 @@ function OpenCommandPaletteDialog(props: {
                     willCreateProjectPath,
                     hasHighlightedBrowseItem,
                   })
-                : undefined,
+                : finderScope !== null
+                  ? "*:data-[slot=autocomplete-input]:pe-44!"
+                  : undefined,
         placeholder: inputPlaceholder,
         "aria-describedby": inputAccessory ? submitButtonId : undefined,
         ...(isSubmenu

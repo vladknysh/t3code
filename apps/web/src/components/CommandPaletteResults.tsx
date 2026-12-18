@@ -198,7 +198,8 @@ function ThreadRowContext({
 }: {
   item: CommandPaletteActionItem | CommandPaletteSubmenuItem;
 }) {
-  if (!item.threadSearch || !(item.threadContentMatch || item.matchHint)) return null;
+  if (!item.threadSearch || !(item.threadContentMatch || item.matchHint || item.threadPreview))
+    return null;
   // A "Project: …" hint already names the project.
   const parts = [
     { key: "project", label: item.threadSearch.projectTitle },
@@ -233,6 +234,11 @@ function CommandPaletteResultContent({
       : null;
   const description = inlineDescription ? null : item.threadContentMatch ? (
     <ThreadSearchMatchExcerpt match={item.threadContentMatch} />
+  ) : item.threadPreview ? (
+    // The last message says what the thread was about; project and machine move beside the title.
+    <ThreadSearchMatchExcerpt
+      match={{ source: item.threadPreview.role, snippet: item.threadPreview.text, query: "" }}
+    />
   ) : item.description ? (
     item.matchHint ? (
       <SearchMatchHintLine hint={item.matchHint} />
