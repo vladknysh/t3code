@@ -24,12 +24,14 @@ import {
   TopStatusIcon,
 } from "./SidebarThreadRow";
 
-// The sidebar's own rows (quiet, so streaming never touches this), minus subagents.
+// The sidebar's own rows (quiet, so streaming never touches this), minus subagents. `now` only
+// decides whether a snooze is still on; a snooze ending by itself shows at the next row update.
 const attentionAtom = Atom.make((get) =>
   summarizeThreadAttention(
     get(environmentThreadShells.navigationThreadShellsAtom).filter((thread) =>
       isListedThreadLineage(thread.lineage),
     ),
+    new Date().toISOString(),
   ),
 );
 
