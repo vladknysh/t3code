@@ -26,6 +26,22 @@ Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat �
 
 In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right` to return to search or move into effort levels, and `Up`/`Down`/`Enter` to select.
 
+## Split panes
+
+Show up to four threads side by side. Each pane has its own tabs; with two or more panes, a side chat opens as a tab next to its thread. A pane outline says a thread wants you: amber for an approval, indigo for a question, green or red for a run that finished or failed while you looked at another pane.
+
+| Action                            | Default                                       | Also in                               |
+| --------------------------------- | --------------------------------------------- | ------------------------------------- |
+| Split right / down (new chat)     | `mod+\` / `mod+shift+\`                       | Pane bar buttons, command palette     |
+| Open a thread in a split          | `Alt`-click a sidebar row                     | Thread menu → **Open in split**       |
+| Zoom / unzoom the focused pane    | `Ctrl+Cmd+Enter` (`Ctrl+Alt+Enter` off macOS) | Pane bar button, command palette      |
+| Focus the pane left/right/up/down | `mod+Alt+Arrow`                               | Click a pane, command palette         |
+| Next / previous tab in a pane     | `mod+Alt+]` / `mod+Alt+[`                     | Click a tab, command palette          |
+| Close the tab                     | `mod+Alt+W`                                   | Tab close button, command palette     |
+| Go to the thread that needs you   | `mod+shift+U`                                 | Bell button in the focused pane's bar |
+
+In a web browser, Chrome keeps `mod+Alt+Left/Right` for its own tabs; click a pane or use the command palette there. Narrow windows show only the focused pane, with a **Pane 1 of 3** button to move between them.
+
 ## Copy pull request and thread references
 
 - `mod+shift+c`: Copies the open PR's URL (or copies a thread chip link when no PR is open).

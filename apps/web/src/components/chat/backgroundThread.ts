@@ -9,3 +9,9 @@ export const BackgroundThreadContext = createContext(false);
 
 /** True only for a thread kept mounted out of sight under Settings or Usage. */
 export const HiddenThreadContext = createContext(false);
+
+/**
+ * True for a thread in a split pane that does not have focus. Like a background thread its
+ * shortcuts stand down; unlike one it stays visible and clickable, and it must not pull focus.
+ */
+export const UnfocusedPaneContext = createContext(false);

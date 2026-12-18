@@ -29,6 +29,7 @@ import { readThreadShell, waitForThreadShell } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
+import { openSideThreadAsPaneTab } from "~/threadPanes/paneActions";
 
 const unconfirmedForks = makeUnconfirmedSideChatForks(() => window.sessionStorage);
 
@@ -169,7 +170,10 @@ export function useSideChat(input: {
       if (modelSelection !== undefined) drafts.setModelSelection(targetRef, modelSelection);
       if (draft !== undefined) drafts.setPrompt(targetRef, draft);
     }
-    useRightPanelStore.getState().openThread(threadRef, targetThreadId);
+    // With split panes the side chat opens as a tab beside its parent, not in the right panel.
+    if (!openSideThreadAsPaneTab(threadRef, targetRef)) {
+      useRightPanelStore.getState().openThread(threadRef, targetThreadId);
+    }
     return true;
   };
   const begin = async (content: SideChatStart) => {

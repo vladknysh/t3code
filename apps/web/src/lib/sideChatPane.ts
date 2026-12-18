@@ -18,6 +18,7 @@ import { linkedThreadRouteParams } from "../linkedThreadSurface";
 import { isElementOfAnyWindow } from "./ownerWindow";
 import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import { isThreadPoppedOut } from "../threadPopoutStore";
+import { openSideThreadAsPaneTab, placeSideThreadTab } from "../threadPanes/paneActions";
 
 /** Whether an event started in the side chat pane (`data-side-chat-pane`), which the main chat ignores. */
 export function isInSideChatPane(target: EventTarget | null): boolean {
@@ -53,6 +54,8 @@ export function resolveThreadOpenRoute(
   if (isThreadPoppedOut(parentRef) || (fromPopout && isThreadPoppedOut(threadRef))) {
     return threadRef;
   }
+  // With split panes, the side chat is a tab beside its parent, reached by its own route.
+  if (placeSideThreadTab(parentRef, threadRef)) return threadRef;
   useRightPanelStore.getState().openThread(parentRef, threadRef.threadId);
   return parentRef;
 }
@@ -92,7 +95,9 @@ export function openSideThread(input: {
     panelAvailable: canOpenThreadInPanel(threadRef, panelRef),
   });
   if (target === "panel" && panelRef !== null) {
-    useRightPanelStore.getState().openThread(panelRef, threadRef.threadId);
+    if (!openSideThreadAsPaneTab(rightPanelHostRef(panelRef), threadRef)) {
+      useRightPanelStore.getState().openThread(panelRef, threadRef.threadId);
+    }
   } else {
     input.navigate(threadRef);
   }

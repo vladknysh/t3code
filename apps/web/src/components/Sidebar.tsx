@@ -303,6 +303,7 @@ import {
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
+import { openThreadInSplit } from "../threadPanes/paneActions";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -1833,6 +1834,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (event.shiftKey) {
       event.preventDefault();
       rangeSelectTo(threadKey, orderedThreadKeysRef.current, openThreadKey);
+      return;
+    }
+    // Option-click (Alt-click) opens the thread in a split pane beside the focused one.
+    if (event.altKey) {
+      event.preventDefault();
+      openThreadInSplit(threadRef);
       return;
     }
     // macOS keeps counting quick clicks across rows, so only the open row's trailing click is a double-click.
@@ -3404,6 +3411,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 // With Labs off, an open window still offers its way back.
                 canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
                 isPoppedOut: wasPoppedOut,
+                canSplit: true,
                 ...(threadKey === routeThreadKey
                   ? { shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command) }
                   : {}),
@@ -3453,6 +3461,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "popout":
             if (wasPoppedOut) closeThreadPopout(threadRef);
             else popOutThread(threadRef, messages);
+            return;
+          case "split":
+            openThreadInSplit(threadRef);
             return;
           case "settle":
             attemptSettle(threadRef);
