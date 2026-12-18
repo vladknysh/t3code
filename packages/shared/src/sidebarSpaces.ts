@@ -1,4 +1,5 @@
 import type {
+  ProjectIconOverride,
   SidebarSpace,
   SidebarSpaceDeleted,
   SidebarSpaceId,
@@ -122,6 +123,7 @@ export function createSpace(
     readonly id: SidebarSpaceId;
     readonly name: string;
     readonly color?: string | undefined;
+    readonly icon?: ProjectIconOverride | undefined;
   },
 ): SidebarSpaces {
   if (spaceExists(state, input.id)) return state;
@@ -129,6 +131,7 @@ export function createSpace(
     id: input.id,
     name: input.name,
     color: input.color ?? SPACE_COLORS[state.spaces.length % SPACE_COLORS.length]!,
+    ...(input.icon === undefined ? {} : { icon: input.icon }),
     projectKeys: [],
   };
   return { ...state, spaces: [...state.spaces, space] };
@@ -137,18 +140,30 @@ export function createSpace(
 export function updateSpace(
   state: SidebarSpaces,
   id: SidebarSpaceId,
-  patch: { readonly name?: string | undefined; readonly color?: string | undefined },
+  patch: {
+    readonly name?: string | undefined;
+    readonly color?: string | undefined;
+    /** Null removes the icon; undefined keeps it. */
+    readonly icon?: ProjectIconOverride | null | undefined;
+  },
 ): SidebarSpaces {
   const space = state.spaces.find((candidate) => candidate.id === id);
   if (space === undefined) return state;
   const name = patch.name ?? space.name;
   const color = patch.color ?? space.color;
-  if (name === space.name && color === space.color) return state;
+  const icon = patch.icon === undefined ? space.icon : (patch.icon ?? undefined);
+  if (
+    name === space.name &&
+    color === space.color &&
+    JSON.stringify(icon) === JSON.stringify(space.icon)
+  ) {
+    return state;
+  }
+  const { icon: _previous, ...rest } = space;
+  const updated: SidebarSpace = { ...rest, name, color, ...(icon === undefined ? {} : { icon }) };
   return {
     ...state,
-    spaces: state.spaces.map((candidate) =>
-      candidate.id === id ? { ...candidate, name, color } : candidate,
-    ),
+    spaces: state.spaces.map((candidate) => (candidate.id === id ? updated : candidate)),
   };
 }
 

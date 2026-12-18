@@ -258,3 +258,19 @@ describe("applySidebarSpacesOperation", () => {
     ).toEqual([WORK, HOME]);
   });
 });
+
+describe("Space icons", () => {
+  it("sets an icon, keeps it on other edits, and removes it with null", () => {
+    const rocket = { kind: "lucide", name: "rocket", color: "violet" } as const;
+    const update = (state: SidebarSpaces, patch: object) =>
+      applySidebarSpacesOperation(state, { _tag: "update", spaceId: WORK, ...patch }).state;
+    const work = (state: SidebarSpaces) => state.spaces.find((space) => space.id === WORK);
+
+    let state = update(twoSpaces(), { icon: rocket });
+    expect(work(state)?.icon).toEqual(rocket);
+    state = update(state, { name: "Day job" });
+    expect(work(state)?.icon).toEqual(rocket);
+    state = update(state, { icon: null });
+    expect(work(state)).not.toHaveProperty("icon");
+  });
+});

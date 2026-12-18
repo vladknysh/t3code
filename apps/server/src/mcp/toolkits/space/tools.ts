@@ -2,6 +2,7 @@ import {
   EnvironmentId,
   NonNegativeInt,
   OrchestratorMcpFailure,
+  ProjectIconOverride,
   ProjectId,
   SidebarSpaceDeleted,
   SidebarSpaceId,
@@ -45,6 +46,7 @@ const SpaceListTool = Tool.make("t3_space_list", {
         id: SidebarSpaceId,
         name: Schema.String,
         color: Schema.String,
+        icon: Schema.optional(ProjectIconOverride),
         projects: Schema.Array(
           Schema.Struct({ projectId: ProjectId, title: Schema.String, isDefault: Schema.Boolean }),
         ),
@@ -69,13 +71,14 @@ const SpaceListTool = Tool.make("t3_space_list", {
 const SpaceUpdateTool = Tool.make("t3_space_update", {
   ...shared,
   description:
-    "Create one of this environment's Spaces (omit `spaceId`, give `name`), or change one: `name`, `color`, `position` (0 is first), or `delete: true`. Its threads then fall back to their project's Space or the Inbox; pass the returned `deleted` as `restore` to undo.",
+    "Create one of this environment's Spaces (omit `spaceId`, give `name`), or change one: `name`, `color`, `icon` ({kind: \"lucide\", name, color} with any Lucide icon name, drawn in place of the color dot; null removes it), `position` (0 is first), or `delete: true`. Its threads then fall back to their project's Space or the Inbox; pass the returned `deleted` as `restore` to undo.",
   parameters: Schema.Struct({
     spaceId: Schema.optional(SidebarSpaceId),
     name: Schema.optional(SpaceName),
     color: Schema.optional(
       Schema.Literals(["blue", "violet", "pink", "red", "orange", "yellow", "green", "gray"]),
     ),
+    icon: Schema.optional(Schema.NullOr(ProjectIconOverride)),
     position: Schema.optional(NonNegativeInt),
     delete: Schema.optional(Schema.Literal(true)),
     restore: Schema.optional(SidebarSpaceDeleted),

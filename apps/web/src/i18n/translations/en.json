@@ -23767,5 +23767,11 @@
         "other": ["Checked the fork release gate ", ["count"], " times"]
       }
     ]
-  ]
+  ],
+  "c15d97d9655f77c7": "Edit Space",
+  "869e92cb3fb8556b": "The icon shows in place of the Space's color dot.",
+  "1f794ecb25f6a18f": "Change icon…",
+  "81bf8dd30b070ca1": ["Change ", ["name"], " icon…"],
+  "ba8d4e386f1a3812": "Add icon…",
+  "3ceb98f3c15f7a20": "Change icon…"
 }

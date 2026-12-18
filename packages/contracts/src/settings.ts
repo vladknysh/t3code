@@ -45,7 +45,7 @@ import {
   ProviderOptionSelections,
 } from "./model.ts";
 import { ModelSelection } from "./modelSelection.ts";
-import { ProjectScript, type ProjectMutation } from "./project.ts";
+import { ProjectIconOverride, ProjectScript, type ProjectMutation } from "./project.ts";
 import { DEFAULT_RUNTIME_MODE, RuntimeMode } from "./providerPolicy.ts";
 import { BrowserProfile, BrowserProfileId, DEFAULT_BROWSER_PROFILE_ID } from "./browserProfile.ts";
 import {
@@ -441,6 +441,8 @@ export const SidebarSpace = Schema.Struct({
   name: Schema.String,
   // A swatch name. The client draws an unknown one as its first swatch, so a downgrade keeps the Space.
   color: Schema.String,
+  // Drawn in place of the color dot, like a thread group's icon. None shows the dot.
+  icon: Schema.optionalKey(ProjectIconOverride),
   // Machine project keys (`environmentId:projectId`). A sidebar project that groups several
   // machines' copies is in the Space when any of its keys is. Keys of offline projects stay.
   projectKeys: Schema.Array(Schema.String),
@@ -513,11 +515,14 @@ export const SidebarSpacesOperation = Schema.Union([
     id: SidebarSpaceId,
     name: SpaceName,
     color: Schema.optionalKey(Schema.String),
+    icon: Schema.optionalKey(ProjectIconOverride),
   }),
   Schema.TaggedStruct("update", {
     spaceId: SidebarSpaceId,
     name: Schema.optionalKey(SpaceName),
     color: Schema.optionalKey(Schema.String),
+    // Null removes the icon.
+    icon: Schema.optionalKey(Schema.NullOr(ProjectIconOverride)),
   }),
   Schema.TaggedStruct("reorder", { spaceId: SidebarSpaceId, index: Schema.Int }),
   Schema.TaggedStruct("delete", { spaceId: SidebarSpaceId }),

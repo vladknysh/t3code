@@ -24156,5 +24156,11 @@
   ],
   "656517a7d0d1c0f9": [["name"], " umbenennen…"],
   "5f14c83770aa8c5c": "Neuer Bereich",
-  "4c86020ced5afd21": ["In ", { "i": 1, "v": "v" }]
+  "4c86020ced5afd21": ["In ", { "i": 1, "v": "v" }],
+  "c15d97d9655f77c7": "Bereich bearbeiten",
+  "869e92cb3fb8556b": "Das Symbol ersetzt den Farbpunkt des Bereichs.",
+  "1f794ecb25f6a18f": "Symbol ändern…",
+  "81bf8dd30b070ca1": ["Symbol von ", ["name"], " ändern…"],
+  "ba8d4e386f1a3812": "Symbol hinzufügen…",
+  "3ceb98f3c15f7a20": "Symbol ändern…"
 }

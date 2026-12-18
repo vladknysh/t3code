@@ -24094,5 +24094,11 @@
   ],
   "656517a7d0d1c0f9": ["Renomear ", ["name"], "…"],
   "5f14c83770aa8c5c": "Novo espaço",
-  "4c86020ced5afd21": ["Em ", { "i": 1, "v": "v" }]
+  "4c86020ced5afd21": ["Em ", { "i": 1, "v": "v" }],
+  "c15d97d9655f77c7": "Editar espaço",
+  "869e92cb3fb8556b": "O ícone aparece no lugar do ponto de cor do espaço.",
+  "1f794ecb25f6a18f": "Alterar ícone…",
+  "81bf8dd30b070ca1": ["Alterar ícone de ", ["name"], "…"],
+  "ba8d4e386f1a3812": "Adicionar ícone…",
+  "3ceb98f3c15f7a20": "Alterar ícone…"
 }

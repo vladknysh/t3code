@@ -99,6 +99,7 @@ export const layer = McpToolAccess.toLayer(SpaceToolkit, {
           id: space.id,
           name: space.name,
           color: space.color,
+          ...(space.icon === undefined ? {} : { icon: space.icon }),
           projects: live.flatMap((project) => {
             const key = physicalProjectKey(scope.environmentId, project.id);
             return space.projectKeys.includes(key)
@@ -133,9 +134,10 @@ export const layer = McpToolAccess.toLayer(SpaceToolkit, {
         const random = yield* SecureRandom.SecureRandom;
         const spaceId: SidebarSpaceId = `space-${yield* random.uuidV4()}`;
         const { name, color, position } = input;
+        const icon = input.icon ?? undefined;
         yield* service
           .modify((current) => {
-            const created = createSpace(current, { id: spaceId, name, color });
+            const created = createSpace(current, { id: spaceId, name, color, icon });
             return {
               state: position === undefined ? created : reorderSpace(created, spaceId, position),
             };
@@ -151,10 +153,10 @@ export const layer = McpToolAccess.toLayer(SpaceToolkit, {
           .pipe(Effect.mapError(notSaved));
         return deleted === undefined ? { spaceId } : { spaceId, deleted };
       }
-      const { name, color, position } = input;
+      const { name, color, icon, position } = input;
       yield* service
         .modify((current) => {
-          const updated = updateSpace(current, spaceId, { name, color });
+          const updated = updateSpace(current, spaceId, { name, color, icon });
           return {
             state: position === undefined ? updated : reorderSpace(updated, spaceId, position),
           };

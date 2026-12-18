@@ -108,6 +108,8 @@ import {
   openSpaceEditor,
   switchSidebarSpace,
 } from "./sidebar/useSidebarSpaces";
+import { openSpaceIconDialog } from "./sidebar/SpaceIconDialog";
+import { SpaceMark } from "./sidebar/SpaceMark";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -1742,6 +1744,14 @@ function OpenCommandPaletteDialog(props: {
       shortcutCommand: "spaces.rename",
       run: async () => openSpaceEditor(currentSpace.id, "name"),
     });
+    actionItems.push({
+      kind: "action",
+      value: "action:space-icon",
+      searchTerms: ["space", "spaces", "icon", currentSpace.name],
+      title: gt`Change ${{ name: currentSpace.name }} icon…`,
+      icon: <SpaceMark space={currentSpace} className={ITEM_ICON_CLASS} />,
+      run: async () => openSpaceIconDialog(currentSpace.id, 0),
+    });
   }
 
   if (sidebarSpaces.spaces.length > 0) {
@@ -1761,7 +1771,12 @@ function OpenCommandPaletteDialog(props: {
         value: `action:space:${space.id}`,
         searchTerms: ["space", "spaces", space.name],
         title: gt`Go to ${{ name: space.name }}`,
-        icon: <CircleIcon className={ITEM_ICON_CLASS} />,
+        icon:
+          space.icon === undefined ? (
+            <CircleIcon className={ITEM_ICON_CLASS} />
+          ) : (
+            <SpaceMark space={space} className={ITEM_ICON_CLASS} />
+          ),
         ...(shortcutCommand === undefined ? {} : { shortcutCommand }),
         run: async () => switchSidebarSpace(space.id),
       });

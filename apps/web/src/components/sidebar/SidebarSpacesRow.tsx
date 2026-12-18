@@ -34,6 +34,8 @@ import {
   AttentionCountItems,
   attentionCountsLabel,
 } from "./SidebarAttentionCount";
+import { openSpaceIconDialog } from "./SpaceIconDialog";
+import { SPACE_DOT_CLASS, SpaceMark } from "./SpaceMark";
 import {
   deleteSidebarSpace,
   moveSidebarSpace,
@@ -43,16 +45,6 @@ import {
 } from "./useSidebarSpaces";
 
 // Whole class names, so Tailwind sees each one.
-const DOT_CLASS: Record<SpaceColor, string> = {
-  blue: "bg-blue-500",
-  violet: "bg-violet-500",
-  pink: "bg-pink-500",
-  red: "bg-red-500",
-  orange: "bg-orange-500",
-  yellow: "bg-yellow-500",
-  green: "bg-green-500",
-  gray: "bg-zinc-500",
-};
 const PILL_CLASS: Record<SpaceColor, string> = {
   blue: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
   violet: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
@@ -128,8 +120,8 @@ export function SidebarSpacesRow({
       </div>
     );
   }
-  const activeName =
-    view === "inbox" ? gt`Inbox` : state.spaces.find((space) => space.id === view)?.name;
+  const activeSpace = state.spaces.find((space) => space.id === view);
+  const activeName = view === "inbox" ? gt`Inbox` : activeSpace?.name;
   return (
     <div className="flex min-w-0 flex-col">
       <div
@@ -209,7 +201,7 @@ export function SidebarSpacesRow({
         ) : null}
       </div>
       {activeName === undefined ? null : (
-        <SpaceStatusLine name={activeName} counts={activeViewCounts} />
+        <SpaceStatusLine name={activeName} space={activeSpace} counts={activeViewCounts} />
       )}
     </div>
   );
@@ -224,7 +216,11 @@ function SpaceThreadCount(props: { readonly count: number }) {
  * What runs in the active Space, as the footer chip shows it for everything: the same icons,
  * colors and rules, only this Space's threads. Read-only; the footer chip lists the threads.
  */
-function SpaceStatusLine(props: { readonly name: string; readonly counts: AttentionCounts }) {
+function SpaceStatusLine(props: {
+  readonly name: string;
+  readonly space: SidebarSpace | undefined;
+  readonly counts: AttentionCounts;
+}) {
   const gt = useGT();
   return (
     <div
@@ -232,10 +228,13 @@ function SpaceStatusLine(props: { readonly name: string; readonly counts: Attent
       aria-label={`${props.name}: ${attentionCountsLabel(gt, props.counts)}`}
       className="flex min-w-0 items-center justify-between gap-2 px-3 pt-1 text-xs text-sidebar-muted-foreground"
     >
-      <span className="min-w-0 truncate">
-        <T>
-          In <Var>{props.name}</Var>
-        </T>
+      <span className="flex min-w-0 items-center gap-1.5">
+        {props.space?.icon === undefined ? null : <SpaceMark space={props.space} />}
+        <span className="min-w-0 truncate">
+          <T>
+            In <Var>{props.name}</Var>
+          </T>
+        </span>
       </span>
       <span className="flex h-5 shrink-0 items-center rounded-full border border-sidebar-border px-1.5">
         <AttentionCountItems counts={props.counts} />
@@ -275,6 +274,7 @@ function SpaceDot(props: {
     const clicked = await api.contextMenu.show(
       [
         { id: "rename", label: gt`Rename…` },
+        { id: "icon", label: gt`Change icon…` },
         {
           id: "color",
           label: gt`Change color`,
@@ -296,6 +296,7 @@ function SpaceDot(props: {
     );
     if (clicked === null) return;
     if (clicked === "rename") openSpaceEditor(space.id, "name");
+    else if (clicked === "icon") openSpaceIconDialog(space.id, props.threadCount);
     else if (clicked === "projects") openSpaceEditor(space.id, "projects");
     else if (clicked === "move-left") moveSidebarSpace(space.id, -1);
     else if (clicked === "move-right") moveSidebarSpace(space.id, 1);
@@ -340,7 +341,7 @@ function SpaceDot(props: {
           />
         }
       >
-        <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", DOT_CLASS[color])} />
+        <SpaceMark space={space} />
         {active ? (
           <>
             <span className="min-w-0 truncate">{space.name}</span>
@@ -353,6 +354,7 @@ function SpaceDot(props: {
         <PopoverPopup anchor={anchorRef} align="start" width="sm" padding="compact">
           <SpaceEditor
             space={space}
+            threadCount={props.threadCount}
             state={props.state}
             focus={editorTarget.focus}
             projectGroups={props.projectGroups}
@@ -377,6 +379,7 @@ const SPACE_COLOR_LABELS: Record<SpaceColor, string | Msg> = {
 /** Name, color and project memberships of one Space. Every change saves as it happens. */
 function SpaceEditor(props: {
   readonly space: SidebarSpace;
+  readonly threadCount: number;
   readonly state: SidebarSpaces;
   readonly focus: "name" | "projects";
   readonly projectGroups: readonly SidebarProjectSnapshot[];
@@ -424,12 +427,25 @@ function SpaceEditor(props: {
             }
             className={cn(
               "size-5 cursor-pointer rounded-full outline-none hover:ring-2 hover:ring-border hover:ring-inset focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-              DOT_CLASS[swatch],
+              SPACE_DOT_CLASS[swatch],
               swatch === color && "ring-2 ring-foreground/70 ring-inset",
             )}
           />
         ))}
       </div>
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        className="self-start"
+        onClick={() => {
+          useSpaceEditorStore.setState({ target: null });
+          openSpaceIconDialog(space.id, props.threadCount);
+        }}
+      >
+        {space.icon === undefined ? null : <SpaceMark space={space} />}
+        {space.icon === undefined ? <T>Add icon…</T> : <T>Change icon…</T>}
+      </Button>
       <div className="flex flex-col gap-0.5">
         <span className="px-1 text-xs font-medium text-muted-foreground">
           <T>Projects</T>

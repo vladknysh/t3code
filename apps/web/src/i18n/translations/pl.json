@@ -25812,5 +25812,11 @@
   ],
   "656517a7d0d1c0f9": ["Zmień nazwę ", ["name"], "…"],
   "5f14c83770aa8c5c": "Nowa przestrzeń",
-  "4c86020ced5afd21": ["W ", { "i": 1, "v": "v" }]
+  "4c86020ced5afd21": ["W ", { "i": 1, "v": "v" }],
+  "c15d97d9655f77c7": "Edytuj przestrzeń",
+  "869e92cb3fb8556b": "Ikona zastępuje kolorową kropkę przestrzeni.",
+  "1f794ecb25f6a18f": "Zmień ikonę…",
+  "81bf8dd30b070ca1": ["Zmień ikonę ", ["name"], "…"],
+  "ba8d4e386f1a3812": "Dodaj ikonę…",
+  "3ceb98f3c15f7a20": "Zmień ikonę…"
 }
