@@ -10,7 +10,8 @@ import type {
 /**
  * Pure Spaces rules for the server and for clients' pending changes. Each returns its input when
  * nothing changes. A thread lives in its override, else its parent's Space, else its project's
- * default Space, else the Inbox (`null`).
+ * default Space, else the Inbox (`null`). Projects are stored by machine key, never by how a
+ * device groups them, so devices with different grouping settings agree on the stored state.
  */
 
 export type SpaceView = SidebarSpaceView;
@@ -41,8 +42,8 @@ export function spaceColor(color: string): SpaceColor {
 export interface SpaceThread {
   /** Scoped thread key (`environmentId:threadId`). */
   readonly key: string;
-  /** Logical sidebar project key, or null for a thread with no loaded project. */
-  readonly projectKey: string | null;
+  /** Machine keys of the sidebar project it is listed under; empty with no loaded project. */
+  readonly projectKeys: readonly string[];
   readonly parent?: SpaceThread | null;
 }
 
@@ -50,12 +51,24 @@ function spaceExists(state: SidebarSpaces, id: SidebarSpaceId): boolean {
   return state.spaces.some((space) => space.id === id);
 }
 
+/** Whether a sidebar project, given by its machine keys, is in the Space. */
+export function projectInSpace(space: SidebarSpace, projectKeys: readonly string[]): boolean {
+  return projectKeys.some((key) => space.projectKeys.includes(key));
+}
+
+/** A sidebar project's default Space: its machine keys' defaults, the first in order on a tie. */
+export function projectDefaultSpace(
+  state: SidebarSpaces,
+  projectKeys: readonly string[],
+): SidebarSpaceId | null {
+  const defaults = new Set(projectKeys.map((key) => state.projectDefaults[key]));
+  return state.spaces.find((space) => defaults.has(space.id))?.id ?? null;
+}
+
 /** Where the thread lives when it has no override of its own. */
 function inheritedSpace(state: SidebarSpaces, thread: SpaceThread): SidebarSpaceId | null {
   if (thread.parent) return resolveThreadSpace(state, thread.parent);
-  const fallback =
-    thread.projectKey === null ? undefined : state.projectDefaults[thread.projectKey];
-  return fallback !== undefined && spaceExists(state, fallback) ? fallback : null;
+  return projectDefaultSpace(state, thread.projectKeys);
 }
 
 export function resolveThreadSpace(
@@ -80,7 +93,7 @@ export function threadInView(state: SidebarSpaces, view: SpaceView, thread: Spac
  */
 export function moveThreadToSpace(
   state: SidebarSpaces,
-  thread: SpaceThread,
+  thread: { readonly key: string },
   target: SidebarSpaceId | null | "inherit",
 ): SidebarSpaces {
   const hasOverride = Object.hasOwn(state.threadOverrides, thread.key);
@@ -97,7 +110,7 @@ export function moveThreadToSpace(
 export function placeNewThread(
   state: SidebarSpaces,
   view: SpaceView,
-  thread: SpaceThread,
+  thread: { readonly key: string },
 ): SidebarSpaces {
   if (view === "all" || state.spaces.length === 0) return state;
   return moveThreadToSpace(state, thread, view === "inbox" ? null : view);
@@ -166,37 +179,44 @@ function repairProjectDefault(state: SidebarSpaces, projectKey: string): Sidebar
   };
 }
 
+/** Adds or removes a sidebar project, all its machine keys together. */
 export function setProjectInSpace(
   state: SidebarSpaces,
   id: SidebarSpaceId,
-  projectKey: string,
+  projectKeys: readonly string[],
   member: boolean,
 ): SidebarSpaces {
   const space = state.spaces.find((candidate) => candidate.id === id);
-  if (!space || space.projectKeys.includes(projectKey) === member) return state;
-  const projectKeys = member
-    ? [...space.projectKeys, projectKey]
-    : space.projectKeys.filter((key) => key !== projectKey);
-  return repairProjectDefault(
-    {
-      ...state,
-      spaces: state.spaces.map((candidate) =>
-        candidate.id === id ? { ...candidate, projectKeys } : candidate,
-      ),
-    },
-    projectKey,
-  );
+  if (!space) return state;
+  const changed = projectKeys.filter((key) => space.projectKeys.includes(key) !== member);
+  if (changed.length === 0) return state;
+  const nextKeys = member
+    ? [...space.projectKeys, ...new Set(changed)]
+    : space.projectKeys.filter((key) => !changed.includes(key));
+  const next: SidebarSpaces = {
+    ...state,
+    spaces: state.spaces.map((candidate) =>
+      candidate.id === id ? { ...candidate, projectKeys: nextKeys } : candidate,
+    ),
+  };
+  return changed.reduce(repairProjectDefault, next);
 }
 
 export function setProjectDefaultSpace(
   state: SidebarSpaces,
-  projectKey: string,
+  projectKeys: readonly string[],
   id: SidebarSpaceId,
 ): SidebarSpaces {
   if (!spaceExists(state, id)) return state;
-  const withMember = setProjectInSpace(state, id, projectKey, true);
-  if (withMember.projectDefaults[projectKey] === id) return withMember;
-  return { ...withMember, projectDefaults: { ...withMember.projectDefaults, [projectKey]: id } };
+  const withMember = setProjectInSpace(state, id, projectKeys, true);
+  if (projectKeys.every((key) => withMember.projectDefaults[key] === id)) return withMember;
+  return {
+    ...withMember,
+    projectDefaults: {
+      ...withMember.projectDefaults,
+      ...Object.fromEntries(projectKeys.map((key) => [key, id])),
+    },
+  };
 }
 
 export type DeletedSpace = SidebarSpaceDeleted;
@@ -226,19 +246,37 @@ export function deleteSpace(
   for (const projectKey of Object.keys(projectDefaults)) {
     next = repairProjectDefault(next, projectKey);
   }
+  const defaultsAfterDelete: Record<string, SidebarSpaceId> = {};
+  for (const projectKey of Object.keys(projectDefaults)) {
+    const after = next.projectDefaults[projectKey];
+    if (after !== undefined) defaultsAfterDelete[projectKey] = after;
+  }
   const followingIds = state.spaces.slice(index + 1).map((candidate) => candidate.id);
-  return { state: next, deleted: { space, followingIds, projectDefaults, threadKeys } };
+  return {
+    state: next,
+    deleted: { space, followingIds, projectDefaults, defaultsAfterDelete, threadKeys },
+  };
 }
 
-/** Undo for `deleteSpace`. Threads moved by hand since then keep their new place. */
+/**
+ * Undo for `deleteSpace`. Threads moved by hand since then keep their new place, and a project
+ * whose default was picked again since then keeps it.
+ */
 export function restoreSpace(state: SidebarSpaces, deleted: DeletedSpace): SidebarSpaces {
   if (spaceExists(state, deleted.space.id)) return state;
   const id = deleted.space.id;
   const next = state.spaces.findIndex((space) => deleted.followingIds.includes(space.id));
+  const restoredDefaults = Object.keys(deleted.projectDefaults).filter((projectKey) => {
+    const current = state.projectDefaults[projectKey];
+    return current === undefined || current === deleted.defaultsAfterDelete[projectKey];
+  });
   return {
     ...state,
     spaces: spliced(state.spaces, next === -1 ? state.spaces.length : next, 0, deleted.space),
-    projectDefaults: { ...state.projectDefaults, ...deleted.projectDefaults },
+    projectDefaults: {
+      ...state.projectDefaults,
+      ...Object.fromEntries(restoredDefaults.map((projectKey) => [projectKey, id])),
+    },
     threadOverrides: {
       ...state.threadOverrides,
       ...Object.fromEntries(
@@ -248,75 +286,6 @@ export function restoreSpace(state: SidebarSpaces, deleted: DeletedSpace): Sideb
       ),
     },
   };
-}
-
-/** A project as the sidebar groups it now: its logical key and its per-machine keys. */
-export interface SpaceProjectGroup {
-  readonly projectKey: string;
-  readonly physicalKeys: readonly string[];
-}
-
-/**
- * Moves memberships and defaults to a project's new key when T3 re-keys it (git remote added,
- * grouping setting changed), matched by the per-machine keys stored in `projectRefs`.
- * Keys of projects that are not loaded stay. Returns `state` itself when nothing changes.
- */
-export function reconcileProjectKeys(
-  state: SidebarSpaces,
-  groups: readonly SpaceProjectGroup[],
-): SidebarSpaces {
-  const groupByPhysicalKey = new Map(
-    groups.flatMap((group) => group.physicalKeys.map((key) => [key, group] as const)),
-  );
-  const groupByKey = new Map(groups.map((group) => [group.projectKey, group]));
-  const storedKeys = new Set([
-    ...state.spaces.flatMap((space) => space.projectKeys),
-    ...Object.keys(state.projectDefaults),
-  ]);
-
-  const renames = new Map<string, readonly string[]>();
-  for (const key of storedKeys) {
-    if (groupByKey.has(key)) continue;
-    const targets = new Set(
-      (state.projectRefs[key] ?? []).flatMap(
-        (ref) => groupByPhysicalKey.get(ref)?.projectKey ?? [],
-      ),
-    );
-    if (targets.size > 0) renames.set(key, [...targets]);
-  }
-  const rekey = (key: string) => renames.get(key) ?? [key];
-
-  const projectDefaults: Record<string, SidebarSpaceId> = {};
-  for (const [key, id] of Object.entries(state.projectDefaults)) {
-    if (!renames.has(key)) projectDefaults[key] = id;
-  }
-  for (const [key, id] of Object.entries(state.projectDefaults)) {
-    // A default the project already has under its new key wins over the moved one.
-    for (const target of renames.get(key) ?? []) projectDefaults[target] ??= id;
-  }
-
-  const projectRefs: Record<string, readonly string[]> = {};
-  for (const key of new Set([...storedKeys].flatMap(rekey))) {
-    const known = renames.has(key) ? [] : (state.projectRefs[key] ?? []);
-    const current = groupByKey.get(key)?.physicalKeys ?? [];
-    const merged = [...new Set([...known, ...current])];
-    if (merged.length > 0) projectRefs[key] = merged;
-  }
-
-  const spaces = state.spaces.map((space) => {
-    if (!space.projectKeys.some((key) => renames.has(key))) return space;
-    return { ...space, projectKeys: [...new Set(space.projectKeys.flatMap(rekey))] };
-  });
-  const changed =
-    renames.size > 0 ||
-    Object.keys(projectRefs).length !== Object.keys(state.projectRefs).length ||
-    Object.entries(projectRefs).some(
-      ([key, refs]) =>
-        refs.length !== state.projectRefs[key]?.length ||
-        refs.some((ref, index) => state.projectRefs[key]?.[index] !== ref),
-    );
-  if (!changed) return state;
-  return { ...state, spaces, projectDefaults, projectRefs };
 }
 
 /** Inbox first, then each Space, wrapping. From "all" the first step lands on the Inbox or the last Space. */
@@ -337,39 +306,73 @@ export function resolveSpaceView(state: SidebarSpaces, view: SpaceView): SpaceVi
   return spaceExists(state, view) ? view : "inbox";
 }
 
-/** A project's per-machine key, as `projectRefs` stores it. */
+/** A project's machine key, as Spaces store it. */
 export function physicalProjectKey(environmentId: string, projectId: string): string {
   return `${environmentId}:${projectId}`;
 }
 
 /**
- * The stored key for a project known only by its machine key, as on the server, which cannot
- * see how a client groups projects. A project no client has grouped yet is stored under its
- * machine key; `reconcileProjectKeys` moves it to the client's key on the next sidebar render.
+ * Folds the sidebar keys earlier builds stored into the machine keys `projectRefs` recorded for
+ * them, then drops `projectRefs`. A key with no record stays as it is.
  */
-export function storedProjectKey(state: SidebarSpaces, physicalKey: string): string {
-  if (Object.hasOwn(state.projectRefs, physicalKey)) return physicalKey;
-  for (const [key, refs] of Object.entries(state.projectRefs)) {
-    if (refs.includes(physicalKey)) return key;
+export function migrateProjectRefs(state: SidebarSpaces): SidebarSpaces {
+  if (Object.keys(state.projectRefs).length === 0) return state;
+  const machineKeys = (key: string) => {
+    const refs = state.projectRefs[key] ?? [];
+    return refs.length > 0 ? refs : [key];
+  };
+  const projectDefaults: Record<string, SidebarSpaceId> = {};
+  // A default stored under a machine key already wins over one stored under a sidebar key.
+  for (const [key, id] of Object.entries(state.projectDefaults)) {
+    if (machineKeys(key).includes(key)) projectDefaults[key] = id;
   }
-  return physicalKey;
+  for (const [key, id] of Object.entries(state.projectDefaults)) {
+    for (const machineKey of machineKeys(key)) projectDefaults[machineKey] ??= id;
+  }
+  return {
+    ...state,
+    spaces: state.spaces.map((space) => ({
+      ...space,
+      projectKeys: [...new Set(space.projectKeys.flatMap(machineKeys))],
+    })),
+    projectDefaults,
+    projectRefs: {},
+  };
 }
 
-/** Records that `key` stands for the machine key, so a client can re-key it. */
-export function rememberProjectRef(
-  state: SidebarSpaces,
-  key: string,
-  physicalKey: string,
-): SidebarSpaces {
-  const refs = state.projectRefs[key] ?? [];
-  if (refs.includes(physicalKey)) return state;
-  return { ...state, projectRefs: { ...state.projectRefs, [key]: [...refs, physicalKey] } };
-}
-
-/** A client's Spaces from before the server held them. Taken only while the server has none. */
-function importLocalSpaces(state: SidebarSpaces, local: SidebarSpaces): SidebarSpaces {
-  if (state.spaces.length > 0 || local.spaces.length === 0) return state;
-  return local;
+/**
+ * A client's Spaces from before the server held them. An empty server takes them all; otherwise
+ * only Spaces whose names it lacks are added, with their projects' defaults and threads where
+ * the server has none.
+ */
+function importLocalSpaces(state: SidebarSpaces, localState: SidebarSpaces): SidebarSpaces {
+  const local = migrateProjectRefs(localState);
+  if (local.spaces.length === 0) return state;
+  if (state.spaces.length === 0) return local;
+  const names = new Set(state.spaces.map((space) => space.name.trim().toLowerCase()));
+  const added = local.spaces.filter(
+    (space) => !names.has(space.name.trim().toLowerCase()) && !spaceExists(state, space.id),
+  );
+  if (added.length === 0) return state;
+  const addedIds = new Set<string>(added.map((space) => space.id));
+  const pick = <V>(record: Readonly<Record<string, V>>, taken: Readonly<Record<string, unknown>>) =>
+    Object.fromEntries(
+      Object.entries(record).filter(
+        ([key, id]) => addedIds.has(String(id)) && !Object.hasOwn(taken, key),
+      ),
+    );
+  return {
+    ...state,
+    spaces: [...state.spaces, ...added],
+    projectDefaults: {
+      ...state.projectDefaults,
+      ...pick(local.projectDefaults, state.projectDefaults),
+    },
+    threadOverrides: {
+      ...state.threadOverrides,
+      ...pick(local.threadOverrides, state.threadOverrides),
+    },
+  };
 }
 
 const targetSpace = (target: SidebarSpaceId | "inbox" | "inherit") =>
@@ -395,11 +398,11 @@ export function applySidebarSpacesOperation(
       return { state: restoreSpace(state, operation.deleted) };
     case "setProjectMembership":
       return {
-        state: setProjectInSpace(state, operation.spaceId, operation.projectKey, operation.member),
+        state: setProjectInSpace(state, operation.spaceId, operation.projectKeys, operation.member),
       };
     case "setProjectDefault":
       return {
-        state: setProjectDefaultSpace(state, operation.projectKey, operation.spaceId),
+        state: setProjectDefaultSpace(state, operation.projectKeys, operation.spaceId),
       };
     case "moveThreads": {
       // A move to a Space deleted meanwhile leaves the threads where they are.
@@ -421,8 +424,6 @@ export function applySidebarSpacesOperation(
       return {
         state: placeNewThread(state, resolveSpaceView(state, operation.view), operation.thread),
       };
-    case "reconcileProjectKeys":
-      return { state: reconcileProjectKeys(state, operation.groups) };
     case "importLocal":
       return { state: importLocalSpaces(state, operation.state) };
   }
@@ -452,15 +453,13 @@ export function placeLaunchedThread(
 }
 
 /**
- * What a client does with the Spaces it kept locally before the server held them: wait for the
- * server's, import them into an empty server, or only clear them, since a server that already
- * has Spaces keeps those for every client.
+ * What a client does with the Spaces it kept locally before the server held them: nothing, wait
+ * for the server's, or send them to it (see `importLocalSpaces`) and then clear them.
  */
 export function localSpacesMigration(
   local: SidebarSpaces,
   server: SidebarSpaces | null,
-): "done" | "wait" | "import" | "clear" {
+): "done" | "wait" | "import" {
   if (local.spaces.length === 0) return "done";
-  if (server === null) return "wait";
-  return server.spaces.length === 0 ? "import" : "clear";
+  return server === null ? "wait" : "import";
 }

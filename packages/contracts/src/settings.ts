@@ -440,7 +440,8 @@ export const SidebarSpace = Schema.Struct({
   name: Schema.String,
   // A swatch name. The client draws an unknown one as its first swatch, so a downgrade keeps the Space.
   color: Schema.String,
-  // Logical sidebar project keys. Keys of projects that are offline or not loaded stay.
+  // Machine project keys (`environmentId:projectId`). A sidebar project that groups several
+  // machines' copies is in the Space when any of its keys is. Keys of offline projects stay.
   projectKeys: Schema.Array(Schema.String),
 });
 export type SidebarSpace = typeof SidebarSpace.Type;
@@ -448,12 +449,12 @@ export type SidebarSpace = typeof SidebarSpace.Type;
 /** Sidebar Spaces, held by the server so every client sees the same ones. A thread lives in its override, else its project's default Space, else the Inbox. */
 export const SidebarSpaces = Schema.Struct({
   spaces: Schema.Array(SidebarSpace),
+  // Keyed by machine project key.
   projectDefaults: Schema.Record(Schema.String, SidebarSpaceId),
   // Keyed by scoped thread key. Null keeps the thread in the Inbox despite its project's default.
   threadOverrides: Schema.Record(Schema.String, Schema.NullOr(SidebarSpaceId)),
-  // Per stored project key, the per-machine project keys (`environmentId:projectId`) it last stood
-  // for. Logical keys change when a folder gains a git remote or the grouping setting changes;
-  // these let the client re-key memberships instead of losing them.
+  // Legacy: the machine keys behind the sidebar keys earlier builds stored. The server folds
+  // them into machine keys on start and leaves this empty.
   projectRefs: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
@@ -472,6 +473,11 @@ export const SidebarSpaceDeleted = Schema.Struct({
   // The Spaces after it at delete time, so undoing several deletes in any order keeps the order.
   followingIds: Schema.Array(SidebarSpaceId),
   projectDefaults: Schema.Record(Schema.String, SidebarSpaceId),
+  // Those projects' defaults right after the delete. Undo puts a default back only while it is
+  // still this one, so a default picked since then stays.
+  defaultsAfterDelete: Schema.Record(Schema.String, SidebarSpaceId).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
   threadKeys: Schema.Array(Schema.String),
 });
 export type SidebarSpaceDeleted = typeof SidebarSpaceDeleted.Type;
@@ -495,10 +501,10 @@ export const SidebarSpaceViewRequest = Schema.Struct({
 export type SidebarSpaceViewRequest = typeof SidebarSpaceViewRequest.Type;
 
 const SpaceName = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80));
-const SpaceThreadInput = Schema.Struct({
-  key: Schema.String,
-  projectKey: Schema.NullOr(Schema.String),
-});
+// Scoped thread key. A placement needs no project: it is stored per thread.
+const SpaceThreadInput = Schema.Struct({ key: Schema.String });
+// A sidebar project's machine keys, all changed together.
+const SpaceProjectKeys = Schema.Array(Schema.String).check(Schema.isMinLength(1));
 
 /** One change to the Spaces, applied by the server on its latest state. */
 export const SidebarSpacesOperation = Schema.Union([
@@ -517,21 +523,20 @@ export const SidebarSpacesOperation = Schema.Union([
   Schema.TaggedStruct("restore", { deleted: SidebarSpaceDeleted }),
   Schema.TaggedStruct("setProjectMembership", {
     spaceId: SidebarSpaceId,
-    projectKey: Schema.String,
+    projectKeys: SpaceProjectKeys,
     member: Schema.Boolean,
   }),
-  Schema.TaggedStruct("setProjectDefault", { spaceId: SidebarSpaceId, projectKey: Schema.String }),
+  Schema.TaggedStruct("setProjectDefault", {
+    spaceId: SidebarSpaceId,
+    projectKeys: SpaceProjectKeys,
+  }),
   Schema.TaggedStruct("moveThreads", {
     threads: Schema.Array(SpaceThreadInput),
     to: SidebarSpaceTarget,
   }),
   Schema.TaggedStruct("placeNewThread", { view: SidebarSpaceView, thread: SpaceThreadInput }),
-  Schema.TaggedStruct("reconcileProjectKeys", {
-    groups: Schema.Array(
-      Schema.Struct({ projectKey: Schema.String, physicalKeys: Schema.Array(Schema.String) }),
-    ),
-  }),
-  // A client's Spaces from before they lived on the server; ignored once the server has any.
+  // A client's Spaces from before they lived on the server. Spaces whose names the server
+  // already has are left out.
   Schema.TaggedStruct("importLocal", { state: SidebarSpaces }),
 ]);
 export type SidebarSpacesOperation = typeof SidebarSpacesOperation.Type;

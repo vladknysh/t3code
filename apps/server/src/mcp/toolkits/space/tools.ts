@@ -1,4 +1,5 @@
 import {
+  EnvironmentId,
   NonNegativeInt,
   OrchestratorMcpFailure,
   ProjectId,
@@ -34,8 +35,9 @@ const SpaceName = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(
 const SpaceListTool = Tool.make("t3_space_list", {
   ...shared,
   description:
-    "Sidebar Spaces in order: each with its projects here (`isDefault`: new threads of that project land in it) and the count of this environment's threads in it, plus the Inbox count. A Space only filters the sidebar.",
+    "This environment's sidebar Spaces, which apps show when it is the user's primary, in order: each with its projects here (`isDefault`: new threads of that project land in it) and the count of this environment's threads in it, plus the Inbox count. A Space only filters the sidebar.",
   success: Schema.Struct({
+    environmentId: EnvironmentId,
     spaces: Schema.Array(
       Schema.Struct({
         id: SidebarSpaceId,
@@ -56,7 +58,7 @@ const SpaceListTool = Tool.make("t3_space_list", {
 const SpaceUpdateTool = Tool.make("t3_space_update", {
   ...shared,
   description:
-    "Create a Space (omit `spaceId`, give `name`), or change one: `name`, `color`, `position` (0 is first), or `delete: true`. Its threads then fall back to their project's Space or the Inbox; pass the returned `deleted` as `restore` to undo.",
+    "Create one of this environment's Spaces (omit `spaceId`, give `name`), or change one: `name`, `color`, `position` (0 is first), or `delete: true`. Its threads then fall back to their project's Space or the Inbox; pass the returned `deleted` as `restore` to undo.",
   parameters: Schema.Struct({
     spaceId: Schema.optional(SidebarSpaceId),
     name: Schema.optional(SpaceName),
@@ -76,7 +78,7 @@ const SpaceUpdateTool = Tool.make("t3_space_update", {
 const SpaceProjectsTool = Tool.make("t3_space_projects", {
   ...shared,
   description:
-    "Add projects to a Space, remove them, or make it their default (`setDefault` also adds them). A project's new threads land in its default Space; one in no Space lands in the Inbox.",
+    "Add projects to one of this environment's Spaces, remove them, or make it their default (`setDefault` also adds them). A project's new threads land in its default Space; one in no Space lands in the Inbox.",
   parameters: Schema.Struct({
     spaceId: SidebarSpaceId,
     projectIds: Schema.Array(ProjectId).check(Schema.isMinLength(1)),
@@ -88,7 +90,7 @@ const SpaceProjectsTool = Tool.make("t3_space_projects", {
 const SpaceMoveThreadsTool = Tool.make("t3_space_move_threads", {
   ...shared,
   description:
-    "Move threads to a Space, to the Inbox, or \"inherit\" to follow their parent's or project's Space again. Omit `threadIds` for this thread.",
+    "Move threads to one of this environment's Spaces, to the Inbox, or \"inherit\" to follow their parent's or project's Space again. Omit `threadIds` for this thread.",
   parameters: Schema.Struct({
     threadIds: Schema.optional(Schema.Array(ThreadId).check(Schema.isMinLength(1))),
     to: SidebarSpaceTarget,
@@ -99,7 +101,7 @@ const SpaceMoveThreadsTool = Tool.make("t3_space_move_threads", {
 const SpaceSwitchTool = Tool.make("t3_space_switch", {
   ...shared,
   description:
-    'Show a Space, the Inbox, or "all" (Spaces ignored) in the sidebar of this environment\'s open apps, only when the user asks. Leaves their project and environment filters as they are.',
+    'Show one of this environment\'s Spaces, the Inbox, or "all" (Spaces ignored) in the sidebar of its open apps, only when the user asks. Changes only the view: the open thread and the project and environment filters stay.',
   parameters: Schema.Struct({ to: SidebarSpaceView }),
   success: Schema.Struct({ to: SidebarSpaceView }),
 }).annotate(Tool.Destructive, false);

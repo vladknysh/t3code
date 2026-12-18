@@ -8,8 +8,10 @@ import {
   deleteSpace,
   localSpacesMigration,
   moveThreadToSpace,
+  migrateProjectRefs,
   placeNewThread,
-  reconcileProjectKeys,
+  projectDefaultSpace,
+  projectInSpace,
   resolveThreadSpace,
   restoreSpace,
   setProjectDefaultSpace,
@@ -25,18 +27,18 @@ function twoSpaces(): SidebarSpaces {
   return state;
 }
 
-const thread = (key: string, projectKey: string | null = "repo-a") => ({ key, projectKey });
+const thread = (key: string, projectKeys: readonly string[] = ["repo-a"]) => ({ key, projectKeys });
 
 describe("resolveThreadSpace", () => {
   it("prefers the override, then the parent, then the project default, then the Inbox", () => {
-    let state = setProjectInSpace(twoSpaces(), HOME, "repo-a", true);
+    let state = setProjectInSpace(twoSpaces(), HOME, ["repo-a"], true);
     expect(resolveThreadSpace(state, thread("t1"))).toBe(HOME);
-    expect(resolveThreadSpace(state, thread("t2", "repo-b"))).toBeNull();
-    expect(resolveThreadSpace(state, thread("t3", null))).toBeNull();
+    expect(resolveThreadSpace(state, thread("t2", ["repo-b"]))).toBeNull();
+    expect(resolveThreadSpace(state, thread("t3", []))).toBeNull();
 
-    state = moveThreadToSpace(state, thread("parent", "repo-b"), WORK);
+    state = moveThreadToSpace(state, thread("parent", ["repo-b"]), WORK);
     expect(
-      resolveThreadSpace(state, { ...thread("child"), parent: thread("parent", "repo-b") }),
+      resolveThreadSpace(state, { ...thread("child"), parent: thread("parent", ["repo-b"]) }),
     ).toBe(WORK);
 
     state = moveThreadToSpace(state, thread("t1"), null);
@@ -44,28 +46,28 @@ describe("resolveThreadSpace", () => {
   });
 
   it("makes the first Space a project joins its default, and keeps one default across memberships", () => {
-    let state = setProjectInSpace(twoSpaces(), WORK, "repo-a", true);
-    state = setProjectInSpace(state, HOME, "repo-a", true);
+    let state = setProjectInSpace(twoSpaces(), WORK, ["repo-a"], true);
+    state = setProjectInSpace(state, HOME, ["repo-a"], true);
     expect(state.projectDefaults["repo-a"]).toBe(WORK);
     expect(resolveThreadSpace(state, thread("t1"))).toBe(WORK);
 
-    state = setProjectDefaultSpace(state, "repo-a", HOME);
+    state = setProjectDefaultSpace(state, ["repo-a"], HOME);
     expect(resolveThreadSpace(state, thread("t1"))).toBe(HOME);
 
-    state = setProjectInSpace(state, HOME, "repo-a", false);
+    state = setProjectInSpace(state, HOME, ["repo-a"], false);
     expect(state.projectDefaults["repo-a"]).toBe(WORK);
-    state = setProjectInSpace(state, WORK, "repo-a", false);
+    state = setProjectInSpace(state, WORK, ["repo-a"], false);
     expect(state.projectDefaults).toEqual({});
   });
 });
 
 describe("placeNewThread", () => {
-  const withHomeDefault = () => setProjectInSpace(twoSpaces(), HOME, "repo-a", true);
+  const withHomeDefault = () => setProjectInSpace(twoSpaces(), HOME, ["repo-a"], true);
 
   it("pins to the view even when it is the project's default, so a later default change keeps it", () => {
     let state = placeNewThread(withHomeDefault(), HOME, thread("t1"));
     expect(state.threadOverrides).toEqual({ t1: HOME });
-    state = setProjectDefaultSpace(state, "repo-a", WORK);
+    state = setProjectDefaultSpace(state, ["repo-a"], WORK);
     expect(resolveThreadSpace(state, thread("t1"))).toBe(HOME);
     expect(resolveThreadSpace(state, thread("t2"))).toBe(WORK);
   });
@@ -76,10 +78,10 @@ describe("placeNewThread", () => {
   });
 
   it("pins to the Inbox, so the thread stays there when its project later joins a Space", () => {
-    let state = placeNewThread(twoSpaces(), "inbox", thread("t1", "repo-b"));
+    let state = placeNewThread(twoSpaces(), "inbox", thread("t1", ["repo-b"]));
     expect(state.threadOverrides).toEqual({ t1: null });
-    state = setProjectInSpace(state, WORK, "repo-b", true);
-    expect(resolveThreadSpace(state, thread("t1", "repo-b"))).toBeNull();
+    state = setProjectInSpace(state, WORK, ["repo-b"], true);
+    expect(resolveThreadSpace(state, thread("t1", ["repo-b"]))).toBeNull();
   });
 
   it("leaves placement to the project when Spaces are ignored", () => {
@@ -90,18 +92,18 @@ describe("placeNewThread", () => {
 
 describe("deleteSpace", () => {
   it("drops its overrides and memberships so threads fall back, and undo restores them", () => {
-    let state = setProjectInSpace(twoSpaces(), WORK, "repo-a", true);
-    state = setProjectInSpace(state, HOME, "repo-a", true);
-    state = moveThreadToSpace(state, thread("t1", "repo-b"), WORK);
+    let state = setProjectInSpace(twoSpaces(), WORK, ["repo-a"], true);
+    state = setProjectInSpace(state, HOME, ["repo-a"], true);
+    state = moveThreadToSpace(state, thread("t1", ["repo-b"]), WORK);
 
     const { state: afterDelete, deleted } = deleteSpace(state, WORK);
     expect(afterDelete.spaces.map((space) => space.id)).toEqual([HOME]);
-    expect(resolveThreadSpace(afterDelete, thread("t1", "repo-b"))).toBeNull();
+    expect(resolveThreadSpace(afterDelete, thread("t1", ["repo-b"]))).toBeNull();
     expect(resolveThreadSpace(afterDelete, thread("t2"))).toBe(HOME);
 
     const restored = restoreSpace(afterDelete, deleted!);
     expect(restored.spaces.map((space) => space.id)).toEqual([HOME, WORK]);
-    expect(resolveThreadSpace(restored, thread("t1", "repo-b"))).toBe(WORK);
+    expect(resolveThreadSpace(restored, thread("t1", ["repo-b"]))).toBe(WORK);
     expect(resolveThreadSpace(restored, thread("t2"))).toBe(WORK);
   });
 });
@@ -125,9 +127,22 @@ describe("restoreSpace", () => {
     expect(state.spaces.map((space) => space.id)).toEqual([HOME, WORK, "space-c"]);
   });
 
+  it("keeps a default picked after the delete", () => {
+    let state = createSpace(twoSpaces(), { id: "space-c", name: "C" });
+    state = setProjectDefaultSpace(state, ["repo-a"], WORK);
+    state = setProjectInSpace(state, HOME, ["repo-a"], true);
+    state = setProjectInSpace(state, "space-c", ["repo-a"], true);
+    const { state: afterDelete, deleted } = deleteSpace(state, WORK);
+    expect(afterDelete.projectDefaults["repo-a"]).toBe(HOME);
+
+    expect(restoreSpace(afterDelete, deleted!).projectDefaults["repo-a"]).toBe(WORK);
+    const picked = setProjectDefaultSpace(afterDelete, ["repo-a"], "space-c");
+    expect(restoreSpace(picked, deleted!).projectDefaults["repo-a"]).toBe("space-c");
+  });
+
   it("ignores a default that points to a deleted Space", () => {
     const state = twoSpaces();
-    expect(setProjectDefaultSpace(state, "repo-a", "space-gone")).toBe(state);
+    expect(setProjectDefaultSpace(state, ["repo-a"], "space-gone")).toBe(state);
   });
 });
 
@@ -141,45 +156,83 @@ describe("cycleSpaceView", () => {
   });
 });
 
-describe("reconcileProjectKeys", () => {
-  const folder = { projectKey: "mbp:/work/side-app", physicalKeys: ["mbp:p1"] };
-  const repo = { projectKey: "github.com/acme/side-app", physicalKeys: ["mbp:p1", "mini:p9"] };
+describe("machine project keys", () => {
+  // The same repo on two machines. Device A groups both copies; device B lists each on its own.
+  const onA = ["mbp:p1", "mini:p9"];
+  const onB = ["mbp:p1"];
 
-  it("follows a project to its new key when it gains a git remote", () => {
-    let state = setProjectInSpace(twoSpaces(), WORK, folder.projectKey, true);
-    state = reconcileProjectKeys(state, [folder]);
-    expect(state.projectRefs).toEqual({ [folder.projectKey]: ["mbp:p1"] });
-
-    state = reconcileProjectKeys(state, [repo]);
-    expect(state.spaces.find((space) => space.id === WORK)?.projectKeys).toEqual([repo.projectKey]);
-    expect(state.projectDefaults).toEqual({ [repo.projectKey]: WORK });
-    expect(state.projectRefs).toEqual({ [repo.projectKey]: ["mbp:p1", "mini:p9"] });
-    expect(resolveThreadSpace(state, thread("t1", repo.projectKey))).toBe(WORK);
+  it("lets devices that group projects differently agree without rewriting the stored keys", () => {
+    const state = setProjectInSpace(twoSpaces(), WORK, onA, true);
+    const work = state.spaces.find((space) => space.id === WORK)!;
+    expect(work.projectKeys).toEqual(onA);
+    expect(projectInSpace(work, onB)).toBe(true);
+    expect(projectInSpace(work, ["mini:p9"])).toBe(true);
+    expect(resolveThreadSpace(state, thread("t1", onB))).toBe(WORK);
+    expect(resolveThreadSpace(state, thread("t2", onA))).toBe(WORK);
   });
 
-  it("leaves keys of projects that are not loaded alone, and changes nothing twice", () => {
-    let state = setProjectInSpace(twoSpaces(), WORK, folder.projectKey, true);
-    state = reconcileProjectKeys(state, [folder]);
-    const offline = reconcileProjectKeys(state, [
-      { projectKey: "other", physicalKeys: ["mbp:p2"] },
+  it("takes the first Space in order when a project's machine keys disagree on the default", () => {
+    let state = setProjectDefaultSpace(twoSpaces(), ["mbp:p1"], WORK);
+    state = setProjectDefaultSpace(state, ["mini:p9"], HOME);
+    expect(projectDefaultSpace(state, onA)).toBe(HOME);
+    expect(projectDefaultSpace(state, onB)).toBe(WORK);
+  });
+
+  it("removes every machine key of a project together", () => {
+    let state = setProjectInSpace(twoSpaces(), WORK, onA, true);
+    state = setProjectInSpace(state, WORK, onA, false);
+    expect(state.spaces.find((space) => space.id === WORK)?.projectKeys).toEqual([]);
+    expect(state.projectDefaults).toEqual({});
+  });
+
+  it("folds sidebar keys from earlier builds into the machine keys behind them, once", () => {
+    const legacy: SidebarSpaces = {
+      ...setProjectInSpace(twoSpaces(), WORK, ["github.com/acme/app", "mbp:p2"], true),
+      projectDefaults: { "github.com/acme/app": WORK, "mini:p9": HOME, "mbp:p2": WORK },
+      projectRefs: { "github.com/acme/app": onA, "mbp:p2": ["mbp:p2"] },
+    };
+    const migrated = migrateProjectRefs(legacy);
+    expect(migrated.spaces.find((space) => space.id === WORK)?.projectKeys).toEqual([
+      "mbp:p1",
+      "mini:p9",
+      "mbp:p2",
     ]);
-    expect(offline.spaces.find((space) => space.id === WORK)?.projectKeys).toEqual([
-      folder.projectKey,
-    ]);
-    expect(offline.projectDefaults).toEqual(state.projectDefaults);
-    expect(reconcileProjectKeys(state, [folder])).toBe(state);
+    // A default already stored under a machine key wins.
+    expect(migrated.projectDefaults).toEqual({ "mbp:p1": WORK, "mini:p9": HOME, "mbp:p2": WORK });
+    expect(migrated.projectRefs).toEqual({});
+    expect(migrateProjectRefs(migrated)).toBe(migrated);
   });
 });
 
-describe("localSpacesMigration", () => {
-  it("imports local Spaces into an empty server, keeps a server's own, and waits for it to load", () => {
+describe("local Spaces migration", () => {
+  it("waits for the server's Spaces, then sends any local ones", () => {
     const local = twoSpaces();
     expect(localSpacesMigration(EMPTY_SIDEBAR_SPACES, null)).toBe("done");
     expect(localSpacesMigration(local, null)).toBe("wait");
     expect(localSpacesMigration(local, EMPTY_SIDEBAR_SPACES)).toBe("import");
-    expect(
-      localSpacesMigration(local, createSpace(EMPTY_SIDEBAR_SPACES, { id: WORK, name: "W" })),
-    ).toBe("clear");
+    expect(localSpacesMigration(local, twoSpaces())).toBe("import");
+  });
+
+  it("adds only the Spaces whose names the server lacks, with their defaults and threads", () => {
+    const server = setProjectDefaultSpace(
+      createSpace(EMPTY_SIDEBAR_SPACES, { id: "space-server-home", name: "home" }),
+      ["mbp:p1"],
+      "space-server-home",
+    );
+    let local = createSpace(twoSpaces(), { id: "space-errands", name: "Errands" });
+    local = setProjectDefaultSpace(local, ["mbp:p1"], "space-errands");
+    local = setProjectDefaultSpace(local, ["mbp:p2"], "space-errands");
+    local = moveThreadToSpace(local, thread("t1"), "space-errands");
+    const merged = applySidebarSpacesOperation(server, { _tag: "importLocal", state: local }).state;
+    expect(merged.spaces.map((space) => space.name)).toEqual(["home", "Work", "Errands"]);
+    expect(merged.projectDefaults).toEqual({
+      "mbp:p1": "space-server-home",
+      "mbp:p2": "space-errands",
+    });
+    expect(merged.threadOverrides).toEqual({ t1: "space-errands" });
+    expect(applySidebarSpacesOperation(merged, { _tag: "importLocal", state: local }).state).toBe(
+      merged,
+    );
   });
 });
 

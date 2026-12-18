@@ -1,10 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopedProjectKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   EMPTY_SIDEBAR_SPACES,
-  type ScopedProjectRef,
   type ScopedThreadRef,
   type SidebarSpaces,
   type SidebarSpacesOperation,
@@ -23,8 +21,6 @@ import { create } from "zustand";
 
 import { toastManager } from "../components/ui/toast";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
-import { readProjects } from "../state/entities";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { serverEnvironment } from "../state/server";
 import { useUiStateStore } from "../uiStateStore";
@@ -161,46 +157,30 @@ export function readSpaceView(): SpaceView {
   return resolveSpaceView(readSidebarSpaces(), useUiStateStore.getState().sidebarSpaceView);
 }
 
-/** The sidebar's logical key for a project: scratch projects share one, a repo spans environments. */
-function readSidebarProjectKey(projectRef: ScopedProjectRef): string | null {
-  const physicalKey = scopedProjectKey(projectRef);
-  const group = buildSidebarProjectSnapshots({
-    projects: readProjects(),
-    settings: selectProjectGroupingSettings(getClientSettings()),
-    groupScratchProjects: true,
-    primaryEnvironmentId: null,
-    resolveEnvironmentLabel: () => null,
-  }).find((candidate) =>
-    candidate.memberProjectRefs.some((ref) => scopedProjectKey(ref) === physicalKey),
-  );
-  return group?.projectKey ?? null;
-}
-
 /** A thread started from the sidebar joins the Space being looked at. */
-export function placeNewThreadInSpaceView(
-  threadRef: ScopedThreadRef,
-  projectRef: ScopedProjectRef,
-): void {
+export function placeNewThreadInSpaceView(threadRef: ScopedThreadRef): void {
   if (readSidebarSpaces().spaces.length === 0) return;
   void changeSidebarSpaces({
     _tag: "placeNewThread",
     view: readSpaceView(),
-    thread: { key: scopedThreadKey(threadRef), projectKey: readSidebarProjectKey(projectRef) },
+    thread: { key: scopedThreadKey(threadRef) },
   });
 }
 
 let migrating = false;
 
-/** Spaces from before the server held them move there once; then this client's copy is cleared. */
+/**
+ * Spaces from before the server held them move there once; then this client's copy is cleared.
+ * A server that already has Spaces adds only the ones whose names it lacks.
+ */
 function migrateLocalSpaces(): void {
   if (migrating || !isClientSettingsHydrated()) return;
   const local = getClientSettings().sidebarSpaces;
   const step = localSpacesMigration(local, appAtomRegistry.get(serverSpacesAtom));
-  if (step === "wait" || step === "done") return;
+  if (step !== "import") return;
   migrating = true;
   void (async () => {
-    const imported =
-      step === "import" ? await changeSidebarSpaces({ _tag: "importLocal", state: local }) : {};
+    const imported = await changeSidebarSpaces({ _tag: "importLocal", state: local });
     if (imported !== null)
       await persistClientSettingsPatch({ sidebarSpaces: EMPTY_SIDEBAR_SPACES });
     migrating = false;

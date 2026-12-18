@@ -32,10 +32,12 @@ import { isInsideKeybindingCapture, registerCommands } from "../../shortcuts/dis
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import {
   cycleSpaceView,
+  physicalProjectKey,
+  projectDefaultSpace,
+  projectInSpace,
   resolveSpaceView,
   resolveThreadSpace,
   threadInView,
-  type SpaceProjectGroup,
   type SpaceThread,
   type SpaceView,
 } from "@t3tools/shared/sidebarSpaces";
@@ -154,49 +156,28 @@ export function useSidebarSpaces(input: {
   // on startup, or a reload would forget the active Space.
   const viewMissing = state.spaces.length > 0 && storedView !== view;
   const enabled = state.spaces.length > 0;
-  const projectKeyByPhysicalKey = new Map(
-    projectGroups.flatMap((group) =>
-      group.memberProjectRefs.map(
-        (ref) => [`${ref.environmentId}:${ref.projectId}`, group.projectKey] as const,
-      ),
-    ),
+  // A thread's project as this device groups it: all the machine keys listed under it.
+  const groupKeysByMachineKey = new Map(
+    projectGroups.flatMap((group) => {
+      const keys = sidebarProjectMachineKeys(group);
+      return keys.map((key) => [key, keys] as const);
+    }),
   );
-  // One string for the whole grouping, so the effect below runs when projects are re-keyed, not
-  // on every render.
-  const groupsJson = JSON.stringify(
-    projectGroups.map((group): SpaceProjectGroup => ({
-      projectKey: group.projectKey,
-      physicalKeys: group.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
-    })),
-  );
-  // Also reruns when a project joins a Space, so its machine keys are on record before any re-key.
-  const storedProjectKeys = [
-    ...new Set([
-      ...state.spaces.flatMap((space) => space.projectKeys),
-      ...Object.keys(state.projectDefaults),
-    ]),
-  ].join("\n");
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- project keys come from the grouping setting and git remotes, which change outside Spaces; stored memberships must follow them or the projects drop to the Inbox
-  useEffect(() => {
-    if (storedProjectKeys === "") return;
-    const groups: SpaceProjectGroup[] = JSON.parse(groupsJson);
-    if (groups.length === 0) return;
-    void changeSidebarSpaces({ _tag: "reconcileProjectKeys", groups });
-  }, [storedProjectKeys, groupsJson]);
   const spaceThreadOf = (
     environmentId: EnvironmentId,
     threadId: ThreadId,
     projectId: ProjectId,
     parentThreadId: ThreadId | null,
   ): SpaceThread => {
-    const projectKey = projectKeyByPhysicalKey.get(`${environmentId}:${projectId}`) ?? null;
+    const projectKeys =
+      groupKeysByMachineKey.get(physicalProjectKey(environmentId, projectId)) ?? [];
     return {
       key: scopedThreadKey(scopeThreadRef(environmentId, threadId)),
-      projectKey,
+      projectKeys,
       parent:
         parentThreadId === null
           ? null
-          : { key: scopedThreadKey(scopeThreadRef(environmentId, parentThreadId)), projectKey },
+          : { key: scopedThreadKey(scopeThreadRef(environmentId, parentThreadId)), projectKeys },
     };
   };
   const shellSpaceThread = (thread: EnvironmentThreadShell) =>
@@ -257,7 +238,8 @@ export function useSidebarSpaces(input: {
 
   // Runs per route, not per placement change, so moving the open thread elsewhere does not
   // drag the sidebar along.
-  const routeProjectKey = routeSpaceThread?.projectKey ?? null;
+  // One string, so the effects below run per route, not per render.
+  const routeProjectKeys = routeSpaceThread?.projectKeys.join("\n") ?? "";
   const routeParentKey = routeSpaceThread?.parent?.key ?? null;
   const routeResolvable = routeSpaceThread !== null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the route changes from history, links, the palette and notifications; only the sidebar knows the project groups that place its thread
@@ -265,10 +247,13 @@ export function useSidebarSpaces(input: {
     if (!routeResolvable || routeKey === null) return;
     followRouteThread({
       key: routeKey,
-      projectKey: routeProjectKey,
-      parent: routeParentKey === null ? null : { key: routeParentKey, projectKey: routeProjectKey },
+      projectKeys: splitKeys(routeProjectKeys),
+      parent:
+        routeParentKey === null
+          ? null
+          : { key: routeParentKey, projectKeys: splitKeys(routeProjectKeys) },
     });
-  }, [routeKey, routeProjectKey, routeParentKey, routeResolvable]);
+  }, [routeKey, routeProjectKeys, routeParentKey, routeResolvable]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- when the active Space is deleted, the open thread may now live elsewhere; show the view that holds it instead of hiding it
   useEffect(() => {
@@ -276,15 +261,17 @@ export function useSidebarSpaces(input: {
     if (routeResolvable && routeKey !== null) {
       followRouteThread({
         key: routeKey,
-        projectKey: routeProjectKey,
+        projectKeys: splitKeys(routeProjectKeys),
         parent:
-          routeParentKey === null ? null : { key: routeParentKey, projectKey: routeProjectKey },
+          routeParentKey === null
+            ? null
+            : { key: routeParentKey, projectKeys: splitKeys(routeProjectKeys) },
       });
     }
     // Still pointing at the deleted Space: the open thread was in the Inbox, or none is open.
     if (readSpaceView() === useUiStateStore.getState().sidebarSpaceView) return;
     useUiStateStore.setState({ sidebarSpaceView: "inbox" });
-  }, [viewMissing, routeKey, routeProjectKey, routeParentKey, routeResolvable]);
+  }, [viewMissing, routeKey, routeProjectKeys, routeParentKey, routeResolvable]);
 
   const navigateToLastThread = (target: SpaceView) => {
     const latest = readSidebarSpaces();
@@ -339,10 +326,15 @@ export function useSidebarSpaces(input: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- an agent's t3_space_switch arrives with the server's settings; each request switches this device once, then the user's own switches win
   useEffect(() => {
     if (requestedView === null) return;
-    if (requestedAt <= useUiStateStore.getState().sidebarSpaceViewRequestAt) return;
-    useUiStateStore.setState({ sidebarSpaceViewRequestAt: requestedAt });
-    switchTo(requestedView);
-  }, [requestedView, requestedAt, switchTo]);
+    const seenAt = useUiStateStore.getState().sidebarSpaceViewRequestAt;
+    if (requestedAt <= seenAt) return;
+    // A device that never saw a request takes the current one as seen: it predates this device.
+    // An agent's switch changes only the view, not the open thread or the filters.
+    useUiStateStore.setState({
+      sidebarSpaceViewRequestAt: requestedAt,
+      ...(seenAt === "" ? {} : { sidebarSpaceView: requestedView }),
+    });
+  }, [requestedView, requestedAt]);
 
   const runSpaceCommand = useStableCallback((command: string): boolean => {
     const latest = readSidebarSpaces();
@@ -441,6 +433,13 @@ export function withMoveToSpaceMenu<T extends string>(
   return [...items.slice(0, at), moveItem, ...items.slice(at)];
 }
 
+/** A sidebar project's machine keys, which Spaces store it by. */
+export function sidebarProjectMachineKeys(group: SidebarProjectSnapshot): string[] {
+  return group.memberProjectRefs.map((ref) => physicalProjectKey(ref.environmentId, ref.projectId));
+}
+
+const splitKeys = (joined: string) => (joined === "" ? [] : joined.split("\n"));
+
 export function runMoveToSpace(thread: SpaceThread, id: MoveToSpaceMenuId) {
   const target = id.slice("move-space:".length);
   const to =
@@ -450,7 +449,7 @@ export function runMoveToSpace(thread: SpaceThread, id: MoveToSpaceMenuId) {
   if (to === undefined) return;
   void changeSidebarSpaces({
     _tag: "moveThreads",
-    threads: [{ key: thread.key, projectKey: thread.projectKey }],
+    threads: [{ key: thread.key }],
     to,
   });
 }
@@ -463,12 +462,13 @@ export function isProjectSpacesMenuId(id: string): id is ProjectSpacesMenuId {
 
 /** A project header's "Spaces" submenu: membership per Space, then its default among them. */
 export function buildProjectSpacesMenu(
-  projectKey: string,
+  projectKeys: readonly string[],
   m: M,
 ): ReadonlyArray<ContextMenuItem<ProjectSpacesMenuId | "project-space:menu">> {
   const state = readSidebarSpaces();
   if (state.spaces.length === 0) return [];
-  const members = state.spaces.filter((space) => space.projectKeys.includes(projectKey));
+  const members = state.spaces.filter((space) => projectInSpace(space, projectKeys));
+  const defaultSpace = projectDefaultSpace(state, projectKeys);
   return [
     {
       id: "project-space:menu",
@@ -477,12 +477,12 @@ export function buildProjectSpacesMenu(
         ...state.spaces.map((space) => ({
           id: `project-space:member:${space.id}` as const,
           label: space.name,
-          checked: space.projectKeys.includes(projectKey),
+          checked: projectInSpace(space, projectKeys),
         })),
         ...members.map((space, index) => ({
           id: `project-space:default:${space.id}` as const,
           label: m(msg`Default: ${{ name: space.name }}`),
-          checked: state.projectDefaults[projectKey] === space.id,
+          checked: defaultSpace === space.id,
           separatorBefore: index === 0,
         })),
       ],
@@ -490,23 +490,21 @@ export function buildProjectSpacesMenu(
   ];
 }
 
-export function runProjectSpacesMenu(projectKey: string, id: ProjectSpacesMenuId) {
+export function runProjectSpacesMenu(projectKeys: readonly string[], id: ProjectSpacesMenuId) {
   const [, kind, spaceId] = id.split(":") as [
     "project-space",
     "member" | "default",
     SidebarSpaceId,
   ];
   if (kind === "default") {
-    void changeSidebarSpaces({ _tag: "setProjectDefault", spaceId, projectKey });
+    void changeSidebarSpaces({ _tag: "setProjectDefault", spaceId, projectKeys: [...projectKeys] });
     return;
   }
-  const member = readSidebarSpaces()
-    .spaces.find((space) => space.id === spaceId)
-    ?.projectKeys.includes(projectKey);
+  const space = readSidebarSpaces().spaces.find((candidate) => candidate.id === spaceId);
   void changeSidebarSpaces({
     _tag: "setProjectMembership",
     spaceId,
-    projectKey,
-    member: member !== true,
+    projectKeys: [...projectKeys],
+    member: space === undefined || !projectInSpace(space, projectKeys),
   });
 }

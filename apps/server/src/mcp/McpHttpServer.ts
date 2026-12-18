@@ -1655,7 +1655,7 @@ const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.
   Layer.provide(ThreadCommandExecutor.layer),
 );
 
-const layerSpaceToolkit = servedToolkitRegistration(SpaceToolkit, SpaceHandlers.layer);
+export const layerSpaceToolkit = servedToolkitRegistration(SpaceToolkit, SpaceHandlers.layer);
 
 // Only the unreleased Nitro app can place these widgets, so agents see the tools behind a flag.
 const layerHomeWidgetToolkit = Layer.unwrap(

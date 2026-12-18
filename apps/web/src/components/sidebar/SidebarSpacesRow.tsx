@@ -16,6 +16,8 @@ import { readLocalApi } from "~/localApi";
 import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import {
+  projectDefaultSpace,
+  projectInSpace,
   SPACE_COLORS,
   spaceColor,
   type SpaceColor,
@@ -31,6 +33,7 @@ import {
   deleteSidebarSpace,
   moveSidebarSpace,
   openSpaceEditor,
+  sidebarProjectMachineKeys,
   useSpaceEditorStore,
 } from "./useSidebarSpaces";
 
@@ -367,7 +370,7 @@ function SpaceEditor(props: {
               key={group.projectKey}
               group={group}
               space={space}
-              isDefault={state.projectDefaults[group.projectKey] === space.id}
+              isDefault={projectDefaultSpace(state, sidebarProjectMachineKeys(group)) === space.id}
               autoFocus={props.focus === "projects" && index === 0}
             />
           ))}
@@ -395,12 +398,13 @@ function SpaceProjectRow(props: {
   readonly autoFocus: boolean;
 }) {
   const { group, space } = props;
-  const member = space.projectKeys.includes(group.projectKey);
+  const projectKeys = sidebarProjectMachineKeys(group);
+  const member = projectInSpace(space, projectKeys);
   const setMember = (member: boolean) =>
     void changeSidebarSpaces({
       _tag: "setProjectMembership",
       spaceId: space.id,
-      projectKey: group.projectKey,
+      projectKeys,
       member,
     });
   return (
@@ -433,7 +437,7 @@ function SpaceProjectRow(props: {
             void changeSidebarSpaces({
               _tag: "setProjectDefault",
               spaceId: space.id,
-              projectKey: group.projectKey,
+              projectKeys,
             })
           }
         >

@@ -10,10 +10,10 @@ import {
 import {
   applySidebarSpacesOperation,
   type DeletedSpace,
+  migrateProjectRefs,
   physicalProjectKey,
   placeLaunchedThread,
   type SpaceThread,
-  storedProjectKey,
 } from "@t3tools/shared/sidebarSpaces";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -64,7 +64,7 @@ const make = Effect.gen(function* () {
   const modify = Effect.fn("SidebarSpacesService.modify")(
     function* (change: (state: SidebarSpaces) => Change) {
       const current = yield* read;
-      const next = change(current);
+      const next = change(migrateProjectRefs(current));
       if (next.state !== current) {
         yield* settings
           .updateSettings({ sidebarSpaces: next.state })
@@ -92,17 +92,19 @@ const make = Effect.gen(function* () {
       .pipe(Effect.mapError(notSaved));
   });
 
+  // Spaces an earlier build stored under sidebar keys move to machine keys once, at start.
+  yield* modify((state) => ({ state })).pipe(Effect.ignoreCause({ log: true }));
+
   return SidebarSpacesService.of({ read, apply, modify, requestView });
 });
 
 export const layer = Layer.effect(SidebarSpacesService, make);
 
 /**
- * A thread on `environmentId` as the Spaces rules see it. Its project's key is the one a client
- * stored for it, else its machine key; its parent, like in the sidebar, is one level up.
+ * A thread on `environmentId` as the Spaces rules see it, by its project's machine key alone: the
+ * server cannot see how a device groups projects. Its parent, like in the sidebar, is one level up.
  */
 export function spaceThreadOf(
-  state: SidebarSpaces,
   environmentId: string,
   thread: {
     readonly id: string;
@@ -110,12 +112,12 @@ export function spaceThreadOf(
     readonly parentThreadId?: string | null | undefined;
   },
 ): SpaceThread {
-  const projectKey = storedProjectKey(state, physicalProjectKey(environmentId, thread.projectId));
+  const projectKeys = [physicalProjectKey(environmentId, thread.projectId)];
   const parentId = thread.parentThreadId ?? null;
   return {
     key: `${environmentId}:${thread.id}`,
-    projectKey,
-    parent: parentId === null ? null : { key: `${environmentId}:${parentId}`, projectKey },
+    projectKeys,
+    parent: parentId === null ? null : { key: `${environmentId}:${parentId}`, projectKeys },
   };
 }
 
@@ -141,7 +143,7 @@ export const placeAgentLaunchedThread = Effect.fn("SidebarSpaces.placeAgentLaunc
     if (Option.isNone(service)) return;
     yield* service.value.modify((state) => {
       const thread = (environmentId: string, shell: LaunchThread) =>
-        spaceThreadOf(state, environmentId, {
+        spaceThreadOf(environmentId, {
           id: shell.id,
           projectId: shell.projectId,
           parentThreadId: shell.lineage?.parentThreadId ?? null,

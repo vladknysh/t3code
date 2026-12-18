@@ -281,9 +281,11 @@ import {
   isProjectSpacesMenuId,
   runProjectSpacesMenu,
   runMoveToSpace,
+  sidebarProjectMachineKeys,
   useSidebarSpaces,
   withMoveToSpaceMenu,
 } from "./sidebar/useSidebarSpaces";
+import { projectInSpace } from "@t3tools/shared/sidebarSpaces";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -1454,7 +1456,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
-              ...buildProjectSpacesMenu(group.projectKey, messages),
+              ...buildProjectSpacesMenu(sidebarProjectMachineKeys(group), messages),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1463,7 +1465,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         if (clicked._tag === "Failure") return;
         if (clicked.value !== null && isProjectSpacesMenuId(clicked.value)) {
-          runProjectSpacesMenu(group.projectKey, clicked.value);
+          runProjectSpacesMenu(sidebarProjectMachineKeys(group), clicked.value);
           return;
         }
         switch (clicked.value) {
@@ -1545,7 +1547,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       scopedProjectGroups.length > 0 ||
       (activeSpace === null
         ? group.pinned && !group.archived
-        : activeSpace.projectKeys.includes(group.projectKey) && !group.archived),
+        : projectInSpace(activeSpace, sidebarProjectMachineKeys(group)) && !group.archived),
   });
 
   const setThreadGroups = useSetThreadGroups();

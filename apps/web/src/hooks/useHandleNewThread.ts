@@ -363,10 +363,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           threadId: emptyStoredDraftThread.threadId,
         };
         // An empty draft holds no work, so reusing it moves it to the Space being looked at.
-        placeNewThreadInSpaceView(
-          scopeThreadRef(projectRef.environmentId, opened.threadId),
-          projectRef,
-        );
+        placeNewThreadInSpaceView(scopeThreadRef(projectRef.environmentId, opened.threadId));
         seedPrompt(emptyStoredDraftThread.draftId);
         applyProjectFile?.(emptyStoredDraftThread.draftId);
         const routeTargetAfterWrites = getCurrentRouteTarget();
@@ -412,7 +409,6 @@ export function createNewThreadHandler(router: AnyRouter) {
       seedPrompt(currentRouteTarget.draftId);
       placeNewThreadInSpaceView(
         scopeThreadRef(projectRef.environmentId, latestActiveDraftThread.threadId),
-        projectRef,
       );
       return Promise.resolve({
         draftId: currentRouteTarget.draftId,
@@ -447,7 +443,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       }
       seedPrompt(draftId);
       defaultEnvMode?.applyProjectFile(draftId);
-      placeNewThreadInSpaceView(scopeThreadRef(projectRef.environmentId, threadId), projectRef);
+      placeNewThreadInSpaceView(scopeThreadRef(projectRef.environmentId, threadId));
       await router.navigate({
         to: "/draft/$draftId",
         params: { draftId },

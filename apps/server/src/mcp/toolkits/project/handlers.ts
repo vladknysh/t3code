@@ -762,6 +762,22 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
         );
         return launched;
       }).pipe(Effect.orElseSucceed(() => launched)),
+    // `spaceId` names a Space here, where this environment's apps show the thread. A launch
+    // forwarded from a linked environment was checked there.
+    (input) =>
+      Effect.gen(function* () {
+        const spaceId = input.spaceId;
+        const scope = yield* McpInvocationContext.McpInvocationContext;
+        const service = yield* Effect.serviceOption(SidebarSpaces.SidebarSpacesService);
+        if (spaceId === undefined || scope.client?.linked === true || Option.isNone(service))
+          return;
+        const state = yield* service.value.read.pipe(Effect.orElseSucceed(() => null));
+        if (state === null || state.spaces.some((space) => space.id === spaceId)) return;
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: `No Space has the id ${spaceId}. List them with t3_space_list. No thread was created.`,
+        });
+      }),
   ),
   t3_thread_import: McpToolAccess.startsThreads(
     (input) => input,

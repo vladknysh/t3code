@@ -7,13 +7,11 @@ import {
 } from "@t3tools/contracts";
 import {
   physicalProjectKey,
-  rememberProjectRef,
   reorderSpace,
   resolveThreadSpace,
   restoreSpace,
   setProjectDefaultSpace,
   setProjectInSpace,
-  storedProjectKey,
   updateSpace,
   createSpace,
 } from "@t3tools/shared/sidebarSpaces";
@@ -31,7 +29,6 @@ import { SpaceToolkit } from "./tools.ts";
 const invalid = (message: string) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message });
 const notSaved = (_error: SidebarSpacesError) => unavailable();
-const changesSpaces = { linkedCallers: { refused: "change this environment's Spaces" } } as const;
 
 const spaces = Effect.gen(function* () {
   const service = yield* SidebarSpaces.SidebarSpacesService;
@@ -58,7 +55,7 @@ export const layer = McpToolAccess.toLayer(SpaceToolkit, {
         if (!isListedThreadLineage(shell.lineage)) continue;
         const placed = resolveThreadSpace(
           state,
-          SidebarSpaces.spaceThreadOf(state, scope.environmentId, {
+          SidebarSpaces.spaceThreadOf(scope.environmentId, {
             id: shell.id,
             projectId: shell.projectId,
             parentThreadId: shell.lineage.parentThreadId,
@@ -68,15 +65,13 @@ export const layer = McpToolAccess.toLayer(SpaceToolkit, {
       }
       const live = projects.projects.filter((project) => project.deletedAt === null);
       return {
+        environmentId: scope.environmentId,
         spaces: state.spaces.map((space) => ({
           id: space.id,
           name: space.name,
           color: space.color,
           projects: live.flatMap((project) => {
-            const key = storedProjectKey(
-              state,
-              physicalProjectKey(scope.environmentId, project.id),
-            );
+            const key = physicalProjectKey(scope.environmentId, project.id);
             return space.projectKeys.includes(key)
               ? [
                   {
@@ -93,84 +88,79 @@ export const layer = McpToolAccess.toLayer(SpaceToolkit, {
       };
     }),
   ),
-  t3_space_update: McpToolAccess.writes(
-    (input) =>
-      Effect.gen(function* () {
-        const { service, state } = yield* spaces;
-        if (input.restore !== undefined) {
-          const deleted = input.restore;
-          yield* service
-            .modify((current) => ({ state: restoreSpace(current, deleted) }))
-            .pipe(Effect.mapError(notSaved));
-          return { spaceId: deleted.space.id };
-        }
-        if (input.spaceId === undefined) {
-          if (input.name === undefined) return yield* invalid("A new Space needs a `name`.");
-          if (input.delete === true) return yield* invalid("`delete` needs a `spaceId`.");
-          const random = yield* SecureRandom.SecureRandom;
-          const spaceId: SidebarSpaceId = `space-${yield* random.uuidV4()}`;
-          const { name, color, position } = input;
-          yield* service
-            .modify((current) => {
-              const created = createSpace(current, { id: spaceId, name, color });
-              return {
-                state: position === undefined ? created : reorderSpace(created, spaceId, position),
-              };
-            })
-            .pipe(Effect.mapError(notSaved));
-          return { spaceId };
-        }
-        const spaceId = input.spaceId;
-        yield* requireSpace(state, spaceId);
-        if (input.delete === true) {
-          const { deleted } = yield* service
-            .apply({ _tag: "delete", spaceId })
-            .pipe(Effect.mapError(notSaved));
-          return deleted === undefined ? { spaceId } : { spaceId, deleted };
-        }
+  t3_space_update: McpToolAccess.writesEnvironment((input) =>
+    Effect.gen(function* () {
+      const { service, state } = yield* spaces;
+      if (input.restore !== undefined) {
+        const deleted = input.restore;
+        yield* service
+          .modify((current) => ({ state: restoreSpace(current, deleted) }))
+          .pipe(Effect.mapError(notSaved));
+        return { spaceId: deleted.space.id };
+      }
+      if (input.spaceId === undefined) {
+        if (input.name === undefined) return yield* invalid("A new Space needs a `name`.");
+        if (input.delete === true) return yield* invalid("`delete` needs a `spaceId`.");
+        const random = yield* SecureRandom.SecureRandom;
+        const spaceId: SidebarSpaceId = `space-${yield* random.uuidV4()}`;
         const { name, color, position } = input;
         yield* service
           .modify((current) => {
-            const updated = updateSpace(current, spaceId, { name, color });
+            const created = createSpace(current, { id: spaceId, name, color });
             return {
-              state: position === undefined ? updated : reorderSpace(updated, spaceId, position),
+              state: position === undefined ? created : reorderSpace(created, spaceId, position),
             };
           })
           .pipe(Effect.mapError(notSaved));
         return { spaceId };
-      }),
-    changesSpaces,
-  ),
-  t3_space_projects: McpToolAccess.writes(
-    ({ spaceId, projectIds, action }) =>
-      Effect.gen(function* () {
-        const scope = yield* McpInvocationContext.McpInvocationContext;
-        const { service, state } = yield* spaces;
-        yield* requireSpace(state, spaceId);
-        const projects = yield* ProjectService.ProjectService;
-        for (const projectId of projectIds) {
-          const project = yield* projects.getById(projectId).pipe(Effect.mapError(unavailable));
-          if (Option.isNone(project) || project.value.deletedAt !== null)
-            return yield* invalid(`No project has the id ${projectId}.`);
-        }
-        yield* service
-          .modify((current) => ({
-            state: projectIds.reduce((next, projectId) => {
-              const physicalKey = physicalProjectKey(scope.environmentId, projectId);
-              const key = storedProjectKey(next, physicalKey);
-              if (action === "remove") return setProjectInSpace(next, spaceId, key, false);
-              const known = rememberProjectRef(next, key, physicalKey);
-              return action === "setDefault"
-                ? setProjectDefaultSpace(known, key, spaceId)
-                : setProjectInSpace(known, spaceId, key, true);
-            }, current),
-          }))
+      }
+      const spaceId = input.spaceId;
+      yield* requireSpace(state, spaceId);
+      if (input.delete === true) {
+        const { deleted } = yield* service
+          .apply({ _tag: "delete", spaceId })
           .pipe(Effect.mapError(notSaved));
-        return { spaceId };
-      }),
-    changesSpaces,
+        return deleted === undefined ? { spaceId } : { spaceId, deleted };
+      }
+      const { name, color, position } = input;
+      yield* service
+        .modify((current) => {
+          const updated = updateSpace(current, spaceId, { name, color });
+          return {
+            state: position === undefined ? updated : reorderSpace(updated, spaceId, position),
+          };
+        })
+        .pipe(Effect.mapError(notSaved));
+      return { spaceId };
+    }),
   ),
-  t3_space_move_threads: McpToolAccess.writes(
+  t3_space_projects: McpToolAccess.writesEnvironment(({ spaceId, projectIds, action }) =>
+    Effect.gen(function* () {
+      const scope = yield* McpInvocationContext.McpInvocationContext;
+      const { service, state } = yield* spaces;
+      yield* requireSpace(state, spaceId);
+      const projects = yield* ProjectService.ProjectService;
+      for (const projectId of projectIds) {
+        const project = yield* projects.getById(projectId).pipe(Effect.mapError(unavailable));
+        if (Option.isNone(project) || project.value.deletedAt !== null)
+          return yield* invalid(`No project has the id ${projectId}.`);
+      }
+      const keys = projectIds.map((projectId) =>
+        physicalProjectKey(scope.environmentId, projectId),
+      );
+      yield* service
+        .modify((current) => ({
+          state:
+            action === "setDefault"
+              ? setProjectDefaultSpace(current, keys, spaceId)
+              : setProjectInSpace(current, spaceId, keys, action === "add"),
+        }))
+        .pipe(Effect.mapError(notSaved));
+      return { spaceId };
+    }),
+  ),
+  t3_space_move_threads: McpToolAccess.writesThreads(
+    ({ threadIds }) => threadIds ?? [undefined],
     ({ threadIds, to }) =>
       Effect.gen(function* () {
         const { scope, threads } = yield* loadCaller();
@@ -186,22 +176,19 @@ export const layer = McpToolAccess.toLayer(SpaceToolkit, {
         yield* service
           .apply({
             _tag: "moveThreads",
-            threads: ids.map((id) => ({ key: `${scope.environmentId}:${id}`, projectKey: null })),
+            threads: ids.map((id) => ({ key: `${scope.environmentId}:${id}` })),
             to,
           })
           .pipe(Effect.mapError(notSaved));
         return { moved: ids.length };
       }),
-    changesSpaces,
   ),
-  t3_space_switch: McpToolAccess.writes(
-    ({ to }) =>
-      Effect.gen(function* () {
-        const { service, state } = yield* spaces;
-        if (to !== "inbox" && to !== "all") yield* requireSpace(state, to);
-        yield* service.requestView(to).pipe(Effect.mapError(notSaved));
-        return { to };
-      }),
-    changesSpaces,
+  t3_space_switch: McpToolAccess.writesEnvironment(({ to }) =>
+    Effect.gen(function* () {
+      const { service, state } = yield* spaces;
+      if (to !== "inbox" && to !== "all") yield* requireSpace(state, to);
+      yield* service.requestView(to).pipe(Effect.mapError(notSaved));
+      return { to };
+    }),
   ),
 });

@@ -31,7 +31,7 @@ describe("SidebarSpacesService", () => {
         (key, index) =>
           spaces.apply({
             _tag: "moveThreads",
-            threads: [{ key, projectKey: null }],
+            threads: [{ key }],
             to: index % 2 === 0 ? HOME : "inbox",
           }),
         { concurrency: "unbounded" },
@@ -44,7 +44,7 @@ describe("SidebarSpacesService", () => {
       // "inherit" removes the override, so the thread follows its project again.
       yield* spaces.apply({
         _tag: "moveThreads",
-        threads: [{ key: `${ENV}:thread-0`, projectKey: null }],
+        threads: [{ key: `${ENV}:thread-0` }],
         to: "inherit",
       });
       assert.isFalse(Object.hasOwn((yield* spaces.read).threadOverrides, `${ENV}:thread-0`));
@@ -56,7 +56,7 @@ describe("SidebarSpacesService", () => {
       const spaces = yield* createBoth;
       yield* spaces.apply({
         _tag: "moveThreads",
-        threads: [{ key: `${ENV}:t1`, projectKey: null }],
+        threads: [{ key: `${ENV}:t1` }],
         to: HOME,
       });
       const { deleted } = yield* spaces.apply({ _tag: "delete", spaceId: HOME });
@@ -83,7 +83,7 @@ describe("SidebarSpacesService", () => {
       const spaces = yield* createBoth;
       // The caller's project defaults to Home; its child thread follows it there.
       yield* spaces.modify((state) => ({
-        state: setProjectInSpace(state, HOME, `${ENV}:project-a`, true),
+        state: setProjectInSpace(state, HOME, [`${ENV}:project-a`], true),
       }));
       const caller = {
         id: "caller",
@@ -92,7 +92,7 @@ describe("SidebarSpacesService", () => {
       };
       yield* spaces.apply({
         _tag: "moveThreads",
-        threads: [{ key: `${ENV}:parent`, projectKey: null }],
+        threads: [{ key: `${ENV}:parent` }],
         to: WORK,
       });
 
@@ -107,7 +107,7 @@ describe("SidebarSpacesService", () => {
       // A thread that already lands in the caller's Space gets no override.
       yield* spaces.apply({
         _tag: "moveThreads",
-        threads: [{ key: `${ENV}:caller`, projectKey: null }],
+        threads: [{ key: `${ENV}:caller` }],
         to: HOME,
       });
       yield* SidebarSpaces.placeAgentLaunchedThread({
