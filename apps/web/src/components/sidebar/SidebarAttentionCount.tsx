@@ -66,7 +66,7 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount() {
   return (
     <SidebarMenuItem
       data-sidebar-attention=""
-      className="ms-auto min-w-0 shrink [[data-sidebar-update]+&]:ms-0"
+      className="ms-auto shrink-0 [[data-sidebar-update]+&]:ms-0"
     >
       <Popover>
         <SharedTooltipTrigger
@@ -74,13 +74,18 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount() {
             <PopoverTrigger
               render={
                 // Ghost like the footer's icon buttons; the icons and colors are the thread rows'.
-                <SidebarMenuButton type="button" aria-label={label} className="w-auto" />
+                <SidebarMenuButton
+                  type="button"
+                  size="compact"
+                  aria-label={label}
+                  className="w-auto"
+                />
               }
             />
           }
           label={`${label}. ${scope}`}
         >
-          <span className="flex items-center gap-2 tabular-nums">
+          <span className="flex items-center gap-1 tabular-nums">
             {/* Working stays visible at zero, greyed, so an idle fleet reads as idle. */}
             <AttentionCountItem
               status="working"
@@ -121,7 +126,7 @@ function AttentionCountItem(props: {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1",
+        "inline-flex items-center gap-0.5",
         props.muted ? "text-muted-foreground" : presentation.className,
       )}
     >
