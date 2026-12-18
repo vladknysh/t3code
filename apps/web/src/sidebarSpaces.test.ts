@@ -7,6 +7,7 @@ import {
   deleteSpace,
   moveThreadToSpace,
   placeNewThread,
+  reconcileProjectKeys,
   resolveThreadSpace,
   restoreSpace,
   setProjectDefaultSpace,
@@ -135,5 +136,35 @@ describe("cycleSpaceView", () => {
     expect(cycleSpaceView(state, WORK, 1)).toBe("inbox");
     expect(cycleSpaceView(state, "inbox", -1)).toBe(WORK);
     expect(cycleSpaceView(state, "all", 1)).toBe("inbox");
+  });
+});
+
+describe("reconcileProjectKeys", () => {
+  const folder = { projectKey: "mbp:/work/side-app", physicalKeys: ["mbp:p1"] };
+  const repo = { projectKey: "github.com/acme/side-app", physicalKeys: ["mbp:p1", "mini:p9"] };
+
+  it("follows a project to its new key when it gains a git remote", () => {
+    let state = setProjectInSpace(twoSpaces(), WORK, folder.projectKey, true);
+    state = reconcileProjectKeys(state, [folder]);
+    expect(state.projectRefs).toEqual({ [folder.projectKey]: ["mbp:p1"] });
+
+    state = reconcileProjectKeys(state, [repo]);
+    expect(state.spaces.find((space) => space.id === WORK)?.projectKeys).toEqual([repo.projectKey]);
+    expect(state.projectDefaults).toEqual({ [repo.projectKey]: WORK });
+    expect(state.projectRefs).toEqual({ [repo.projectKey]: ["mbp:p1", "mini:p9"] });
+    expect(resolveThreadSpace(state, thread("t1", repo.projectKey))).toBe(WORK);
+  });
+
+  it("leaves keys of projects that are not loaded alone, and changes nothing twice", () => {
+    let state = setProjectInSpace(twoSpaces(), WORK, folder.projectKey, true);
+    state = reconcileProjectKeys(state, [folder]);
+    const offline = reconcileProjectKeys(state, [
+      { projectKey: "other", physicalKeys: ["mbp:p2"] },
+    ]);
+    expect(offline.spaces.find((space) => space.id === WORK)?.projectKeys).toEqual([
+      folder.projectKey,
+    ]);
+    expect(offline.projectDefaults).toEqual(state.projectDefaults);
+    expect(reconcileProjectKeys(state, [folder])).toBe(state);
   });
 });

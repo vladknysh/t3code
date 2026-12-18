@@ -187,6 +187,7 @@ export function deleteSpace(
     Object.entries(state.projectDefaults).filter(([, spaceId]) => spaceId === id),
   );
   let next: SidebarSpaces = {
+    ...state,
     spaces: state.spaces.toSpliced(index, 1),
     projectDefaults: state.projectDefaults,
     threadOverrides: Object.fromEntries(
@@ -206,6 +207,7 @@ export function restoreSpace(state: SidebarSpaces, deleted: DeletedSpace): Sideb
   const id = deleted.space.id;
   const next = state.spaces.findIndex((space) => deleted.followingIds.includes(space.id));
   return {
+    ...state,
     spaces: state.spaces.toSpliced(next === -1 ? state.spaces.length : next, 0, deleted.space),
     projectDefaults: { ...state.projectDefaults, ...deleted.projectDefaults },
     threadOverrides: {
@@ -217,6 +219,75 @@ export function restoreSpace(state: SidebarSpaces, deleted: DeletedSpace): Sideb
       ),
     },
   };
+}
+
+/** A project as the sidebar groups it now: its logical key and its per-machine keys. */
+export interface SpaceProjectGroup {
+  readonly projectKey: string;
+  readonly physicalKeys: readonly string[];
+}
+
+/**
+ * Moves memberships and defaults to a project's new key when T3 re-keys it (git remote added,
+ * grouping setting changed), matched by the per-machine keys stored in `projectRefs`.
+ * Keys of projects that are not loaded stay. Returns `state` itself when nothing changes.
+ */
+export function reconcileProjectKeys(
+  state: SidebarSpaces,
+  groups: readonly SpaceProjectGroup[],
+): SidebarSpaces {
+  const groupByPhysicalKey = new Map(
+    groups.flatMap((group) => group.physicalKeys.map((key) => [key, group] as const)),
+  );
+  const groupByKey = new Map(groups.map((group) => [group.projectKey, group]));
+  const storedKeys = new Set([
+    ...state.spaces.flatMap((space) => space.projectKeys),
+    ...Object.keys(state.projectDefaults),
+  ]);
+
+  const renames = new Map<string, readonly string[]>();
+  for (const key of storedKeys) {
+    if (groupByKey.has(key)) continue;
+    const targets = new Set(
+      (state.projectRefs[key] ?? []).flatMap(
+        (ref) => groupByPhysicalKey.get(ref)?.projectKey ?? [],
+      ),
+    );
+    if (targets.size > 0) renames.set(key, [...targets]);
+  }
+  const rekey = (key: string) => renames.get(key) ?? [key];
+
+  const projectDefaults: Record<string, SidebarSpaceId> = {};
+  for (const [key, id] of Object.entries(state.projectDefaults)) {
+    if (!renames.has(key)) projectDefaults[key] = id;
+  }
+  for (const [key, id] of Object.entries(state.projectDefaults)) {
+    // A default the project already has under its new key wins over the moved one.
+    for (const target of renames.get(key) ?? []) projectDefaults[target] ??= id;
+  }
+
+  const projectRefs: Record<string, readonly string[]> = {};
+  for (const key of new Set([...storedKeys].flatMap(rekey))) {
+    const known = renames.has(key) ? [] : (state.projectRefs[key] ?? []);
+    const current = groupByKey.get(key)?.physicalKeys ?? [];
+    const merged = [...new Set([...known, ...current])];
+    if (merged.length > 0) projectRefs[key] = merged;
+  }
+
+  const spaces = state.spaces.map((space) => {
+    if (!space.projectKeys.some((key) => renames.has(key))) return space;
+    return { ...space, projectKeys: [...new Set(space.projectKeys.flatMap(rekey))] };
+  });
+  const changed =
+    renames.size > 0 ||
+    Object.keys(projectRefs).length !== Object.keys(state.projectRefs).length ||
+    Object.entries(projectRefs).some(
+      ([key, refs]) =>
+        refs.length !== state.projectRefs[key]?.length ||
+        refs.some((ref, index) => state.projectRefs[key]?.[index] !== ref),
+    );
+  if (!changed) return state;
+  return { ...state, spaces, projectDefaults, projectRefs };
 }
 
 /** Inbox first, then each Space, wrapping. From "all" the first step lands on the Inbox or the last Space. */

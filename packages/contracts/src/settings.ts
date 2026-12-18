@@ -451,12 +451,19 @@ export const SidebarSpaces = Schema.Struct({
   projectDefaults: Schema.Record(Schema.String, SidebarSpaceId),
   // Keyed by scoped thread key. Null keeps the thread in the Inbox despite its project's default.
   threadOverrides: Schema.Record(Schema.String, Schema.NullOr(SidebarSpaceId)),
+  // Per stored project key, the per-machine project keys (`environmentId:projectId`) it last stood
+  // for. Logical keys change when a folder gains a git remote or the grouping setting changes;
+  // these let the client re-key memberships instead of losing them.
+  projectRefs: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
 });
 export type SidebarSpaces = typeof SidebarSpaces.Type;
 export const EMPTY_SIDEBAR_SPACES: SidebarSpaces = {
   spaces: [],
   projectDefaults: {},
   threadOverrides: {},
+  projectRefs: {},
 };
 
 export const ClientSettingsSchema = Schema.Struct({

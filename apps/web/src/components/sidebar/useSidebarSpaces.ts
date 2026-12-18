@@ -34,12 +34,14 @@ import {
   cycleSpaceView,
   deleteSpace,
   moveThreadToSpace,
+  reconcileProjectKeys,
   resolveSpaceView,
   resolveThreadSpace,
   restoreSpace,
   setProjectDefaultSpace,
   setProjectInSpace,
   threadInView,
+  type SpaceProjectGroup,
   type SpaceThread,
   type SpaceView,
 } from "../../sidebarSpaces";
@@ -145,6 +147,28 @@ export function useSidebarSpaces(input: {
       ),
     ),
   );
+  // One string for the whole grouping, so the effect below runs when projects are re-keyed, not
+  // on every render.
+  const groupsJson = JSON.stringify(
+    projectGroups.map((group): SpaceProjectGroup => ({
+      projectKey: group.projectKey,
+      physicalKeys: group.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
+    })),
+  );
+  // Also reruns when a project joins a Space, so its machine keys are on record before any re-key.
+  const storedProjectKeys = [
+    ...new Set([
+      ...state.spaces.flatMap((space) => space.projectKeys),
+      ...Object.keys(state.projectDefaults),
+    ]),
+  ].join("\n");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- project keys come from the grouping setting and git remotes, which change outside Spaces; stored memberships must follow them or the projects drop to the Inbox
+  useEffect(() => {
+    if (storedProjectKeys === "") return;
+    const groups: SpaceProjectGroup[] = JSON.parse(groupsJson);
+    if (groups.length === 0) return;
+    updateSidebarSpaces((current) => reconcileProjectKeys(current, groups));
+  }, [storedProjectKeys, groupsJson]);
   const spaceThreadOf = (
     environmentId: EnvironmentId,
     threadId: ThreadId,
