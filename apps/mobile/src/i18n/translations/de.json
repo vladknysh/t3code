@@ -14546,6 +14546,46 @@
       }
     ]
   ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Schnelllisten ", ["count"], "-mal geprüft"],
+        "other": ["Schnelllisten ", ["count"], "-mal geprüft"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, Schnelllisten ", ["count"], "-mal zu prüfen"],
+        "other": ["Versucht, Schnelllisten ", ["count"], "-mal zu prüfen"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Schnelllisten ", ["count"], "-mal geändert"],
+        "other": ["Schnelllisten ", ["count"], "-mal geändert"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, Schnelllisten ", ["count"], "-mal zu ändern"],
+        "other": ["Versucht, Schnelllisten ", ["count"], "-mal zu ändern"]
+      }
+    ]
+  ],
   "c2b9464a71145c2c": "Widget auswählen",
   "25bccb6a4e3571f5": "Dieser Thread wurde nicht geladen. Prüfe, ob seine Umgebung verbunden ist.",
   "159da61a487ae4d0": ["An ", ["title"], " gesendet."],

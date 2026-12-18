@@ -7566,6 +7566,18 @@
   "68759d0de0b46dcf": "Przekieruj port",
   "8fc2e7e1744aa5e2": "Przekierowane porty",
   "f844c41fac2d339c": "Bieżący",
+  "2b3868fc1333f35d": ["Szybka lista: ", ["title"]],
+  "27a6e41a5be1e583": "Zarządzaj szybkimi listami",
+  "f99f1eff5738077b": "To polecenie nie jest tu dostępne.",
+  "d4f69db1afc8f796": "Niedostępne tutaj",
+  "c7152ec5acbba095": "Otwórz wątek, aby użyć tego promptu.",
+  "e36aec1aab87581a": "Edytuj tę listę",
+  "9fb5ac18218ef31f": "Dodaj polecenie…",
+  "10316a11834fd9c2": "Edytuj w Ustawieniach",
+  "6e7688d2dc69611f": ["Dodano ", ["command"], " do ", ["list"]],
+  "5fca58d0700744a3": ["Dodaj do ", ["list"]],
+  "b95f959f56b6b18a": "Szybkie listy",
+  "61e6beade048d49d": "Ta szybka lista została usunięta.",
   "69154433587763c0": "Brak pasujących akcji.",
   "90c3a382ecefa0ce": "Brak pasujących poleceń, projektów ani wątków.",
   "0462710704f77d56": "System",
@@ -9865,6 +9877,7 @@
   "3dbc99316ad469fa": "Pull request nie jest dostępny w tym środowisku.",
   "57f3d7b112a367d4": "To środowisko nie obsługuje powiązania tego pull requesta.",
   "9133f5853fb54758": "Aktualizacja powiązania przerwana.",
+  "c067e870b15769b8": "Nie zapisano szybkiej listy",
   "ee5d3169444bf0f9": "Nie udało się usunąć projektu",
   "d485924edc843cf7": "Nie udało się rozpocząć bez projektu",
   "21db41cd2ce37666": "Preferencje modelu niezapisane",
@@ -18973,6 +18986,7 @@
   "12d674360d35e41c": "Podgląd: Znajdź na stronie",
   "1ff0e38c0910f5b9": ["Wątek: Przejdź do: ", ["n"]],
   "e4578896f73e2944": ["Selektor modeli: Przejdź do: ", ["n"]],
+  "fd85b8dc0e5a6aec": ["Otwórz szybką listę: ", ["name"]],
   "c173c8bbc749f2b9": ["Uruchom skrypt: ", ["name"]],
   "1e7d2b8d44b85e9a": "Szukaj skrótów klawiszowych",
   "780aba71ed14255d": ["Nieznany warunek: ", ["condition"]],
@@ -19925,6 +19939,29 @@
   "db1e3734340dd332": "Nie udało się zapisać uprawnienia routingu pull requestów",
   "e91d7f236678f00d": ["Routing pull requestów ", ["environment"]],
   "ae4761ddc038b102": "Komputery, którym tu ufasz, mogą odczytywać dane pull requestów przez dostęp do kontroli wersji innych komputerów. Włącz oba komputery. Odczyt i działanie może korzystać z szerszych uprawnień niż komputer, do którego należą. Dotyczy tylko tego urządzenia.",
+  "fa1dbce63658e1b3": "Nowa szybka lista",
+  "4d7d190e56587f16": "Twoje własne menu poleceń i promptów. Przypisz liście skrót, naciśnij go w dowolnym miejscu, a potem wybierz wiersz albo naciśnij ⌘1–⌘9.",
+  "bd11e5259193de9f": [
+    "Przypisane też do: ",
+    ["commands"],
+    ". Na niektórych ekranach zadziała to zamiast tego."
+  ],
+  "795f6b613f378165": "Usuń",
+  "895eed5aca23e3d8": "Dodaj polecenie",
+  "7239c30702b8e022": "Nazwa promptu",
+  "34ee0ed781e72414": "Nazwa promptu, np. Przejrzyj ten diff",
+  "6b8bc10ac365490e": "Treść promptu",
+  "289d4fe7f1aba230": "Tekst, który trafi do edytora",
+  "b07987599f452efb": "Nowa szybka lista",
+  "d6dcab89313f3e52": "Nie ma jeszcze szybkich list. Utwórz listę albo poproś agenta, żeby zrobił ją za ciebie.",
+  "1938f83479ad1616": "Opis (opcjonalnie)",
+  "a8fc6ea2136520ab": "Elementy",
+  "a0f1c193f558b4d3": "Pusto. Dodaj poniżej polecenie, prompt albo separator.",
+  "43332bb1e5ebfa20": "Dodaj separator",
+  "5ca39500e390a880": "Aby dodać akcję ⌘K bez polecenia skrótu, np. Uruchom ponownie sesję agenta, otwórz tę listę z ⌘K i wybierz Dodaj polecenie.",
+  "f963042782883d3e": "Usuń listę",
+  "ce9baabdc0a2310e": "Dodaj polecenie",
+  "3f2f77a822e622d9": "Dodaj prompt",
   "add9fe899cdbb545": "Połącz się z tym środowiskiem, aby zmienić jego nazwę.",
   "b628f596e7e9e45d": "Zaktualizuj T3 Code w tym środowisku, aby zmienić jego nazwę.",
   "d9b307729a2ddeaf": "Nazwa komputera",
@@ -22901,6 +22938,7 @@
   "4789486105d5b4aa": "model api klucz api openai openrouter anthropic ollama lm studio własny punkt końcowy bazowy url tytuły wątków komunikaty commitów",
   "ba742ef27be1950e": "Interwał sprawdzania stanu",
   "17705d2a5c2f4986": "odśwież dostępność wersje stan uwierzytelniania modele sondy w tle sekundy wyłączone",
+  "f7e3c6d332a8afdb": "custom menus commands prompts shortcut quicklist własne menu polecenia skrót szybka lista",
   "d0a704131bf21945": "narzędzia tools mcp serwer dodaj edytuj usuń zaloguj wyloguj oauth brama konektor token unieważnij",
   "152ac21fae301582": "importuj mcp serwery claude codex grok cursor kiro antigravity konfiguracja",
   "9218dce2812c9f0d": "zezwól wyłącz włącz otwórz steruj podgląd narzędzia sesje nadpisanie projektu",
@@ -25423,6 +25461,54 @@
         "many": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"],
         "one": ["Próbowano usunąć widżet ekranu początkowego ", ["count"], " raz"],
         "other": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Sprawdzono szybkie listy ", ["count"], " razy"],
+        "many": ["Sprawdzono szybkie listy ", ["count"], " razy"],
+        "one": ["Sprawdzono szybkie listy ", ["count"], " raz"],
+        "other": ["Sprawdzono szybkie listy ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano sprawdzić szybkie listy ", ["count"], " razy"],
+        "many": ["Próbowano sprawdzić szybkie listy ", ["count"], " razy"],
+        "one": ["Próbowano sprawdzić szybkie listy ", ["count"], " raz"],
+        "other": ["Próbowano sprawdzić szybkie listy ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Zmieniono szybkie listy ", ["count"], " razy"],
+        "many": ["Zmieniono szybkie listy ", ["count"], " razy"],
+        "one": ["Zmieniono szybkie listy ", ["count"], " raz"],
+        "other": ["Zmieniono szybkie listy ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano zmienić szybkie listy ", ["count"], " razy"],
+        "many": ["Próbowano zmienić szybkie listy ", ["count"], " razy"],
+        "one": ["Próbowano zmienić szybkie listy ", ["count"], " raz"],
+        "other": ["Próbowano zmienić szybkie listy ", ["count"], " razy"]
       }
     ]
   ],

@@ -667,6 +667,11 @@ export function commandLabel(
   if (raw.startsWith("modelPicker.jump.")) {
     return resolve(msg`Model Picker: Jump: ${{ n: raw.slice("modelPicker.jump.".length) }}`);
   }
+  if (raw.startsWith("quickList.") && raw.endsWith(".open")) {
+    return resolve(
+      msg`Open Quick List: ${{ name: titleCaseCommandSegment(raw.slice("quickList.".length, -".open".length)) }}`,
+    );
+  }
   if (raw.startsWith("script.") && raw.endsWith(".run")) {
     return resolve(
       msg`Run Script: ${{ name: titleCaseCommandSegment(raw.slice("script.".length, -".run".length)) }}`,

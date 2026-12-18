@@ -6696,6 +6696,18 @@
   "68759d0de0b46dcf": "Forward a port",
   "8fc2e7e1744aa5e2": "Forwarded ports",
   "f844c41fac2d339c": "Current",
+  "2b3868fc1333f35d": ["Quick list: ", ["title"]],
+  "27a6e41a5be1e583": "Manage quick lists",
+  "f99f1eff5738077b": "That command is not available here.",
+  "d4f69db1afc8f796": "Not available here",
+  "c7152ec5acbba095": "Open a thread to use this prompt.",
+  "e36aec1aab87581a": "Edit this list",
+  "9fb5ac18218ef31f": "Add command…",
+  "10316a11834fd9c2": "Edit in Settings",
+  "6e7688d2dc69611f": ["Added ", ["command"], " to ", ["list"]],
+  "5fca58d0700744a3": ["Add to ", ["list"]],
+  "b95f959f56b6b18a": "Quick lists",
+  "61e6beade048d49d": "This quick list was deleted.",
   "69154433587763c0": "No matching actions.",
   "90c3a382ecefa0ce": "No matching commands, projects, or threads.",
   "0462710704f77d56": "System",
@@ -8756,6 +8768,7 @@
   "3dbc99316ad469fa": "The pull request is not available in this environment.",
   "57f3d7b112a367d4": "This environment does not support linking this pull request.",
   "9133f5853fb54758": "Link update interrupted.",
+  "c067e870b15769b8": "Quick list not saved",
   "ee5d3169444bf0f9": "Failed to remove project",
   "d485924edc843cf7": "Could not start without a project",
   "21db41cd2ce37666": "Model preferences not saved",
@@ -17304,6 +17317,7 @@
   "12d674360d35e41c": "Preview: Find on Page",
   "1ff0e38c0910f5b9": ["Thread: Jump: ", ["n"]],
   "e4578896f73e2944": ["Model Picker: Jump: ", ["n"]],
+  "fd85b8dc0e5a6aec": ["Open Quick List: ", ["name"]],
   "c173c8bbc749f2b9": ["Run Script: ", ["name"]],
   "1e7d2b8d44b85e9a": "Search keybindings",
   "780aba71ed14255d": ["Unknown condition: ", ["condition"]],
@@ -18234,6 +18248,25 @@
   "db1e3734340dd332": "Could not save pull request routing permission",
   "e91d7f236678f00d": [["environment"], " pull request routing"],
   "ae4761ddc038b102": "Machines you trust here can read PR data through each other's source control access. Enable both machines. Read and act may use broader permissions than the machine that owns them. This applies only to this device.",
+  "fa1dbce63658e1b3": "New quick list",
+  "4d7d190e56587f16": "Your own menus of commands and prompts. Give one a shortcut, press it anywhere, then pick a row or press ⌘1 to ⌘9.",
+  "bd11e5259193de9f": ["Also bound to ", ["commands"], ". Some screens may run that instead."],
+  "795f6b613f378165": "Remove",
+  "895eed5aca23e3d8": "Add command",
+  "7239c30702b8e022": "Prompt name",
+  "34ee0ed781e72414": "Prompt name, such as Review this diff",
+  "6b8bc10ac365490e": "Prompt text",
+  "289d4fe7f1aba230": "The text that goes into the composer",
+  "b07987599f452efb": "New quick list",
+  "d6dcab89313f3e52": "No quick lists yet. Create one, or ask an agent to make one for you.",
+  "1938f83479ad1616": "Description (optional)",
+  "a8fc6ea2136520ab": "Items",
+  "a0f1c193f558b4d3": "Empty. Add a command, a prompt or a separator below.",
+  "43332bb1e5ebfa20": "Add separator",
+  "5ca39500e390a880": "To add a ⌘K action that has no shortcut command, such as Restart agent session, open this list from ⌘K and choose Add command.",
+  "f963042782883d3e": "Delete list",
+  "ce9baabdc0a2310e": "Add command",
+  "3f2f77a822e622d9": "Add prompt",
   "add9fe899cdbb545": "Connect to this environment to rename it.",
   "b628f596e7e9e45d": "Update T3 Code on this environment to rename it.",
   "d9b307729a2ddeaf": "Machine name",
@@ -21089,6 +21122,7 @@
   "4789486105d5b4aa": "model api api key openai openrouter anthropic ollama lm studio custom endpoint base url thread titles commit messages",
   "ba742ef27be1950e": "Health check interval",
   "17705d2a5c2f4986": "refresh availability versions auth state models background probes seconds off",
+  "f7e3c6d332a8afdb": "custom menus commands prompts shortcut quicklist",
   "d0a704131bf21945": "tools mcp server add edit remove sign in sign out oauth gateway connector token revoke",
   "152ac21fae301582": "import mcp servers claude codex grok cursor kiro antigravity config",
   "9218dce2812c9f0d": "allow disable enable open drive preview tools sessions project override",
@@ -23412,6 +23446,46 @@
       {
         "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
         "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked quick lists ", ["count"], " time"],
+        "other": ["Checked quick lists ", ["count"], " times"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check quick lists ", ["count"], " time"],
+        "other": ["Tried to check quick lists ", ["count"], " times"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Changed quick lists ", ["count"], " time"],
+        "other": ["Changed quick lists ", ["count"], " times"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to change quick lists ", ["count"], " time"],
+        "other": ["Tried to change quick lists ", ["count"], " times"]
       }
     ]
   ],

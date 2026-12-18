@@ -137,9 +137,27 @@ export const SCRIPT_RUN_COMMAND_PATTERN = Schema.TemplateLiteral([
   Schema.Literal(".run"),
 ]);
 
+export const MAX_QUICK_LIST_ID_LENGTH = 24;
+const QUICK_LIST_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+
+/** A quick list's id: a slug, so `quickList.<id>.open` stays a valid keybinding command. */
+export const QuickListId = Schema.NonEmptyString.check(
+  Schema.isMaxLength(MAX_QUICK_LIST_ID_LENGTH),
+  Schema.isPattern(QUICK_LIST_ID_PATTERN),
+);
+export type QuickListId = typeof QuickListId.Type;
+
+/** Opens one user-defined quick list; bound like any other command in keybindings.json. */
+export const QUICK_LIST_OPEN_COMMAND_PATTERN = Schema.TemplateLiteral([
+  Schema.Literal("quickList."),
+  QuickListId,
+  Schema.Literal(".open"),
+]);
+
 export const KeybindingCommand = Schema.Union([
   Schema.Literals(STATIC_KEYBINDING_COMMANDS),
   SCRIPT_RUN_COMMAND_PATTERN,
+  QUICK_LIST_OPEN_COMMAND_PATTERN,
 ]);
 export type KeybindingCommand = typeof KeybindingCommand.Type;
 

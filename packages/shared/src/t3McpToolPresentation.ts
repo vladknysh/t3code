@@ -57,6 +57,8 @@ export type T3McpToolSummaryAction =
   | "environment-update"
   | "theme-read"
   | "theme-set"
+  | "quick-list-read"
+  | "quick-list-update"
   | "widget-set"
   | "widget-list"
   | "widget-delete"
@@ -452,6 +454,12 @@ const T3_MCP_TOOL_DEFINITIONS = {
   ),
   t3_theme_read: tool(["Read", "Reading", "Read", "themes"], "theme-read"),
   t3_theme_set: tool(["Set", "Setting", "Set", "the theme"], "theme-set"),
+  t3_quick_lists_read: tool(["Read", "Reading", "Read", "quick lists"], "quick-list-read"),
+  t3_quick_list_save: tool(["Save", "Saving", "Saved", "a quick list"], "quick-list-update"),
+  t3_quick_list_delete: tool(
+    ["Delete", "Deleting", "Deleted", "a quick list"],
+    "quick-list-update",
+  ),
   t3_widget_set: tool(["Set", "Setting", "Set", "a Home Screen widget"], "widget-set"),
   t3_widget_list: tool(["List", "Listing", "Listed", "Home Screen widgets"], "widget-list"),
   t3_widget_delete: tool(

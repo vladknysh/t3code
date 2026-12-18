@@ -417,6 +417,18 @@ export function compileResolvedKeybindingRule(rule: KeybindingRule): ResolvedKey
   };
 }
 
+/** A shortcut back in keybindings.json form, such as `mod+shift+k`. */
+export function formatKeybindingShortcut(shortcut: KeybindingShortcut): string {
+  const parts: string[] = [];
+  if (shortcut.modKey) parts.push("mod");
+  if (shortcut.metaKey) parts.push("meta");
+  if (shortcut.ctrlKey) parts.push("ctrl");
+  if (shortcut.altKey) parts.push("alt");
+  if (shortcut.shiftKey) parts.push("shift");
+  parts.push(shortcut.key === " " ? "space" : shortcut.key === "escape" ? "esc" : shortcut.key);
+  return parts.join("+");
+}
+
 export function compileResolvedKeybindingsConfig(
   config: ReadonlyArray<KeybindingRule>,
 ): ResolvedKeybindingsConfig {

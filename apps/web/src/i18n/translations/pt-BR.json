@@ -6832,6 +6832,18 @@
   "68759d0de0b46dcf": "Encaminhar uma porta",
   "8fc2e7e1744aa5e2": "Portas encaminhadas",
   "f844c41fac2d339c": "Atual",
+  "2b3868fc1333f35d": ["Lista rápida: ", ["title"]],
+  "27a6e41a5be1e583": "Gerenciar listas rápidas",
+  "f99f1eff5738077b": "Esse comando não está disponível aqui.",
+  "d4f69db1afc8f796": "Indisponível aqui",
+  "c7152ec5acbba095": "Abra uma conversa para usar este prompt.",
+  "e36aec1aab87581a": "Editar esta lista",
+  "9fb5ac18218ef31f": "Adicionar comando…",
+  "10316a11834fd9c2": "Editar nas Configurações",
+  "6e7688d2dc69611f": [["command"], " adicionado a ", ["list"]],
+  "5fca58d0700744a3": ["Adicionar a ", ["list"]],
+  "b95f959f56b6b18a": "Listas rápidas",
+  "61e6beade048d49d": "Esta lista rápida foi excluída.",
   "69154433587763c0": "Nenhuma ação correspondente.",
   "90c3a382ecefa0ce": "Nenhum comando, projeto ou thread correspondente.",
   "0462710704f77d56": "Sistema",
@@ -8939,6 +8951,7 @@
   "3dbc99316ad469fa": "O pull request não está disponível neste ambiente.",
   "57f3d7b112a367d4": "Este ambiente não permite vincular este pull request.",
   "9133f5853fb54758": "Atualização do vínculo interrompida.",
+  "c067e870b15769b8": "Lista rápida não salva",
   "ee5d3169444bf0f9": "Falha ao remover o projeto",
   "d485924edc843cf7": "Não foi possível começar sem projeto",
   "21db41cd2ce37666": "Preferências de modelo não salvas",
@@ -17547,6 +17560,7 @@
   "12d674360d35e41c": "Pré-visualização: localizar na página",
   "1ff0e38c0910f5b9": ["Thread: ir para: ", ["n"]],
   "e4578896f73e2944": ["Seletor de modelos: ir para: ", ["n"]],
+  "fd85b8dc0e5a6aec": ["Abrir lista rápida: ", ["name"]],
   "c173c8bbc749f2b9": ["Executar script: ", ["name"]],
   "1e7d2b8d44b85e9a": "Pesquisar atalhos de teclado",
   "780aba71ed14255d": ["Condição desconhecida: ", ["condition"]],
@@ -18490,6 +18504,29 @@
   "db1e3734340dd332": "Não foi possível salvar a permissão de roteamento de pull requests",
   "e91d7f236678f00d": ["Roteamento de pull requests de ", ["environment"]],
   "ae4761ddc038b102": "As máquinas em que você confia aqui podem ler dados de PRs pelo acesso ao controle de versão umas das outras. Ative nas duas máquinas. \"Ler e agir\" pode usar permissões mais amplas que as da máquina dona delas. Isso vale só para este dispositivo.",
+  "fa1dbce63658e1b3": "Nova lista rápida",
+  "4d7d190e56587f16": "Seus próprios menus de comandos e prompts. Dê um atalho a uma lista, pressione-o em qualquer lugar e escolha uma linha ou pressione ⌘1 a ⌘9.",
+  "bd11e5259193de9f": [
+    "Também atribuído a ",
+    ["commands"],
+    ". Algumas telas podem executar isso no lugar."
+  ],
+  "795f6b613f378165": "Remover",
+  "895eed5aca23e3d8": "Adicionar comando",
+  "7239c30702b8e022": "Nome do prompt",
+  "34ee0ed781e72414": "Nome do prompt, como Revisar este diff",
+  "6b8bc10ac365490e": "Texto do prompt",
+  "289d4fe7f1aba230": "O texto que vai para o editor",
+  "b07987599f452efb": "Nova lista rápida",
+  "d6dcab89313f3e52": "Nenhuma lista rápida ainda. Crie uma ou peça a um agente para criar para você.",
+  "1938f83479ad1616": "Descrição (opcional)",
+  "a8fc6ea2136520ab": "Itens",
+  "a0f1c193f558b4d3": "Vazia. Adicione abaixo um comando, um prompt ou um separador.",
+  "43332bb1e5ebfa20": "Adicionar separador",
+  "5ca39500e390a880": "Para adicionar uma ação do ⌘K sem comando de atalho, como Reiniciar sessão do agente, abra esta lista pelo ⌘K e escolha Adicionar comando.",
+  "f963042782883d3e": "Excluir lista",
+  "ce9baabdc0a2310e": "Adicionar comando",
+  "3f2f77a822e622d9": "Adicionar prompt",
   "add9fe899cdbb545": "Conecte-se a este ambiente para renomeá-lo.",
   "b628f596e7e9e45d": "Atualize o T3 Code neste ambiente para renomeá-lo.",
   "d9b307729a2ddeaf": "Nome da máquina",
@@ -21377,6 +21414,7 @@
   "4789486105d5b4aa": "modelo api chave de api openai openrouter anthropic ollama lm studio endpoint personalizado url base títulos de threads mensagens de commit",
   "ba742ef27be1950e": "Intervalo de verificação de saúde",
   "17705d2a5c2f4986": "atualizar disponibilidade versões estado de autenticação modelos verificações em segundo plano segundos desativado",
+  "f7e3c6d332a8afdb": "custom menus commands prompts shortcut quicklist menus personalizados comandos atalho lista rápida",
   "d0a704131bf21945": "ferramentas tools mcp servidor adicionar editar remover entrar sair oauth gateway conector token revogar",
   "152ac21fae301582": "importar mcp servidores claude codex grok cursor kiro antigravity configuração",
   "9218dce2812c9f0d": "permitir desativar ativar abrir controlar ferramentas de pré-visualização sessões substituição por projeto",
@@ -23729,6 +23767,46 @@
       {
         "one": ["Tentou excluir um widget da Tela de Início ", ["count"], " vez"],
         "other": ["Tentou excluir widgets da Tela de Início ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listas rápidas verificadas ", ["count"], " vez"],
+        "other": ["Listas rápidas verificadas ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou verificar as listas rápidas ", ["count"], " vez"],
+        "other": ["Tentou verificar as listas rápidas ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listas rápidas alteradas ", ["count"], " vez"],
+        "other": ["Listas rápidas alteradas ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou alterar as listas rápidas ", ["count"], " vez"],
+        "other": ["Tentou alterar as listas rápidas ", ["count"], " vezes"]
       }
     ]
   ],

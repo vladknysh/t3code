@@ -6769,6 +6769,18 @@
   "68759d0de0b46dcf": "Vidarebefordra en port",
   "8fc2e7e1744aa5e2": "Vidarebefordrade portar",
   "f844c41fac2d339c": "Aktuellt",
+  "2b3868fc1333f35d": ["Snabblista: ", ["title"]],
+  "27a6e41a5be1e583": "Hantera snabblistor",
+  "f99f1eff5738077b": "Det kommandot är inte tillgängligt här.",
+  "d4f69db1afc8f796": "Inte tillgänglig här",
+  "c7152ec5acbba095": "Öppna en tråd för att använda den här prompten.",
+  "e36aec1aab87581a": "Redigera den här listan",
+  "9fb5ac18218ef31f": "Lägg till kommando…",
+  "10316a11834fd9c2": "Redigera i Inställningar",
+  "6e7688d2dc69611f": ["Lade till ", ["command"], " i ", ["list"]],
+  "5fca58d0700744a3": ["Lägg till i ", ["list"]],
+  "b95f959f56b6b18a": "Snabblistor",
+  "61e6beade048d49d": "Den här snabblistan har tagits bort.",
   "69154433587763c0": "Inga matchande åtgärder.",
   "90c3a382ecefa0ce": "Inga matchande kommandon, projekt eller trådar.",
   "0462710704f77d56": "System",
@@ -8855,6 +8867,7 @@
   "3dbc99316ad469fa": "Pull requesten är inte tillgänglig i den här miljön.",
   "57f3d7b112a367d4": "Den här miljön stöder inte länkning av den här pull requesten.",
   "9133f5853fb54758": "Uppdateringen av länken avbröts.",
+  "c067e870b15769b8": "Snabblistan sparades inte",
   "ee5d3169444bf0f9": "Det gick inte att ta bort projektet",
   "d485924edc843cf7": "Kunde inte starta utan ett projekt",
   "21db41cd2ce37666": "Modellinställningarna sparades inte",
@@ -17415,6 +17428,7 @@
   "12d674360d35e41c": "Förhandsvisning: sök på sidan",
   "1ff0e38c0910f5b9": ["Tråd: hoppa: ", ["n"]],
   "e4578896f73e2944": ["Modellväljare: hoppa: ", ["n"]],
+  "fd85b8dc0e5a6aec": ["Öppna snabblista: ", ["name"]],
   "c173c8bbc749f2b9": ["Kör skript: ", ["name"]],
   "1e7d2b8d44b85e9a": "Sök kortkommandon",
   "780aba71ed14255d": ["Okänt villkor: ", ["condition"]],
@@ -18351,6 +18365,25 @@
   "db1e3734340dd332": "Kunde inte spara behörigheten för routning av pull requests",
   "e91d7f236678f00d": ["Routning av pull requests för ", ["environment"]],
   "ae4761ddc038b102": "Datorer du litar på här kan läsa PR-data via varandras åtkomst till versionshantering. Aktivera på båda datorerna. Läs och agera kan använda bredare behörigheter än den dator som äger dem. Gäller bara den här enheten.",
+  "fa1dbce63658e1b3": "Ny snabblista",
+  "4d7d190e56587f16": "Dina egna menyer med kommandon och prompter. Ge en lista ett kortkommando, tryck på det var som helst och välj sedan en rad eller tryck ⌘1 till ⌘9.",
+  "bd11e5259193de9f": ["Används även av ", ["commands"], ". Vissa vyer kan köra det i stället."],
+  "795f6b613f378165": "Ta bort",
+  "895eed5aca23e3d8": "Lägg till kommando",
+  "7239c30702b8e022": "Promptnamn",
+  "34ee0ed781e72414": "Promptnamn, till exempel Granska den här diffen",
+  "6b8bc10ac365490e": "Prompttext",
+  "289d4fe7f1aba230": "Texten som hamnar i redigeraren",
+  "b07987599f452efb": "Ny snabblista",
+  "d6dcab89313f3e52": "Inga snabblistor än. Skapa en eller be en agent göra en åt dig.",
+  "1938f83479ad1616": "Beskrivning (valfritt)",
+  "a8fc6ea2136520ab": "Poster",
+  "a0f1c193f558b4d3": "Tom. Lägg till ett kommando, en prompt eller en avgränsare nedan.",
+  "43332bb1e5ebfa20": "Lägg till avgränsare",
+  "5ca39500e390a880": "Om du vill lägga till en ⌘K-åtgärd utan kortkommando, till exempel Starta om agentsessionen, öppnar du listan från ⌘K och väljer Lägg till kommando.",
+  "f963042782883d3e": "Ta bort lista",
+  "ce9baabdc0a2310e": "Lägg till kommando",
+  "3f2f77a822e622d9": "Lägg till prompt",
   "add9fe899cdbb545": "Anslut till den här miljön för att byta namn på den.",
   "b628f596e7e9e45d": "Uppdatera T3 Code i den här miljön för att byta namn på den.",
   "d9b307729a2ddeaf": "Datornamn",
@@ -21239,6 +21272,7 @@
   "4789486105d5b4aa": "modell api api-nyckel openai openrouter anthropic ollama lm studio anpassad slutpunkt bas-url trådtitlar commit-meddelanden",
   "ba742ef27be1950e": "Intervall för hälsokontroll",
   "17705d2a5c2f4986": "uppdatera tillgänglighet versioner autentiseringsstatus modeller bakgrundskontroller sekunder av",
+  "f7e3c6d332a8afdb": "custom menus commands prompts shortcut quicklist egna menyer kommandon kortkommando snabblista",
   "d0a704131bf21945": "verktyg tools mcp server lägg till redigera ta bort logga in logga ut oauth gateway koppling token återkalla",
   "152ac21fae301582": "importera mcp servrar claude codex grok cursor kiro antigravity konfiguration",
   "9218dce2812c9f0d": "tillåt inaktivera aktivera öppna styr förhandsvisning verktyg sessioner projekt åsidosätt",
@@ -23553,6 +23587,46 @@
       {
         "one": ["Försökte ta bort en hemskärmswidget ", ["count"], " gång"],
         "other": ["Försökte ta bort hemskärmswidgetar ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "75efcdc11aac24f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kontrollerade snabblistor ", ["count"], " gång"],
+        "other": ["Kontrollerade snabblistor ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "204ba978350ac813": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte kontrollera snabblistor ", ["count"], " gång"],
+        "other": ["Försökte kontrollera snabblistor ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "ad3279c9796dff54": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ändrade snabblistor ", ["count"], " gång"],
+        "other": ["Ändrade snabblistor ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "1bb2aeb034e7bfb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte ändra snabblistor ", ["count"], " gång"],
+        "other": ["Försökte ändra snabblistor ", ["count"], " gånger"]
       }
     ]
   ],
