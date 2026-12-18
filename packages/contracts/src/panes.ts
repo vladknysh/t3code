@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { ThreadId } from "./baseSchemas.ts";
+import { SidebarSpaceView } from "./settings.ts";
 
 /**
  * Split panes are client state: each app window keeps its own layout. An agent arranges them by
@@ -42,6 +43,8 @@ export const PaneLayoutSnapshot = Schema.Struct({
    * panes, like a cmux workspace; switching Space (`t3_space_switch`) puts its panes on screen.
    */
   space: Schema.optional(Schema.String),
+  /** What the window's sidebar shows: a Space id, "inbox", or "all" (Spaces ignored). */
+  view: Schema.optional(SidebarSpaceView),
   /** The panes each other Space keeps for when it is switched to. */
   otherSpaces: Schema.optional(
     Schema.Array(Schema.Struct({ space: Schema.String, panes: PaneSnapshots })).check(

@@ -55,6 +55,7 @@ import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as PaneRelay from "../panes/PaneRelay.ts";
 import * as SidebarSpaces from "../sidebarSpaces.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
@@ -114,6 +115,7 @@ const makeTestLayer = () => {
   );
   const layerSupport = McpToolkitSupport.layerMcpToolkitSupport.pipe(
     Layer.provideMerge(SidebarSpaces.layer),
+    Layer.provideMerge(PaneRelay.layer),
     Layer.provideMerge(layerPeers),
     Layer.provideMerge(layerOrchestration),
     Layer.provideMerge(layerSecrets),

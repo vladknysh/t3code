@@ -11,6 +11,7 @@ import { connectionAtomRuntime } from "../connection/runtime";
 import { randomUUID } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
+import { useUiStateStore } from "../uiStateStore";
 import { applyPaneIntent } from "./paneActions";
 import { activeTab, listPanes, type PaneLayout } from "./paneLayout";
 import { useThreadPanesStore } from "./threadPanesStore";
@@ -57,6 +58,7 @@ function snapshot(
   return {
     panes: paneSnapshots(state.layout, environmentId),
     zoomed: state.zoomed,
+    view: useUiStateStore.getState().sidebarSpaceView,
     ...(state.layoutView === null ? {} : { space: state.layoutView }),
     otherSpaces: Object.entries(state.layoutsBySpace)
       .filter(([space]) => space !== state.layoutView)
@@ -130,11 +132,16 @@ export function startPaneRemote(): () => void {
       report();
     }
   });
+  // Agents read which Space each window shows (t3_space_list), "all" and the Inbox included.
+  const stopView = useUiStateStore.subscribe((state, previous) => {
+    if (state.sidebarSpaceView !== previous.sidebarSpaceView) report();
+  });
   // The window the user works in is the one agents should arrange.
   window.addEventListener("focus", report);
   return () => {
     stopEnvironment();
     stopStore();
+    stopView();
     window.removeEventListener("focus", report);
     if (reportTimer !== null) clearTimeout(reportTimer);
     unmount?.();

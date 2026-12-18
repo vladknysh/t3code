@@ -19,6 +19,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
+import * as PaneRelay from "../../../panes/PaneRelay.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as SidebarSpaces from "../../../sidebarSpaces.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -44,7 +45,7 @@ const requireSpace = (state: SidebarSpacesState, spaceId: SidebarSpaceId) =>
 export const layer = McpToolAccess.toLayer(SpaceToolkit, {
   t3_space_list: McpToolAccess.reads(() =>
     Effect.gen(function* () {
-      const { scope, threads } = yield* loadCaller();
+      const { scope, threads, caller } = yield* loadCaller();
       const { state } = yield* spaces;
       const projects = yield* (yield* ProjectService.ProjectService).snapshot.pipe(
         Effect.mapError(unavailable),
@@ -64,7 +65,35 @@ export const layer = McpToolAccess.toLayer(SpaceToolkit, {
         counts.set(placed, (counts.get(placed) ?? 0) + 1);
       }
       const live = projects.projects.filter((project) => project.deletedAt === null);
+      const windows = yield* (yield* PaneRelay.PaneRelay).readAll;
+      const onScreen = windows.flatMap((layout) =>
+        layout.view === undefined
+          ? []
+          : [
+              {
+                view: layout.view,
+                openThreadIds: [...new Set(layout.panes.flatMap((pane) => pane.threadIds))],
+              },
+            ],
+      );
+      const thisThread =
+        caller === undefined
+          ? undefined
+          : {
+              threadId: caller.id,
+              space:
+                resolveThreadSpace(
+                  state,
+                  SidebarSpaces.spaceThreadOf(scope.environmentId, {
+                    id: caller.id,
+                    projectId: caller.projectId,
+                    parentThreadId: caller.lineage.parentThreadId,
+                  }),
+                ) ?? ("inbox" as const),
+            };
       return {
+        onScreen,
+        ...(thisThread === undefined ? {} : { thisThread }),
         environmentId: scope.environmentId,
         spaces: state.spaces.map((space) => ({
           id: space.id,

@@ -17,6 +17,7 @@ import * as ProjectService from "../../../project/ProjectService.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as SidebarSpaces from "../../../sidebarSpaces.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
+import * as PaneRelay from "../../../panes/PaneRelay.ts";
 
 const shared = {
   failure: OrchestratorMcpFailure,
@@ -27,6 +28,7 @@ const shared = {
     ProjectService.ProjectService,
     SidebarSpaces.SidebarSpacesService,
     SecureRandom.SecureRandom,
+    PaneRelay.PaneRelay,
   ],
 };
 
@@ -35,7 +37,7 @@ const SpaceName = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(
 const SpaceListTool = Tool.make("t3_space_list", {
   ...shared,
   description:
-    "This environment's sidebar Spaces, which apps show when it is the user's primary, in order: each with its projects here (`isDefault`: new threads of that project land in it) and the count of this environment's threads in it, plus the Inbox count. A Space only filters the sidebar.",
+    'This environment\'s sidebar Spaces, which apps show when it is the user\'s primary, in order: each with its projects here (`isDefault`: new threads of that project land in it) and the count of this environment\'s threads in it, plus the Inbox count. `onScreen` is what each open app window shows, the one the user used last first: its Space (`view`, or "inbox" or "all") and the threads open in its panes; empty when no window is open. `thisThread` is the Space this thread is in, which can differ from the one on screen. A Space only filters the sidebar and keeps its own panes.',
   success: Schema.Struct({
     environmentId: EnvironmentId,
     spaces: Schema.Array(
@@ -50,6 +52,15 @@ const SpaceListTool = Tool.make("t3_space_list", {
       }),
     ),
     inboxThreadCount: NonNegativeInt,
+    onScreen: Schema.Array(
+      Schema.Struct({ view: SidebarSpaceView, openThreadIds: Schema.Array(ThreadId) }),
+    ),
+    thisThread: Schema.optional(
+      Schema.Struct({
+        threadId: ThreadId,
+        space: Schema.Union([SidebarSpaceId, Schema.Literal("inbox")]),
+      }),
+    ),
   }),
 })
   .annotate(Tool.Readonly, true)

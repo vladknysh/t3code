@@ -32,6 +32,8 @@ describe("PaneRelay", () => {
       yield* relay.report("a", layout("t-a"));
 
       expect(yield* relay.read).toEqual(layout("t-a"));
+      // Each open window's Space for t3_space_list, the one used last first.
+      expect(yield* relay.readAll).toEqual([layout("t-a"), layout("t-b")]);
       expect(yield* relay.send({ _tag: "zoom", on: true })).toBe(true);
       const delivered = yield* Fiber.join(first);
       expect([...delivered].map(({ intent }) => intent)).toEqual([{ _tag: "zoom", on: true }]);

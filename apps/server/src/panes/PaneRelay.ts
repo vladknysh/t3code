@@ -18,6 +18,8 @@ export class PaneRelay extends Context.Service<
     readonly report: (clientId: string, layout: PaneLayoutSnapshot) => Effect.Effect<void>;
     /** The last reported layout, or null when no window is connected. */
     readonly read: Effect.Effect<PaneLayoutSnapshot | null>;
+    /** Every connected window's last layout, the one used last first. */
+    readonly readAll: Effect.Effect<ReadonlyArray<PaneLayoutSnapshot>>;
     /** Hands the intent to the active window; false when no window is connected. */
     readonly send: (intent: PaneIntent) => Effect.Effect<boolean>;
   }
@@ -63,6 +65,12 @@ export const layer = Layer.sync(PaneRelay, () => {
       const clientId = active();
       return clientId === null ? null : (layouts.get(clientId) ?? null);
     }),
+    readAll: Effect.sync(() =>
+      order.toReversed().flatMap((clientId) => {
+        const layout = windows.has(clientId) ? layouts.get(clientId) : undefined;
+        return layout === undefined ? [] : [layout];
+      }),
+    ),
     send: Effect.fn("PaneRelay.send")(function* (intent) {
       const clientId = active();
       const queue = clientId === null ? undefined : windows.get(clientId);
