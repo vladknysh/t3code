@@ -53,6 +53,7 @@ import { environmentServerConfigsAtom } from "../state/server";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { legacyProjectCwdPreferenceKey, useUiStateStore } from "../uiStateStore";
 import { getClientSettings, useClientSettings } from "./useSettings";
+import { placeNewThreadInSpaceView } from "./sidebarSpacesStore";
 import { getLocalStorageItem, useLocalStorage } from "./useLocalStorage";
 import * as Schema from "effect/Schema";
 import { useAtomValue } from "@effect/atom-react";
@@ -361,6 +362,11 @@ export function createNewThreadHandler(router: AnyRouter) {
           draftId: emptyStoredDraftThread.draftId,
           threadId: emptyStoredDraftThread.threadId,
         };
+        // An empty draft holds no work, so reusing it moves it to the Space being looked at.
+        placeNewThreadInSpaceView(
+          scopeThreadRef(projectRef.environmentId, opened.threadId),
+          projectRef,
+        );
         seedPrompt(emptyStoredDraftThread.draftId);
         applyProjectFile?.(emptyStoredDraftThread.draftId);
         const routeTargetAfterWrites = getCurrentRouteTarget();
@@ -404,6 +410,10 @@ export function createNewThreadHandler(router: AnyRouter) {
         ...pickExplicitWorkspaceOptions(options),
       });
       seedPrompt(currentRouteTarget.draftId);
+      placeNewThreadInSpaceView(
+        scopeThreadRef(projectRef.environmentId, latestActiveDraftThread.threadId),
+        projectRef,
+      );
       return Promise.resolve({
         draftId: currentRouteTarget.draftId,
         threadId: latestActiveDraftThread.threadId,
@@ -437,6 +447,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       }
       seedPrompt(draftId);
       defaultEnvMode?.applyProjectFile(draftId);
+      placeNewThreadInSpaceView(scopeThreadRef(projectRef.environmentId, threadId), projectRef);
       await router.navigate({
         to: "/draft/$draftId",
         params: { draftId },

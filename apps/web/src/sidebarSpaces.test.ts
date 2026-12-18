@@ -1,0 +1,112 @@
+import { EMPTY_SIDEBAR_SPACES, type SidebarSpaces } from "@t3tools/contracts";
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  createSpace,
+  cycleSpaceView,
+  deleteSpace,
+  moveThreadToSpace,
+  placeNewThread,
+  resolveThreadSpace,
+  restoreSpace,
+  setProjectDefaultSpace,
+  setProjectInSpace,
+} from "./sidebarSpaces";
+
+const HOME = "space-home" as const;
+const WORK = "space-work" as const;
+
+function twoSpaces(): SidebarSpaces {
+  let state = createSpace(EMPTY_SIDEBAR_SPACES, { id: HOME, name: "Home" });
+  state = createSpace(state, { id: WORK, name: "Work" });
+  return state;
+}
+
+const thread = (key: string, projectKey: string | null = "repo-a") => ({ key, projectKey });
+
+describe("resolveThreadSpace", () => {
+  it("prefers the override, then the parent, then the project default, then the Inbox", () => {
+    let state = setProjectInSpace(twoSpaces(), HOME, "repo-a", true);
+    expect(resolveThreadSpace(state, thread("t1"))).toBe(HOME);
+    expect(resolveThreadSpace(state, thread("t2", "repo-b"))).toBeNull();
+    expect(resolveThreadSpace(state, thread("t3", null))).toBeNull();
+
+    state = moveThreadToSpace(state, thread("parent", "repo-b"), WORK);
+    expect(
+      resolveThreadSpace(state, { ...thread("child"), parent: thread("parent", "repo-b") }),
+    ).toBe(WORK);
+
+    state = moveThreadToSpace(state, thread("t1"), null);
+    expect(resolveThreadSpace(state, thread("t1"))).toBeNull();
+  });
+
+  it("makes the first Space a project joins its default, and keeps one default across memberships", () => {
+    let state = setProjectInSpace(twoSpaces(), WORK, "repo-a", true);
+    state = setProjectInSpace(state, HOME, "repo-a", true);
+    expect(state.projectDefaults["repo-a"]).toBe(WORK);
+    expect(resolveThreadSpace(state, thread("t1"))).toBe(WORK);
+
+    state = setProjectDefaultSpace(state, "repo-a", HOME);
+    expect(resolveThreadSpace(state, thread("t1"))).toBe(HOME);
+
+    state = setProjectInSpace(state, HOME, "repo-a", false);
+    expect(state.projectDefaults["repo-a"]).toBe(WORK);
+    state = setProjectInSpace(state, WORK, "repo-a", false);
+    expect(state.projectDefaults).toEqual({});
+  });
+});
+
+describe("placeNewThread", () => {
+  const withHomeDefault = () => setProjectInSpace(twoSpaces(), HOME, "repo-a", true);
+
+  it("stores nothing when the view is the project's default Space", () => {
+    const state = withHomeDefault();
+    expect(placeNewThread(state, HOME, thread("t1"))).toBe(state);
+  });
+
+  it("stores an override when the view is another Space", () => {
+    const next = placeNewThread(withHomeDefault(), WORK, thread("t1"));
+    expect(next.threadOverrides).toEqual({ t1: WORK });
+  });
+
+  it("pins to the Inbox only when the project has a default Space", () => {
+    expect(placeNewThread(withHomeDefault(), "inbox", thread("t1")).threadOverrides).toEqual({
+      t1: null,
+    });
+    const noDefault = twoSpaces();
+    expect(placeNewThread(noDefault, "inbox", thread("t1", "repo-b"))).toBe(noDefault);
+  });
+
+  it("leaves placement to the project when Spaces are ignored", () => {
+    const state = withHomeDefault();
+    expect(placeNewThread(state, "all", thread("t1"))).toBe(state);
+  });
+});
+
+describe("deleteSpace", () => {
+  it("drops its overrides and memberships so threads fall back, and undo restores them", () => {
+    let state = setProjectInSpace(twoSpaces(), WORK, "repo-a", true);
+    state = setProjectInSpace(state, HOME, "repo-a", true);
+    state = moveThreadToSpace(state, thread("t1", "repo-b"), WORK);
+
+    const { state: afterDelete, deleted } = deleteSpace(state, WORK);
+    expect(afterDelete.spaces.map((space) => space.id)).toEqual([HOME]);
+    expect(resolveThreadSpace(afterDelete, thread("t1", "repo-b"))).toBeNull();
+    expect(resolveThreadSpace(afterDelete, thread("t2"))).toBe(HOME);
+
+    const restored = restoreSpace(afterDelete, deleted!);
+    expect(restored.spaces.map((space) => space.id)).toEqual([HOME, WORK]);
+    expect(resolveThreadSpace(restored, thread("t1", "repo-b"))).toBe(WORK);
+    expect(resolveThreadSpace(restored, thread("t2"))).toBe(WORK);
+  });
+});
+
+describe("cycleSpaceView", () => {
+  it("walks Inbox then each Space and wraps both ways", () => {
+    const state = twoSpaces();
+    expect(cycleSpaceView(state, "inbox", 1)).toBe(HOME);
+    expect(cycleSpaceView(state, WORK, 1)).toBe("inbox");
+    expect(cycleSpaceView(state, "inbox", -1)).toBe(WORK);
+    expect(cycleSpaceView(state, "all", 1)).toBe("inbox");
+  });
+});

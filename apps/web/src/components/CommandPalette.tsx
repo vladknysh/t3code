@@ -69,6 +69,7 @@ import {
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
+  CirclePlusIcon,
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
@@ -90,6 +91,8 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
+import { readSidebarSpaces } from "../hooks/sidebarSpacesStore";
+import { createSidebarSpace } from "./sidebar/useSidebarSpaces";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -1621,6 +1624,17 @@ function OpenCommandPaletteDialog(props: {
       groups: [{ value: NEW_THREAD_IN_GROUP, label: gt`Projects`, items: projectThreadItems }],
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:new-space",
+    searchTerms: ["space", "spaces", "workspace", "group", "context"],
+    title: gt`New Space…`,
+    icon: <CirclePlusIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      createSidebarSpace(gt`Space ${{ number: readSidebarSpaces().spaces.length + 1 }}`);
+    },
+  });
 
   if (scratchTargetEnvironmentId !== null) {
     actionItems.push({

@@ -432,6 +432,33 @@ export const VoiceTranscriptionDestination = Schema.Union([
 ]);
 export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination.Type;
 
+export const SidebarSpaceId = Schema.TemplateLiteral([Schema.Literal("space-"), Schema.String]);
+export type SidebarSpaceId = typeof SidebarSpaceId.Type;
+
+export const SidebarSpace = Schema.Struct({
+  id: SidebarSpaceId,
+  name: Schema.String,
+  // A swatch name. The client draws an unknown one as its first swatch, so a downgrade keeps the Space.
+  color: Schema.String,
+  // Logical sidebar project keys. Keys of projects that are offline or not loaded stay.
+  projectKeys: Schema.Array(Schema.String),
+});
+export type SidebarSpace = typeof SidebarSpace.Type;
+
+/** Device-local sidebar Spaces. A thread lives in its override, else its project's default Space, else the Inbox. */
+export const SidebarSpaces = Schema.Struct({
+  spaces: Schema.Array(SidebarSpace),
+  projectDefaults: Schema.Record(Schema.String, SidebarSpaceId),
+  // Keyed by scoped thread key. Null keeps the thread in the Inbox despite its project's default.
+  threadOverrides: Schema.Record(Schema.String, Schema.NullOr(SidebarSpaceId)),
+});
+export type SidebarSpaces = typeof SidebarSpaces.Type;
+export const EMPTY_SIDEBAR_SPACES: SidebarSpaces = {
+  spaces: [],
+  projectDefaults: {},
+  threadOverrides: {},
+};
+
 export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
@@ -615,6 +642,9 @@ export const ClientSettingsSchema = Schema.Struct({
   ).pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   sidebarProjectSortOrder: SidebarProjectSortOrder.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_PROJECT_SORT_ORDER)),
+  ),
+  sidebarSpaces: SidebarSpaces.pipe(
+    Schema.withDecodingDefault(Effect.succeed(EMPTY_SIDEBAR_SPACES)),
   ),
   sidebarThreadSortOrder: SidebarThreadSortOrder.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_THREAD_SORT_ORDER)),
