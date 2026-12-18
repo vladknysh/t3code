@@ -25,6 +25,7 @@ import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration
 import { outputRequestProblem } from "../../../orchestration-v2/runOutput.ts";
 import { runOutcome } from "../../../orchestration-v2/RestartBackgroundNote.ts";
 import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
+import * as SidebarSpaces from "../../../sidebarSpaces.ts";
 import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
@@ -683,6 +684,14 @@ const launchesThread = McpToolAccess.startsThreads(
         yield* SpawnGroup.groupSpawnedThread(scope, context.threads, caller.id, (group) =>
           SpawnGroup.joinSpawnGroup(context.threads, thread.id, group),
         );
+      if (!replaying && !result.resumed)
+        yield* SidebarSpaces.placeAgentLaunchedThread({
+          environmentId: scope.environmentId,
+          launched: thread,
+          callerEnvironmentId: scope.environmentId,
+          caller,
+          spaceId: input.spaceId,
+        });
       const link = McpInvocationContext.threadLinkFor(scope, thread.id, thread.title);
       if (input.notifyOnCompletion === true && caller !== undefined && run !== undefined)
         yield* notifyWhenLaunchEnds({
@@ -712,6 +721,14 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
     (input, environmentId, launched) =>
       Effect.gen(function* () {
         const { scope, threads, caller } = yield* loadCaller();
+        // The thread runs there, but this environment's apps show it in their Spaces.
+        yield* SidebarSpaces.placeAgentLaunchedThread({
+          environmentId,
+          launched: { id: launched.threadId, projectId: launched.projectId },
+          callerEnvironmentId: scope.environmentId,
+          caller,
+          spaceId: input.spaceId,
+        });
         const forwarding = yield* Effect.serviceOption(PeerForwarding.PeerForwarding);
         if (input.notifyOnCompletion === true && caller !== undefined && launched.runId !== null)
           yield* notifyWhenLaunchEnds(
@@ -747,6 +764,22 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
         );
         return launched;
       }).pipe(Effect.orElseSucceed(() => launched)),
+    // `spaceId` names a Space here, where this environment's apps show the thread. A launch
+    // forwarded from a linked environment was checked there.
+    (input) =>
+      Effect.gen(function* () {
+        const spaceId = input.spaceId;
+        const scope = yield* McpInvocationContext.McpInvocationContext;
+        const service = yield* Effect.serviceOption(SidebarSpaces.SidebarSpacesService);
+        if (spaceId === undefined || scope.client?.linked === true || Option.isNone(service))
+          return;
+        const state = yield* service.value.read.pipe(Effect.orElseSucceed(() => null));
+        if (state === null || state.spaces.some((space) => space.id === spaceId)) return;
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: `No Space has the id ${spaceId}. List them with t3_space_list. No thread was created.`,
+        });
+      }),
   ),
   t3_thread_import: McpToolAccess.startsThreads(
     (input) => input,

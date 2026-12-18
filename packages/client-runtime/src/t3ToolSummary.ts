@@ -1597,6 +1597,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "space-list": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Checked Spaces ${{ count }} time`,
+                other: part`Checked Spaces ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to check Spaces ${{ count }} time`,
+                other: part`Tried to check Spaces ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "widget-set": {
       const count = selected.length;
       label = done

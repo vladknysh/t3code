@@ -6199,6 +6199,26 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Consultó los espacios ", ["count"], " vez"],
+        "other": ["Consultó los espacios ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó consultar los espacios ", ["count"], " vez"],
+        "other": ["Intentó consultar los espacios ", ["count"], " veces"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",

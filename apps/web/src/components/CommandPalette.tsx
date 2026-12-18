@@ -57,6 +57,7 @@ import {
   SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type Project,
+  SPACE_JUMP_KEYBINDING_COMMANDS,
   resolveEnvironmentMachineKind,
   type ScopedProjectRef,
 } from "@t3tools/contracts";
@@ -65,11 +66,14 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindowIcon,
   ArrowLeftIcon,
+  ArrowRightIcon,
   BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
+  CircleIcon,
+  CirclePlusIcon,
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
@@ -81,6 +85,7 @@ import {
   PaletteIcon,
   RotateCcwIcon,
   SettingsIcon,
+  InboxIcon,
   MonitorIcon,
   PinIcon,
   PinOffIcon,
@@ -91,6 +96,12 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
+import { readSidebarSpaces, useSidebarSpacesState } from "../hooks/sidebarSpacesStore";
+import {
+  createSidebarSpace,
+  stepSidebarSpace,
+  switchSidebarSpace,
+} from "./sidebar/useSidebarSpaces";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -505,6 +516,7 @@ function OpenCommandPaletteDialog(props: {
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const paneActionItems = usePaneActionItems();
+  const sidebarSpaces = useSidebarSpacesState();
   const { openChildSearch, setOpen } = props;
   const { environments } = useEnvironments();
   const setEnvironmentPinned = useSetEnvironmentPinned();
@@ -1678,6 +1690,57 @@ function OpenCommandPaletteDialog(props: {
       addonIcon: <SquarePenIcon className={ADDON_ICON_CLASS} />,
       groups: [{ value: NEW_THREAD_IN_GROUP, label: gt`Projects`, items: projectThreadItems }],
     });
+  }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:new-space",
+    searchTerms: ["space", "spaces", "workspace", "group", "context"],
+    title: gt`New Space…`,
+    icon: <CirclePlusIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      createSidebarSpace(gt`Space ${{ number: readSidebarSpaces().spaces.length + 1 }}`);
+    },
+  });
+
+  if (sidebarSpaces.spaces.length > 0) {
+    actionItems.push({
+      kind: "action",
+      value: "action:space:inbox",
+      searchTerms: ["space", "spaces", "inbox"],
+      title: gt`Go to Inbox`,
+      icon: <InboxIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "spaces.inbox",
+      run: async () => switchSidebarSpace("inbox"),
+    });
+    sidebarSpaces.spaces.forEach((space, index) => {
+      const shortcutCommand = SPACE_JUMP_KEYBINDING_COMMANDS[index];
+      actionItems.push({
+        kind: "action",
+        value: `action:space:${space.id}`,
+        searchTerms: ["space", "spaces", space.name],
+        title: gt`Go to ${{ name: space.name }}`,
+        icon: <CircleIcon className={ITEM_ICON_CLASS} />,
+        ...(shortcutCommand === undefined ? {} : { shortcutCommand }),
+        run: async () => switchSidebarSpace(space.id),
+      });
+    });
+    for (const direction of [1, -1] as const) {
+      actionItems.push({
+        kind: "action",
+        value: `action:space-step:${direction}`,
+        searchTerms: ["space", "spaces", direction === 1 ? "next" : "previous"],
+        title: direction === 1 ? gt`Next Space` : gt`Previous Space`,
+        icon:
+          direction === 1 ? (
+            <ArrowRightIcon className={ITEM_ICON_CLASS} />
+          ) : (
+            <ArrowLeftIcon className={ITEM_ICON_CLASS} />
+          ),
+        shortcutCommand: direction === 1 ? "spaces.next" : "spaces.previous",
+        run: async () => stepSidebarSpace(direction),
+      });
+    }
   }
 
   if (scratchTargetEnvironmentId !== null) {

@@ -7,6 +7,7 @@ import {
   MAX_WHEN_EXPRESSION_DEPTH,
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
   type ResolvedKeybindingRule,
+  SPACE_JUMP_KEYBINDING_COMMANDS,
   type ResolvedKeybindingsConfig,
   THREAD_JUMP_KEYBINDING_COMMANDS,
 } from "@t3tools/contracts";
@@ -192,6 +193,18 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
     command,
     when: "modelPickerOpen && isDesktop",
   })),
+  // Spaces use Ctrl on macOS and Alt elsewhere, so the Mod+digit thread jumps keep their keys.
+  ...SPACE_JUMP_KEYBINDING_COMMANDS.flatMap((command, index) => [
+    { key: `ctrl+${index + 1}`, command, when: "isMac && !terminalFocus" },
+    // Desktop only: browsers on Linux and Windows use Alt+digit for tabs.
+    { key: `alt+${index + 1}`, command, when: "!isMac && isDesktop && !terminalFocus" },
+  ]),
+  { key: "ctrl+0", command: "spaces.inbox", when: "isMac && !terminalFocus" },
+  { key: "alt+0", command: "spaces.inbox", when: "!isMac && isDesktop && !terminalFocus" },
+  { key: "ctrl+alt+]", command: "spaces.next", when: "isMac && !terminalFocus" },
+  { key: "ctrl+alt+[", command: "spaces.previous", when: "isMac && !terminalFocus" },
+  { key: "alt+]", command: "spaces.next", when: "!isMac && !terminalFocus" },
+  { key: "alt+[", command: "spaces.previous", when: "!isMac && !terminalFocus" },
   { key: "c", command: "usage.cost", when: "usagePageOpen" },
   { key: "t", command: "usage.tokens", when: "usagePageOpen" },
   { key: "l", command: "usage.limits", when: "usagePageOpen" },

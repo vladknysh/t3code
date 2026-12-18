@@ -5895,6 +5895,10 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [["count", "plural", { "other": ["스페이스 ", ["count"], "회 확인함"] }]],
+  "a9ef60086f431e01": [
+    ["count", "plural", { "other": ["스페이스 확인 ", ["count"], "회 시도함"] }]
+  ],
   "bc21d23c12125114": [
     [
       "count",

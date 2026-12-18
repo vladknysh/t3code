@@ -75,6 +75,17 @@ While the setting is off for a machine, its threads list as normal threads on ev
 
 Mobile cannot start a thread in a group, drag threads, add several selected threads to a group, or pin, settle, or snooze a whole group; use web or desktop for those. Threads on a machine with an older server cannot join a group until you update it. Rename and ungroup do not reach archived threads, or older settled threads this device has not loaded.
 
+### Spaces
+
+A Space is a named, colored filter for the sidebar, such as **Work** or **Home**. Create one with **New Space…** in the project scope menu or the command palette. The dots above the thread list switch between your Spaces and the **Inbox**, which holds threads in no Space. Right-click a dot to rename, recolor, move, or delete a Space; **Undo** in the toast brings a deleted Space back.
+
+- **Where a thread shows**: In the Space you moved it to, else in its parent thread's Space, else in its project's default Space, else in the Inbox. A new thread lands in the Space you are looking at.
+- **Projects**: Add a project to a Space, or make the Space its default, from the project's menu.
+- **Switch** (web/desktop): `ctrl+1`…`ctrl+9` on macOS (`alt+1`…`alt+9` on Windows and Linux desktop) jump to a Space, `ctrl+0` (`alt+0`) to the Inbox, and `ctrl+alt+]` / `ctrl+alt+[` (`alt+]` / `alt+[`) step through them. The command palette lists **Go to** each Space, **Go to Inbox**, **Next Space**, and **Previous Space** with their shortcuts.
+- **Environment filter**: Hiding environments narrows the Space you are in and shows **Filtered** next to the dots; click it to show all environments again. The dots' attention marks still count every environment.
+- **Sync**: Spaces are stored on your primary machine and sync to every device connected to it. Which Space you are looking at stays per device.
+- **Ask an agent**: Agents can list Spaces, create, change, and delete them, add projects, move threads, and switch the Space your open apps show. A thread an agent starts lands in the agent's Space unless it picks another.
+
 ### Group threads by project (beta)
 
 Enable **Settings → Labs → Boring sidebar (group by project)** on web, desktop, or mobile (per device) to group active threads into collapsible project folders. Pinned threads stay above; Snoozed and Settled stay below. In this mode, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works). On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project chosen.

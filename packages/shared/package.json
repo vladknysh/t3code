@@ -74,6 +74,10 @@
       "types": "./src/sidebarRowLayout.ts",
       "import": "./src/sidebarRowLayout.ts"
     },
+    "./sidebarSpaces": {
+      "types": "./src/sidebarSpaces.ts",
+      "import": "./src/sidebarSpaces.ts"
+    },
     "./themeCss": {
       "types": "./src/themeCss.ts",
       "import": "./src/themeCss.ts"

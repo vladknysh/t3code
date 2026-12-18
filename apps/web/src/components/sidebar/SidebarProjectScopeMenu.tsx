@@ -6,7 +6,14 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
+import {
+  CheckIcon,
+  CirclePlusIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  ListFilterIcon,
+  SettingsIcon,
+} from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -41,6 +48,7 @@ import { TooltipScrollDismissArea } from "../ui/tooltip";
 import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
 
 const ALL_PROJECTS_SCOPE_VALUE = "all";
+const NEW_SPACE_ITEM_VALUE = "new-space";
 
 const EMPTY_PROJECT_GROUP_MAP: ReadonlyMap<string, SidebarProjectSnapshot> = new Map();
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
@@ -80,6 +88,10 @@ export interface SidebarProjectScopeMenuProps {
   readonly onToggleProjectScopeKey: (key: string) => void;
   readonly onOpenProjectSettings: (projectGroup: SidebarProjectSnapshot) => void;
   readonly onOpenAddProject: () => void;
+  /** A Space is being shown, so no project scope is selected, not even "All projects". */
+  readonly spaceActive: boolean;
+  /** Offered here until the first Space exists; then the Spaces row has its own "+". */
+  readonly onNewSpace: (() => void) | null;
 }
 
 /**
@@ -101,6 +113,8 @@ export function SidebarProjectScopeMenu({
   onToggleProjectScopeKey,
   onOpenProjectSettings,
   onOpenAddProject,
+  spaceActive,
+  onNewSpace,
 }: SidebarProjectScopeMenuProps) {
   const gt = useGT();
   const selected = environments.filter(
@@ -142,6 +156,7 @@ export function SidebarProjectScopeMenu({
   // without allocating row maps or search sets.
   const baseKeys: readonly string[] = [
     ADD_PROJECT_SCOPE_ITEM_VALUE,
+    ...(onNewSpace ? [NEW_SPACE_ITEM_VALUE] : []),
     ALL_PROJECTS_SCOPE_VALUE,
     ...scopeGroups.map((project) => project.projectKey),
   ];
@@ -157,7 +172,7 @@ export function SidebarProjectScopeMenu({
     : EMPTY_STRING_SET;
 
   const selectedKey =
-    projectScopeKeys.length > 1
+    projectScopeKeys.length > 1 || spaceActive
       ? null
       : (orderedKeys.find((key) => key === (projectScopeKeys[0] ?? ALL_PROJECTS_SCOPE_VALUE)) ??
         ALL_PROJECTS_SCOPE_VALUE);
@@ -170,7 +185,11 @@ export function SidebarProjectScopeMenu({
     !hasPopupContent || normalizedQuery.length === 0
       ? orderedKeys
       : orderedKeys.filter((key) => {
-          if (key === ALL_PROJECTS_SCOPE_VALUE || key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+          if (
+            key === ALL_PROJECTS_SCOPE_VALUE ||
+            key === ADD_PROJECT_SCOPE_ITEM_VALUE ||
+            key === NEW_SPACE_ITEM_VALUE
+          ) {
             return false;
           }
           const project = projectGroupByScopeKey.get(key);
@@ -182,6 +201,7 @@ export function SidebarProjectScopeMenu({
 
   const labelForKey = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) return gt`Add project`;
+    if (key === NEW_SPACE_ITEM_VALUE) return gt`New Space…`;
     if (key === ALL_PROJECTS_SCOPE_VALUE) return gt`All projects`;
     return projectGroupByScopeKey.get(key)?.displayName ?? key;
   };
@@ -206,6 +226,11 @@ export function SidebarProjectScopeMenu({
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
       dispatchMenu({ type: "open-changed", open: false });
       onOpenAddProject();
+      return;
+    }
+    if (key === NEW_SPACE_ITEM_VALUE) {
+      dispatchMenu({ type: "open-changed", open: false });
+      onNewSpace?.();
       return;
     }
     if (key === ALL_PROJECTS_SCOPE_VALUE) {
@@ -256,6 +281,7 @@ export function SidebarProjectScopeMenu({
         if (!key) return;
         if (
           key !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
+          key !== NEW_SPACE_ITEM_VALUE &&
           key !== ALL_PROJECTS_SCOPE_VALUE &&
           eventDetails.event instanceof MouseEvent &&
           eventDetails.event.shiftKey
@@ -380,7 +406,7 @@ export function SidebarProjectScopeMenu({
           aria-label={gt`Projects`}
           renderItem={(key, index) => {
             const label = labelForKey(key);
-            if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+            if (key === ADD_PROJECT_SCOPE_ITEM_VALUE || key === NEW_SPACE_ITEM_VALUE) {
               return (
                 <ComboboxItem
                   key={key}
@@ -390,7 +416,11 @@ export function SidebarProjectScopeMenu({
                   hideIndicator
                   value={key}
                 >
-                  <FolderPlusIcon className="size-4 shrink-0" />
+                  {key === NEW_SPACE_ITEM_VALUE ? (
+                    <CirclePlusIcon className="size-4 shrink-0" />
+                  ) : (
+                    <FolderPlusIcon className="size-4 shrink-0" />
+                  )}
                   <span className="min-w-0 truncate text-sm">{label}</span>
                   {/* Keeps "Add project" as tall as the project rows. */}
                   <span className="ml-auto size-7 shrink-0 sm:size-6" />
@@ -400,7 +430,7 @@ export function SidebarProjectScopeMenu({
             const project = projectGroupByScopeKey.get(key) ?? null;
             const isSelected = project
               ? projectScopeKeySet.has(key)
-              : projectScopeKeys.length === 0;
+              : projectScopeKeys.length === 0 && !spaceActive;
             return (
               <ComboboxItem
                 key={key}

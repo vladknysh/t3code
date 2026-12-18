@@ -457,6 +457,9 @@ import {
   ListTextGeneratorModelsInput,
   ListTextGeneratorModelsResult,
   TextGeneratorError,
+  SidebarSpacesError,
+  SidebarSpacesOperation,
+  SidebarSpacesUpdateResult,
 } from "./settings.ts";
 import {
   WorkflowAnswerInput,
@@ -727,6 +730,7 @@ export const WS_METHODS = {
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
   forkGateStatus: "forkGate.status",
   forkGateRelease: "forkGate.release",
+  sidebarSpacesUpdate: "sidebarSpaces.update",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2755,6 +2759,12 @@ const WsForkGateReleaseRpc = Rpc.make(WS_METHODS.forkGateRelease, {
   error: Schema.Union([ForkGateError, EnvironmentAuthorizationError]),
 });
 
+const WsSidebarSpacesUpdateRpc = Rpc.make(WS_METHODS.sidebarSpacesUpdate, {
+  payload: SidebarSpacesOperation,
+  success: SidebarSpacesUpdateResult,
+  error: Schema.Union([SidebarSpacesError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2920,6 +2930,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsHomeWidgetsApplyEditsRpc,
   WsForkGateStatusRpc,
   WsForkGateReleaseRpc,
+  WsSidebarSpacesUpdateRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

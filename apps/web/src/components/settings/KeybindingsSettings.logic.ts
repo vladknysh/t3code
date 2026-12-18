@@ -274,6 +274,7 @@ const KEYBINDING_GROUPS = [
     prefixes: [
       "navigation",
       "sidebar",
+      "spaces",
       "rightPanel",
       "commandPalette",
       "filePicker",
@@ -639,6 +640,9 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "pane.previousTab": msg("Pane: Previous Tab"),
   "pane.closeTab": msg("Pane: Close Tab"),
   "pane.jumpToAttention": msg("Pane: Jump to Thread Needing Attention"),
+  "spaces.inbox": msg("Spaces: Go to Inbox"),
+  "spaces.next": msg("Spaces: Next"),
+  "spaces.previous": msg("Spaces: Previous"),
 };
 
 // Whole labels: search titles keep the encoded message, which cannot nest another one.
@@ -674,6 +678,9 @@ export function commandLabel(
   const raw = String(command);
   if (raw.startsWith("thread.jump.")) {
     return resolve(msg`Thread: Jump: ${{ n: raw.slice("thread.jump.".length) }}`);
+  }
+  if (raw.startsWith("spaces.jump.")) {
+    return resolve(msg`Spaces: Jump: ${{ n: raw.slice("spaces.jump.".length) }}`);
   }
   if (raw.startsWith("modelPicker.jump.")) {
     return resolve(msg`Model Picker: Jump: ${{ n: raw.slice("modelPicker.jump.".length) }}`);

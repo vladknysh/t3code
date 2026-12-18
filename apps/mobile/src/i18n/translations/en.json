@@ -6099,6 +6099,26 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Spaces ", ["count"], " time"],
+        "other": ["Checked Spaces ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Spaces ", ["count"], " time"],
+        "other": ["Tried to check Spaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",

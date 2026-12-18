@@ -23944,5 +23944,68 @@
         "other": ["Tentou avançar builds do fork ", ["count"], " vezes"]
       }
     ]
-  ]
+  ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Verificou os espaços ", ["count"], " vez"],
+        "other": ["Verificou os espaços ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou verificar os espaços ", ["count"], " vez"],
+        "other": ["Tentou verificar os espaços ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "82a2c724f32f0adc": "Espaços não salvos",
+  "8056d7329c66e889": "O servidor não aceitou a alteração. Tente novamente quando ele estiver acessível.",
+  "05408ed28b9b8cb0": "Novo espaço…",
+  "16a8373d078b4de8": ["Espaço ", ["number"]],
+  "7dc9638869c0bad7": "Ir para a caixa de entrada",
+  "0856e7e2cfcf77fc": ["Ir para ", ["name"]],
+  "3fb09e22358115a2": "Próximo espaço",
+  "26c5a75edb059233": "Espaço anterior",
+  "038484a8387cc75a": "Espaços: ir para a caixa de entrada",
+  "616d21c26c3aa9c8": "Espaços: próximo",
+  "493dcdfc0c4064e8": "Espaços: anterior",
+  "e2a0b4d9beef032f": ["Espaços: ir para: ", ["n"]],
+  "f78df56be9c317a2": "Azul",
+  "f8a8d8d2a14b9a50": "Violeta",
+  "70fa0f2b9aad63ad": "Rosa",
+  "fdc11021c5b6394b": "Vermelho",
+  "c97d5420b0e8e85c": "Laranja",
+  "cc35fd299c0eb064": "Amarelo",
+  "2643d950f242d2e4": "Verde",
+  "0663e99c088defbd": "Cinza",
+  "e6d6aec35f5c283d": ["Caixa de entrada (", ["shortcut"], ")"],
+  "d7fd5405856262ab": "Caixa de entrada",
+  "41f15351cf357553": "Espaços",
+  "ad4fdbb3ec94ff04": "Novo espaço",
+  "6693008059087eb0": "Alguns ambientes estão ocultos. Mostrar todos",
+  "3e3e41e4a8e19705": [["name"], " (", ["shortcut"], ")"],
+  "8383b103a48252b4": "Alterar cor",
+  "61af02ab993d4b8d": "Adicionar ou remover projetos…",
+  "14860e8cd952d1ca": "Mover para a esquerda",
+  "fd3cae74f96bbb15": "Mover para a direita",
+  "58b7232588b389fd": "Excluir espaço",
+  "7b4e4f1f7fe04710": "Nome do espaço",
+  "42c550438a206e01": "Cor",
+  "3159c4f6f80940f4": "Caixa de entrada",
+  "cace44c25b2529ad": "Filtrado",
+  "3a16e63273d7d383": "Projetos",
+  "72b81b76a3e063c0": "Ainda não há projetos.",
+  "be0780d280ca1c8a": "Excluir espaço",
+  "01a07a3e26c3af43": "Tornar padrão",
+  "54f7dace038a1165": [["name"], " excluído"],
+  "c763fe7f06487002": "Mover para o espaço",
+  "3197810b50fc57ee": "Seguir o padrão do projeto",
+  "4339a020c0d68ee7": ["Padrão: ", ["name"]]
 }

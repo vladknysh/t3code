@@ -134,6 +134,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.homeWidgetsApplyEdits]: "homeWidgets",
   [WS_METHODS.forkGateStatus]: "server",
   [WS_METHODS.forkGateRelease]: "server",
+  [WS_METHODS.sidebarSpacesUpdate]: "sidebarSpaces",
   [WS_METHODS.scheduledTasksUpsert]: "scheduledTasks",
   [WS_METHODS.scheduledTasksSetEnabled]: "scheduledTasks",
   [WS_METHODS.scheduledTasksDelete]: "scheduledTasks",

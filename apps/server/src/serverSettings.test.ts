@@ -270,6 +270,20 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("saves Spaces whose maps are still empty", () =>
+    Effect.gen(function* () {
+      const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
+      const sidebarSpaces = {
+        ...DEFAULT_SERVER_SETTINGS.sidebarSpaces,
+        spaces: [{ id: "space-work" as const, name: "Work", color: "blue", projectKeys: [] }],
+      };
+
+      const next = yield* serverSettings.updateSettings({ sidebarSpaces });
+
+      assert.deepEqual(next.sidebarSpaces, sidebarSpaces);
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("deep merges nested settings updates without dropping siblings", () =>
     Effect.gen(function* () {
       const serverSettings = yield* ServerSettingsModule.ServerSettingsService;

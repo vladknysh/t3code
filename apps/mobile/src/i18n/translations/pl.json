@@ -6587,6 +6587,30 @@
       }
     ]
   ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Sprawdzono przestrzenie ", ["count"], " raz"],
+        "few": ["Sprawdzono przestrzenie ", ["count"], " razy"],
+        "many": ["Sprawdzono przestrzenie ", ["count"], " razy"],
+        "other": ["Sprawdzono przestrzenie ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano sprawdzić przestrzenie ", ["count"], " raz"],
+        "few": ["Próbowano sprawdzić przestrzenie ", ["count"], " razy"],
+        "many": ["Próbowano sprawdzić przestrzenie ", ["count"], " razy"],
+        "other": ["Próbowano sprawdzić przestrzenie ", ["count"], " razy"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",

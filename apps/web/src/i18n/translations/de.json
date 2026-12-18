@@ -24006,5 +24006,68 @@
         "other": ["Versucht, Fork-Builds ", ["count"], "-mal weiterzugeben"]
       }
     ]
-  ]
+  ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Bereiche ", ["count"], "-mal geprüft"],
+        "other": ["Bereiche ", ["count"], "-mal geprüft"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Bereiche ", ["count"], "-mal zu prüfen versucht"],
+        "other": ["Bereiche ", ["count"], "-mal zu prüfen versucht"]
+      }
+    ]
+  ],
+  "82a2c724f32f0adc": "Bereiche nicht gespeichert",
+  "8056d7329c66e889": "Der Server hat die Änderung nicht übernommen. Versuche es erneut, sobald er erreichbar ist.",
+  "05408ed28b9b8cb0": "Neuer Bereich…",
+  "16a8373d078b4de8": ["Bereich ", ["number"]],
+  "7dc9638869c0bad7": "Zum Eingang",
+  "0856e7e2cfcf77fc": ["Zu ", ["name"], " wechseln"],
+  "3fb09e22358115a2": "Nächster Bereich",
+  "26c5a75edb059233": "Vorheriger Bereich",
+  "038484a8387cc75a": "Bereiche: Zum Eingang",
+  "616d21c26c3aa9c8": "Bereiche: Nächster",
+  "493dcdfc0c4064e8": "Bereiche: Vorheriger",
+  "e2a0b4d9beef032f": ["Bereiche: Springen: ", ["n"]],
+  "f78df56be9c317a2": "Blau",
+  "f8a8d8d2a14b9a50": "Violett",
+  "70fa0f2b9aad63ad": "Rosa",
+  "fdc11021c5b6394b": "Rot",
+  "c97d5420b0e8e85c": "Orange",
+  "cc35fd299c0eb064": "Gelb",
+  "2643d950f242d2e4": "Grün",
+  "0663e99c088defbd": "Grau",
+  "e6d6aec35f5c283d": ["Eingang (", ["shortcut"], ")"],
+  "d7fd5405856262ab": "Eingang",
+  "41f15351cf357553": "Bereiche",
+  "ad4fdbb3ec94ff04": "Neuer Bereich",
+  "6693008059087eb0": "Einige Umgebungen sind ausgeblendet. Alle anzeigen",
+  "3e3e41e4a8e19705": [["name"], " (", ["shortcut"], ")"],
+  "8383b103a48252b4": "Farbe ändern",
+  "61af02ab993d4b8d": "Projekte hinzufügen oder entfernen…",
+  "14860e8cd952d1ca": "Nach links",
+  "fd3cae74f96bbb15": "Nach rechts",
+  "58b7232588b389fd": "Bereich löschen",
+  "7b4e4f1f7fe04710": "Name des Bereichs",
+  "42c550438a206e01": "Farbe",
+  "3159c4f6f80940f4": "Eingang",
+  "cace44c25b2529ad": "Gefiltert",
+  "3a16e63273d7d383": "Projekte",
+  "72b81b76a3e063c0": "Noch keine Projekte.",
+  "be0780d280ca1c8a": "Bereich löschen",
+  "01a07a3e26c3af43": "Als Standard",
+  "54f7dace038a1165": [["name"], " gelöscht"],
+  "c763fe7f06487002": "In Bereich verschieben",
+  "3197810b50fc57ee": "Projektstandard folgen",
+  "4339a020c0d68ee7": ["Standard: ", ["name"]]
 }

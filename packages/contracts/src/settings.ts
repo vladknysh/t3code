@@ -432,6 +432,125 @@ export const VoiceTranscriptionDestination = Schema.Union([
 ]);
 export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination.Type;
 
+export const SidebarSpaceId = Schema.TemplateLiteral([Schema.Literal("space-"), Schema.String]);
+export type SidebarSpaceId = typeof SidebarSpaceId.Type;
+
+export const SidebarSpace = Schema.Struct({
+  id: SidebarSpaceId,
+  name: Schema.String,
+  // A swatch name. The client draws an unknown one as its first swatch, so a downgrade keeps the Space.
+  color: Schema.String,
+  // Machine project keys (`environmentId:projectId`). A sidebar project that groups several
+  // machines' copies is in the Space when any of its keys is. Keys of offline projects stay.
+  projectKeys: Schema.Array(Schema.String),
+});
+export type SidebarSpace = typeof SidebarSpace.Type;
+
+/** Sidebar Spaces, held by the server so every client sees the same ones. A thread lives in its override, else its project's default Space, else the Inbox. */
+export const SidebarSpaces = Schema.Struct({
+  spaces: Schema.Array(SidebarSpace),
+  // Keyed by machine project key.
+  projectDefaults: Schema.Record(Schema.String, SidebarSpaceId),
+  // Keyed by scoped thread key. Null keeps the thread in the Inbox despite its project's default.
+  threadOverrides: Schema.Record(Schema.String, Schema.NullOr(SidebarSpaceId)),
+  // Legacy: the machine keys behind the sidebar keys earlier builds stored. The server folds
+  // them into machine keys on start and leaves this empty.
+  projectRefs: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
+});
+export type SidebarSpaces = typeof SidebarSpaces.Type;
+export const EMPTY_SIDEBAR_SPACES: SidebarSpaces = {
+  spaces: [],
+  projectDefaults: {},
+  threadOverrides: {},
+  projectRefs: {},
+};
+
+/** What a Space delete removed, enough for `restore` to put it back. */
+export const SidebarSpaceDeleted = Schema.Struct({
+  space: SidebarSpace,
+  // The Spaces after it at delete time, so undoing several deletes in any order keeps the order.
+  followingIds: Schema.Array(SidebarSpaceId),
+  projectDefaults: Schema.Record(Schema.String, SidebarSpaceId),
+  // Those projects' defaults right after the delete. Undo puts a default back only while it is
+  // still this one, so a default picked since then stays.
+  defaultsAfterDelete: Schema.Record(Schema.String, SidebarSpaceId).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
+  threadKeys: Schema.Array(Schema.String),
+});
+export type SidebarSpaceDeleted = typeof SidebarSpaceDeleted.Type;
+
+/** Where threads go: a Space, the Inbox, or back to their parent's or project's Space. */
+export const SidebarSpaceTarget = Schema.Union([
+  SidebarSpaceId,
+  Schema.Literals(["inbox", "inherit"]),
+]);
+export type SidebarSpaceTarget = typeof SidebarSpaceTarget.Type;
+
+/** What the sidebar shows: one Space, the Inbox, or everything with Spaces ignored. */
+export const SidebarSpaceView = Schema.Union([SidebarSpaceId, Schema.Literals(["inbox", "all"])]);
+export type SidebarSpaceView = typeof SidebarSpaceView.Type;
+
+/** An agent's request to show a view. Clients apply each `at` once, like an agent-set theme. */
+export const SidebarSpaceViewRequest = Schema.Struct({
+  view: SidebarSpaceView,
+  at: Schema.String.check(Schema.isMaxLength(64)),
+});
+export type SidebarSpaceViewRequest = typeof SidebarSpaceViewRequest.Type;
+
+const SpaceName = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80));
+// Scoped thread key. A placement needs no project: it is stored per thread.
+const SpaceThreadInput = Schema.Struct({ key: Schema.String });
+// A sidebar project's machine keys, all changed together.
+const SpaceProjectKeys = Schema.Array(Schema.String).check(Schema.isMinLength(1));
+
+/** One change to the Spaces, applied by the server on its latest state. */
+export const SidebarSpacesOperation = Schema.Union([
+  Schema.TaggedStruct("create", {
+    id: SidebarSpaceId,
+    name: SpaceName,
+    color: Schema.optionalKey(Schema.String),
+  }),
+  Schema.TaggedStruct("update", {
+    spaceId: SidebarSpaceId,
+    name: Schema.optionalKey(SpaceName),
+    color: Schema.optionalKey(Schema.String),
+  }),
+  Schema.TaggedStruct("reorder", { spaceId: SidebarSpaceId, index: Schema.Int }),
+  Schema.TaggedStruct("delete", { spaceId: SidebarSpaceId }),
+  Schema.TaggedStruct("restore", { deleted: SidebarSpaceDeleted }),
+  Schema.TaggedStruct("setProjectMembership", {
+    spaceId: SidebarSpaceId,
+    projectKeys: SpaceProjectKeys,
+    member: Schema.Boolean,
+  }),
+  Schema.TaggedStruct("setProjectDefault", {
+    spaceId: SidebarSpaceId,
+    projectKeys: SpaceProjectKeys,
+  }),
+  Schema.TaggedStruct("moveThreads", {
+    threads: Schema.Array(SpaceThreadInput),
+    to: SidebarSpaceTarget,
+  }),
+  Schema.TaggedStruct("placeNewThread", { view: SidebarSpaceView, thread: SpaceThreadInput }),
+  // A client's Spaces from before they lived on the server. Spaces whose names the server
+  // already has are left out.
+  Schema.TaggedStruct("importLocal", { state: SidebarSpaces }),
+]);
+export type SidebarSpacesOperation = typeof SidebarSpacesOperation.Type;
+
+export const SidebarSpacesUpdateResult = Schema.Struct({
+  deleted: Schema.optionalKey(SidebarSpaceDeleted),
+});
+export type SidebarSpacesUpdateResult = typeof SidebarSpacesUpdateResult.Type;
+
+export class SidebarSpacesError extends Schema.TaggedError<SidebarSpacesError>()(
+  "SidebarSpacesError",
+  { message: Schema.String },
+) {}
+
 export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
@@ -615,6 +734,9 @@ export const ClientSettingsSchema = Schema.Struct({
   ).pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   sidebarProjectSortOrder: SidebarProjectSortOrder.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_PROJECT_SORT_ORDER)),
+  ),
+  sidebarSpaces: SidebarSpaces.pipe(
+    Schema.withDecodingDefault(Effect.succeed(EMPTY_SIDEBAR_SPACES)),
   ),
   sidebarThreadSortOrder: SidebarThreadSortOrder.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_THREAD_SORT_ORDER)),
@@ -1667,6 +1789,13 @@ export const ServerSettings = Schema.Struct({
   defaultSidebarRowLayoutSetAt: Schema.String.check(Schema.isMaxLength(64)).pipe(
     Schema.withDecodingDefault(Effect.succeed("")),
   ),
+  /** Written only through `SidebarSpacesService`, which applies each change on the latest state. */
+  sidebarSpaces: SidebarSpaces.pipe(
+    Schema.withDecodingDefault(Effect.succeed(EMPTY_SIDEBAR_SPACES)),
+  ),
+  sidebarSpaceViewRequest: Schema.NullOr(SidebarSpaceViewRequest).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
   environmentIcon: ForwardCompatibleNullable(EnvironmentMachineKind).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -2416,6 +2545,8 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Record(Schema.String, Schema.Array(Schema.String)),
   ),
   defaultSidebarRowLayoutSetAt: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(64))),
+  sidebarSpaces: Schema.optionalKey(SidebarSpaces),
+  sidebarSpaceViewRequest: Schema.optionalKey(Schema.NullOr(SidebarSpaceViewRequest)),
   environmentIcon: Schema.optionalKey(Schema.NullOr(EnvironmentMachineKind)),
   environmentName: Schema.optionalKey(EnvironmentName),
   defaultThreadEnvMode: Schema.optionalKey(Schema.NullOr(ThreadEnvMode)),
@@ -2490,7 +2621,10 @@ export const ServerSettingsPatch = Schema.Struct({
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 
-/** Clients choose approvals through the request that offered them. Theme tools validate their defaults. */
+/**
+ * Clients choose approvals through the request that offered them. Theme tools validate their
+ * defaults. Spaces change through their own operations, so one client cannot overwrite another's.
+ */
 export const ClientServerSettingsPatch = ServerSettingsPatch.mapFields(
   Struct.omit([
     "rememberCodexMcpToolApproval",
@@ -2500,6 +2634,8 @@ export const ClientServerSettingsPatch = ServerSettingsPatch.mapFields(
     "defaultAppearanceSetAt",
     "defaultSidebarRowLayout",
     "defaultSidebarRowLayoutSetAt",
+    "sidebarSpaces",
+    "sidebarSpaceViewRequest",
   ]),
 );
 

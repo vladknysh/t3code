@@ -3,6 +3,7 @@ import { EnvironmentId, PullRequestMergeMethod } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
+import type { SpaceView } from "@t3tools/shared/sidebarSpaces";
 
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
 const isEnvironmentId = Schema.is(EnvironmentId);
@@ -31,6 +32,9 @@ export interface PersistedUiState {
   sidebarProjectScopeKeys?: string[];
   sidebarExcludedEnvironmentIds?: string[];
   pullRequestMergeMethod?: string;
+  sidebarSpaceView?: string;
+  sidebarSpaceLastThreadKeys?: Record<string, string>;
+  sidebarSpaceViewRequestAt?: string;
 }
 
 export interface UiProjectState {
@@ -38,6 +42,11 @@ export interface UiProjectState {
   projectOrder: string[];
   sidebarProjectScopeKeys: string[];
   sidebarExcludedEnvironmentIds: EnvironmentId[];
+  sidebarSpaceView: SpaceView;
+  /** The last thread opened in each Space view, restored when switching back to it. */
+  sidebarSpaceLastThreadKeys: Record<string, string>;
+  /** The newest agent request to switch the view that this device has applied. */
+  sidebarSpaceViewRequestAt: string;
 }
 
 export interface UiThreadState {
@@ -60,6 +69,9 @@ const initialState: UiState = {
   projectOrder: [],
   sidebarProjectScopeKeys: [],
   sidebarExcludedEnvironmentIds: [],
+  sidebarSpaceView: "inbox",
+  sidebarSpaceLastThreadKeys: {},
+  sidebarSpaceViewRequestAt: "",
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
@@ -91,6 +103,22 @@ function sanitizeBooleanRecord(value: unknown): Record<string, boolean> {
   return Object.fromEntries(
     Object.entries(value).filter(
       (entry): entry is [string, boolean] => entry[0].length > 0 && typeof entry[1] === "boolean",
+    ),
+  );
+}
+
+function sanitizeSpaceView(value: unknown): SpaceView {
+  if (value === "all" || value === "inbox") return value;
+  return typeof value === "string" && value.startsWith("space-")
+    ? (value as `space-${string}`)
+    : "inbox";
+}
+
+function sanitizeStringRecord(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].length > 0,
     ),
   );
 }
@@ -154,6 +182,9 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
+    sidebarSpaceView: sanitizeSpaceView(parsed.sidebarSpaceView),
+    sidebarSpaceLastThreadKeys: sanitizeStringRecord(parsed.sidebarSpaceLastThreadKeys),
+    sidebarSpaceViewRequestAt: sanitizeOptionalKey(parsed.sidebarSpaceViewRequestAt) ?? "",
   };
 }
 
@@ -207,6 +238,9 @@ export function persistState(state: UiState): boolean {
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
+        sidebarSpaceView: state.sidebarSpaceView,
+        sidebarSpaceLastThreadKeys: state.sidebarSpaceLastThreadKeys,
+        sidebarSpaceViewRequestAt: state.sidebarSpaceViewRequestAt,
       } satisfies PersistedUiState),
     );
   } catch {
@@ -453,6 +487,15 @@ useUiStateStore.subscribe((state, previous) => {
   }
   if (state.pullRequestMergeMethod !== previous.pullRequestMergeMethod) {
     pendingPreferences.pullRequestMergeMethod = state.pullRequestMergeMethod;
+  }
+  if (state.sidebarSpaceView !== previous.sidebarSpaceView) {
+    pendingPreferences.sidebarSpaceView = state.sidebarSpaceView;
+  }
+  if (state.sidebarSpaceLastThreadKeys !== previous.sidebarSpaceLastThreadKeys) {
+    pendingPreferences.sidebarSpaceLastThreadKeys = state.sidebarSpaceLastThreadKeys;
+  }
+  if (state.sidebarSpaceViewRequestAt !== previous.sidebarSpaceViewRequestAt) {
+    pendingPreferences.sidebarSpaceViewRequestAt = state.sidebarSpaceViewRequestAt;
   }
   debouncedPersistState.maybeExecute(state);
 });

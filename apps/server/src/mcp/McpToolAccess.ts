@@ -347,16 +347,22 @@ export const either = <P, A, E, R, A2, E2, R2>(
 /**
  * `declaration`, whose result from a linked environment then goes through
  * `forwarded` here, for what this environment records about the call.
+ * `precheck` runs first on both routes, for arguments that name something here.
  */
 export const afterForwarding = <P, A, E, R, E2, R2>(
   declaration: Declaration<(params: P) => Effect.Effect<A, E, R>>,
   forwarded: Forwarded<P, A, E2, R2>,
-) =>
-  declare(
-    checkedHandler(declaration) as (params: P) => Effect.Effect<A, E | E2, R | R2>,
-    remoteCheckOf(declaration) as RemoteCheck<P> | undefined,
+  precheck?: RemoteCheck<P>,
+) => {
+  const handle = checkedHandler(declaration) as (params: P) => Effect.Effect<A, E | E2, R | R2>;
+  const remote = remoteCheckOf(declaration) as RemoteCheck<P> | undefined;
+  if (precheck === undefined) return declare(handle, remote, forwarded);
+  return declare(
+    (params: P) => Effect.andThen(precheck(params), handle(params)),
+    remote === undefined ? undefined : (params) => Effect.andThen(precheck(params), remote(params)),
     forwarded,
   );
+};
 
 const fullAccessRequired =
   "Changing projects or environment settings needs a live full-access/default calling thread or a full-access client.";

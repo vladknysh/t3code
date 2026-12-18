@@ -23762,5 +23762,68 @@
         "other": ["Försökte flytta fram fork-byggen ", ["count"], " gånger"]
       }
     ]
-  ]
+  ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kontrollerade utrymmen ", ["count"], " gång"],
+        "other": ["Kontrollerade utrymmen ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte kontrollera utrymmen ", ["count"], " gång"],
+        "other": ["Försökte kontrollera utrymmen ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "82a2c724f32f0adc": "Utrymmena sparades inte",
+  "8056d7329c66e889": "Servern tog inte emot ändringen. Försök igen när den går att nå.",
+  "05408ed28b9b8cb0": "Nytt utrymme…",
+  "16a8373d078b4de8": ["Utrymme ", ["number"]],
+  "7dc9638869c0bad7": "Gå till inkorgen",
+  "0856e7e2cfcf77fc": ["Gå till ", ["name"]],
+  "3fb09e22358115a2": "Nästa utrymme",
+  "26c5a75edb059233": "Föregående utrymme",
+  "038484a8387cc75a": "Utrymmen: gå till inkorgen",
+  "616d21c26c3aa9c8": "Utrymmen: nästa",
+  "493dcdfc0c4064e8": "Utrymmen: föregående",
+  "e2a0b4d9beef032f": ["Utrymmen: hoppa: ", ["n"]],
+  "f78df56be9c317a2": "Blå",
+  "f8a8d8d2a14b9a50": "Violett",
+  "70fa0f2b9aad63ad": "Rosa",
+  "fdc11021c5b6394b": "Röd",
+  "c97d5420b0e8e85c": "Orange",
+  "cc35fd299c0eb064": "Gul",
+  "2643d950f242d2e4": "Grön",
+  "0663e99c088defbd": "Grå",
+  "e6d6aec35f5c283d": ["Inkorg (", ["shortcut"], ")"],
+  "d7fd5405856262ab": "Inkorg",
+  "41f15351cf357553": "Utrymmen",
+  "ad4fdbb3ec94ff04": "Nytt utrymme",
+  "6693008059087eb0": "Vissa miljöer är dolda. Visa alla",
+  "3e3e41e4a8e19705": [["name"], " (", ["shortcut"], ")"],
+  "8383b103a48252b4": "Ändra färg",
+  "61af02ab993d4b8d": "Lägg till eller ta bort projekt…",
+  "14860e8cd952d1ca": "Flytta åt vänster",
+  "fd3cae74f96bbb15": "Flytta åt höger",
+  "58b7232588b389fd": "Ta bort utrymme",
+  "7b4e4f1f7fe04710": "Utrymmets namn",
+  "42c550438a206e01": "Färg",
+  "3159c4f6f80940f4": "Inkorg",
+  "cace44c25b2529ad": "Filtrerat",
+  "3a16e63273d7d383": "Projekt",
+  "72b81b76a3e063c0": "Inga projekt än.",
+  "be0780d280ca1c8a": "Ta bort utrymme",
+  "01a07a3e26c3af43": "Gör till standard",
+  "54f7dace038a1165": ["Tog bort ", ["name"]],
+  "c763fe7f06487002": "Flytta till utrymme",
+  "3197810b50fc57ee": "Följ projektets standard",
+  "4339a020c0d68ee7": ["Standard: ", ["name"]]
 }

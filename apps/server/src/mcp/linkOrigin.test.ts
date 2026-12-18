@@ -55,6 +55,7 @@ import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as SidebarSpaces from "../sidebarSpaces.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import * as SpawnGroup from "./spawnGroup.ts";
@@ -112,6 +113,7 @@ const makeTestLayer = () => {
     Layer.provide(FetchHttpClient.layer),
   );
   const layerSupport = McpToolkitSupport.layerMcpToolkitSupport.pipe(
+    Layer.provideMerge(SidebarSpaces.layer),
     Layer.provideMerge(layerPeers),
     Layer.provideMerge(layerOrchestration),
     Layer.provideMerge(layerSecrets),
@@ -189,6 +191,7 @@ const makeTestLayer = () => {
     McpHttpServer.layerOrchestratorToolkit,
     McpHttpServer.layerThreadToolkit,
     McpHttpServer.layerProjectRegistration,
+    McpHttpServer.layerSpaceToolkit,
   ).pipe(
     Layer.provide(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
@@ -459,6 +462,47 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       // Reads are not fenced.
       const read = yield* call(laptop, "t3_thread_read", { threadId: users });
       assert.equal(read.isError, false);
+    }),
+  );
+
+  it.effect("Spaces: a link below full access reads them; changing them needs full access", () =>
+    Effect.gen(function* () {
+      const users = yield* usersOwnThread;
+      const ownLaunch = yield* launch(laptop, "The laptop's for Spaces");
+      const created = yield* call(claudeCode, "t3_space_update", { name: "Work" });
+      assert.equal(created.isError, false, JSON.stringify(created.content));
+      const { spaceId } = created.structuredContent as { spaceId: string };
+
+      const listed = yield* call(laptop, "t3_space_list", {});
+      assert.equal(listed.isError, false, JSON.stringify(listed.content));
+      assert.equal(
+        (listed.structuredContent as { environmentId: string }).environmentId,
+        laptop.environmentId,
+      );
+      for (const [name, args] of [
+        ["t3_space_update", { spaceId, name: "Renamed" }],
+        ["t3_space_projects", { spaceId, projectIds: [projectId], action: "add" }],
+        ["t3_space_switch", { to: spaceId }],
+      ] as const) {
+        assert.equal(failureCode(yield* call(laptop, name, args)), "capability_denied", name);
+      }
+      // Moving threads follows thread access: the link's own, not the user's.
+      const move = (threadIds: readonly ThreadId[]) =>
+        call(laptop, "t3_space_move_threads", { threadIds, to: spaceId });
+      assert.equal(failureCode(yield* move([users])), "capability_denied");
+      assert.equal((yield* move([ownLaunch])).isError, false);
+
+      // A launch names a Space that exists, or starts nothing.
+      const unknown = yield* call(claudeCode, "t3_thread_launch", {
+        projectId,
+        title: "Into no Space",
+        modelSelection: { instanceId, model: "gpt-5" },
+        spaceId: "space-missing",
+      });
+      assert.equal(failureCode(unknown), "invalid_request");
+      const placed = yield* launch(claudeCode, "Into Work", { spaceId });
+      const spaces = yield* (yield* SidebarSpaces.SidebarSpacesService).read;
+      assert.equal(spaces.threadOverrides[`${claudeCode.environmentId}:${placed}`], spaceId);
     }),
   );
 

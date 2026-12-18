@@ -24049,5 +24049,68 @@
         "other": ["Tentatives d’avancer des builds du fork ", ["count"], " fois"]
       }
     ]
-  ]
+  ],
+  "a9a1abc7b93d9e2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Espaces vérifiés ", ["count"], " fois"],
+        "other": ["Espaces vérifiés ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "a9ef60086f431e01": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de vérification des espaces ", ["count"], " fois"],
+        "other": ["Tentative de vérification des espaces ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "82a2c724f32f0adc": "Espaces non enregistrés",
+  "8056d7329c66e889": "Le serveur n’a pas pris en compte la modification. Réessayez quand il sera joignable.",
+  "05408ed28b9b8cb0": "Nouvel espace…",
+  "16a8373d078b4de8": ["Espace ", ["number"]],
+  "7dc9638869c0bad7": "Aller à la boîte de réception",
+  "0856e7e2cfcf77fc": ["Aller à ", ["name"]],
+  "3fb09e22358115a2": "Espace suivant",
+  "26c5a75edb059233": "Espace précédent",
+  "038484a8387cc75a": "Espaces : aller à la boîte de réception",
+  "616d21c26c3aa9c8": "Espaces : suivant",
+  "493dcdfc0c4064e8": "Espaces : précédent",
+  "e2a0b4d9beef032f": ["Espaces : aller à : ", ["n"]],
+  "f78df56be9c317a2": "Bleu",
+  "f8a8d8d2a14b9a50": "Violet",
+  "70fa0f2b9aad63ad": "Rose",
+  "fdc11021c5b6394b": "Rouge",
+  "c97d5420b0e8e85c": "Orange",
+  "cc35fd299c0eb064": "Jaune",
+  "2643d950f242d2e4": "Vert",
+  "0663e99c088defbd": "Gris",
+  "e6d6aec35f5c283d": ["Boîte de réception (", ["shortcut"], ")"],
+  "d7fd5405856262ab": "Boîte de réception",
+  "41f15351cf357553": "Espaces",
+  "ad4fdbb3ec94ff04": "Nouvel espace",
+  "6693008059087eb0": "Certains environnements sont masqués. Tout afficher",
+  "3e3e41e4a8e19705": [["name"], " (", ["shortcut"], ")"],
+  "8383b103a48252b4": "Changer la couleur",
+  "61af02ab993d4b8d": "Ajouter ou retirer des projets…",
+  "14860e8cd952d1ca": "Déplacer à gauche",
+  "fd3cae74f96bbb15": "Déplacer à droite",
+  "58b7232588b389fd": "Supprimer l’espace",
+  "7b4e4f1f7fe04710": "Nom de l’espace",
+  "42c550438a206e01": "Couleur",
+  "3159c4f6f80940f4": "Boîte de réception",
+  "cace44c25b2529ad": "Filtré",
+  "3a16e63273d7d383": "Projets",
+  "72b81b76a3e063c0": "Aucun projet pour l’instant.",
+  "be0780d280ca1c8a": "Supprimer l’espace",
+  "01a07a3e26c3af43": "Par défaut",
+  "54f7dace038a1165": [["name"], " supprimé"],
+  "c763fe7f06487002": "Déplacer vers un espace",
+  "3197810b50fc57ee": "Suivre le défaut du projet",
+  "4339a020c0d68ee7": ["Par défaut : ", ["name"]]
 }
