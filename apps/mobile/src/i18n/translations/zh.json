@@ -13387,5 +13387,11 @@
         "other": ["Tried to arrange panes ", ["count"], " times"]
       }
     ]
-  ]
+  ],
+  "ca5369ed5d2b7603": [["count", "plural", { "other": ["已检查分支发布闸门 ", ["count"], " 次"] }]],
+  "cfa1a489ee9ae147": [
+    ["count", "plural", { "other": ["尝试检查分支发布闸门 ", ["count"], " 次"] }]
+  ],
+  "4f0f4a321558d265": [["count", "plural", { "other": ["已推进分支构建 ", ["count"], " 次"] }]],
+  "a51d4a5274ea1d97": [["count", "plural", { "other": ["尝试推进分支构建 ", ["count"], " 次"] }]]
 }

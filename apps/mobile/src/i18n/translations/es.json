@@ -14566,5 +14566,45 @@
         "other": ["Tried to arrange panes ", ["count"], " times"]
       }
     ]
+  ],
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Revisó la puerta de publicación del fork ", ["count"], " vez"],
+        "other": ["Revisó la puerta de publicación del fork ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó revisar la puerta de publicación del fork ", ["count"], " vez"],
+        "other": ["Intentó revisar la puerta de publicación del fork ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Avanzó una compilación del fork ", ["count"], " vez"],
+        "other": ["Avanzó compilaciones del fork ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó avanzar una compilación del fork ", ["count"], " vez"],
+        "other": ["Intentó avanzar compilaciones del fork ", ["count"], " veces"]
+      }
+    ]
   ]
 }

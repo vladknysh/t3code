@@ -13712,5 +13712,15 @@
         "other": ["Tried to arrange panes ", ["count"], " times"]
       }
     ]
+  ],
+  "ca5369ed5d2b7603": [
+    ["count", "plural", { "other": ["포크 릴리스 게이트 ", ["count"], "회 확인함"] }]
+  ],
+  "cfa1a489ee9ae147": [
+    ["count", "plural", { "other": ["포크 릴리스 게이트 확인 ", ["count"], "회 시도함"] }]
+  ],
+  "4f0f4a321558d265": [["count", "plural", { "other": ["포크 빌드 ", ["count"], "회 진행함"] }]],
+  "a51d4a5274ea1d97": [
+    ["count", "plural", { "other": ["포크 빌드 진행 ", ["count"], "회 시도함"] }]
   ]
 }

@@ -1,3 +1,4 @@
+import { useCommandPaletteForkGateItem } from "./CommandPaletteForkGateItem";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -670,6 +671,7 @@ function OpenCommandPaletteDialog(props: {
     activeThread ? scopeThreadRef(activeThread.environmentId, activeThread.id) : null,
   );
   const { changeThemeItem, changeAppearanceItem, themeEditorItem } = useCommandPaletteThemeItems();
+  const forkGateItem = useCommandPaletteForkGateItem();
   const portForwardItem = useCommandPalettePortForwardItem({
     activeThread: activeThread ?? null,
     query: deferredQuery,
@@ -1769,6 +1771,7 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  if (forkGateItem) actionItems.push(forkGateItem);
   if (portForwardItem) actionItems.push(portForwardItem);
 
   const promptLinkTarget = paletteRouteTarget

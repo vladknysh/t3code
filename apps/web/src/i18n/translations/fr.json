@@ -23980,5 +23980,74 @@
   "d251be30c475ce08": "Terminé, non lu",
   "ff1728d6a7065373": "En cours",
   "5b3752cf54f9e2a0": "Aucun agent ne travaille, et rien ne vous attend.",
-  "58a73944b6c081e2": "Compte toutes les machines, même quand la barre latérale est filtrée."
+  "58a73944b6c081e2": "Compte toutes les machines, même quand la barre latérale est filtrée.",
+  "8d4ef168075d609b": "Installer le build approuvé du fork sur toutes les machines",
+  "15c0fdb1423b9698": "Vérifier le build du fork avec la dernière nightly",
+  "ce5fed26644a49e8": "Approuver le build vérifié du fork",
+  "286a9d77030ab08b": "Un build approuvé du fork est prêt à être installé",
+  "b2e61dce97d32054": "Le dernier build du fork a échoué à ses vérifications",
+  "64fded2c0788d304": "Vérification d’un build du fork",
+  "6a518c21c3732f65": "Installation du build approuvé",
+  "564562f2fa434f2b": "Un nouveau build attend vérification et approbation",
+  "985ee21c9df24d28": "Cette machine exécute le build approuvé du fork",
+  "75825245b8189747": "Installer sur toutes les machines",
+  "69b45516249da579": "Vérifier avec la dernière nightly",
+  "b7991fc888de06db": "Approuver ce build",
+  "b62a16ff6d53ef0f": "Données de démonstration. Ces boutons ne font rien.",
+  "adb882bdf3ae9030": [
+    "Build ",
+    { "i": 1, "v": "v" },
+    " avec la nightly",
+    " ",
+    { "i": 2, "v": "v" }
+  ],
+  "f1f9a0a56b635528": "Aucun build n’a encore été vérifié sur cette machine.",
+  "3ae9795ab1c02113": [
+    "En cours : ",
+    { "i": 1, "v": "v" },
+    ", approuvé :",
+    " ",
+    { "i": 2, "v": "v" }
+  ],
+  "018f2572bf164ce9": "Installer le build approuvé sur toutes les machines ? T3 Code redémarre.",
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Barrière de publication du fork vérifiée ", ["count"], " fois"],
+        "other": ["Barrière de publication du fork vérifiée ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de vérifier la barrière de publication du fork ", ["count"], " fois"],
+        "other": ["Tentatives de vérifier la barrière de publication du fork ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Build du fork avancé ", ["count"], " fois"],
+        "other": ["Builds du fork avancés ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’avancer un build du fork ", ["count"], " fois"],
+        "other": ["Tentatives d’avancer des builds du fork ", ["count"], " fois"]
+      }
+    ]
+  ]
 }

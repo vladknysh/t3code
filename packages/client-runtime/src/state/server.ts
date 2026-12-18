@@ -1552,6 +1552,15 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:agent-mcp-servers",
       tag: WS_METHODS.toolsAgentMcpServers,
     }),
+    /** Vlad's fork release gate: what this machine runs and what may be installed. */
+    forkGateStatus: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:fork-gate-status",
+      tag: WS_METHODS.forkGateStatus,
+    }),
+    forkGateRelease: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:fork-gate-release",
+      tag: WS_METHODS.forkGateRelease,
+    }),
     mcpGatewaySignInStart: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:mcp-gateway-sign-in-start",
       tag: WS_METHODS.mcpGatewaySignInStart,

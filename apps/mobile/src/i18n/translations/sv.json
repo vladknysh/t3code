@@ -14415,5 +14415,45 @@
         "other": ["Tried to arrange panes ", ["count"], " times"]
       }
     ]
+  ],
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kontrollerade forkens releasespärr ", ["count"], " gång"],
+        "other": ["Kontrollerade forkens releasespärr ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte kontrollera forkens releasespärr ", ["count"], " gång"],
+        "other": ["Försökte kontrollera forkens releasespärr ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Flyttade fram ett fork-bygge ", ["count"], " gång"],
+        "other": ["Flyttade fram fork-byggen ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte flytta fram ett fork-bygge ", ["count"], " gång"],
+        "other": ["Försökte flytta fram fork-byggen ", ["count"], " gånger"]
+      }
+    ]
   ]
 }

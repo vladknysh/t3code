@@ -14611,5 +14611,45 @@
         "other": ["Tried to arrange panes ", ["count"], " times"]
       }
     ]
+  ],
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Barrière de publication du fork vérifiée ", ["count"], " fois"],
+        "other": ["Barrière de publication du fork vérifiée ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de vérifier la barrière de publication du fork ", ["count"], " fois"],
+        "other": ["Tentatives de vérifier la barrière de publication du fork ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Build du fork avancé ", ["count"], " fois"],
+        "other": ["Builds du fork avancés ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "a51d4a5274ea1d97": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’avancer un build du fork ", ["count"], " fois"],
+        "other": ["Tentatives d’avancer des builds du fork ", ["count"], " fois"]
+      }
+    ]
   ]
 }

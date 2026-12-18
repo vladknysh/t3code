@@ -13795,5 +13795,21 @@
         "other": ["Tried to arrange panes ", ["count"], " times"]
       }
     ]
+  ],
+  "ca5369ed5d2b7603": [
+    ["count", "plural", { "other": ["フォークのリリースゲートを ", ["count"], " 回確認しました"] }]
+  ],
+  "cfa1a489ee9ae147": [
+    [
+      "count",
+      "plural",
+      { "other": ["フォークのリリースゲートの確認を ", ["count"], " 回試みました"] }
+    ]
+  ],
+  "4f0f4a321558d265": [
+    ["count", "plural", { "other": ["フォークのビルドを ", ["count"], " 回進めました"] }]
+  ],
+  "a51d4a5274ea1d97": [
+    ["count", "plural", { "other": ["フォークのビルドを進めようと ", ["count"], " 回試みました"] }]
   ]
 }

@@ -1666,6 +1666,52 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "fork-status": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Checked the fork release gate ${{ count }} time`,
+                other: part`Checked the fork release gate ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to check the fork release gate ${{ count }} time`,
+                other: part`Tried to check the fork release gate ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "fork-release": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Moved a fork build ${{ count }} time`,
+                other: part`Moved fork builds ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to move a fork build ${{ count }} time`,
+                other: part`Tried to move fork builds ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "theme-set": {
       const count = selected.length;
       label = done
