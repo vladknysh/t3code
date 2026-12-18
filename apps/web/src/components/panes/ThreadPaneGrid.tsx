@@ -86,10 +86,10 @@ export function ThreadPaneRouteSync({ target }: { target: ThreadRouteTarget | nu
 }
 
 const ATTENTION_RING_CLASS: Record<PaneAttention, string> = {
-  approval: "ring-3 ring-amber-500 dark:ring-amber-300/90",
-  input: "ring-3 ring-indigo-500 dark:ring-indigo-300/90",
-  failed: "ring-3 ring-destructive",
-  done: "ring-3 ring-success/80",
+  approval: "ring-amber-500/70 dark:ring-amber-300/60",
+  input: "ring-indigo-500/70 dark:ring-indigo-300/60",
+  failed: "ring-destructive/70",
+  done: "ring-success/60",
 };
 
 /**
@@ -261,7 +261,8 @@ function ThreadPane({
         <div
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-0 z-40 ring-inset",
+            // A rounded frame inside the pane, like T3's cards, not a square border at its edge.
+            "pointer-events-none absolute inset-1 z-40 rounded-2xl ring-2 ring-inset",
             ATTENTION_RING_CLASS[attention],
           )}
           data-pane-attention={attention}
@@ -326,7 +327,7 @@ function PaneBar({
   return (
     <div
       className={cn(
-        "flex h-8 shrink-0 items-stretch border-b border-border bg-muted/30 text-xs",
+        "flex h-9 shrink-0 items-center gap-1 border-b border-border/70 px-1.5 text-xs",
         reserveLeftInset && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
         reserveRightInset && "wco:pr-(--workspace-native-controls-inset)",
         dragRegion && "drag-region",
@@ -334,7 +335,7 @@ function PaneBar({
       data-pane-bar=""
     >
       <div
-        className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]"
+        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
         role="tablist"
       >
         {pane.tabs.map((tab, index) => (
@@ -349,7 +350,7 @@ function PaneBar({
           />
         ))}
       </div>
-      <div className="flex shrink-0 items-center gap-0.5 px-1">
+      <div className="flex shrink-0 items-center gap-0.5">
         {focused ? <AttentionJumpButton /> : null}
         {multiple && focused ? <NarrowPaneSwitcher paneId={pane.id} /> : null}
         {zoomed ? (
@@ -439,12 +440,13 @@ function PaneTabButton({
   return (
     <div
       className={cn(
-        "group/pane-tab relative flex max-w-56 min-w-0 shrink-0 items-center gap-1.5 border-r border-border pr-1 pl-3",
-        selected
-          ? "bg-background text-foreground"
-          : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-        "border-t-2",
-        selected && paneFocused ? "border-t-primary" : "border-t-transparent",
+        "group/pane-tab relative flex h-7 max-w-56 min-w-0 shrink-0 items-center gap-1.5 rounded-md pr-0.5 pl-2.5 transition-colors",
+        // Filled like the sidebar's open thread row: the focused pane's open tab is the solid one.
+        selected &&
+          paneFocused &&
+          "bg-sidebar-row-active text-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70",
+        selected && !paneFocused && "bg-sidebar-row-hover text-foreground/80",
+        !selected && "text-muted-foreground hover:bg-sidebar-row-hover hover:text-foreground",
       )}
     >
       <button
