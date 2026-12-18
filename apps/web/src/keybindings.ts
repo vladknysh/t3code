@@ -156,7 +156,8 @@ export function effectiveShortcutsForCommand(
   let firstCommandIndex = -1;
   for (let index = 0; index < keybindings.length; index += 1) {
     const binding = keybindings[index];
-    if (!binding || binding.command !== command) continue;
+    // Chords neither claim nor shadow a single press; `chordLabelForCommand` labels them.
+    if (!binding || binding.second !== undefined || binding.command !== command) continue;
     if (firstCommandIndex === -1) firstCommandIndex = index;
     const key = binding.shortcut.key;
     if (singleKey === null) {
@@ -175,7 +176,7 @@ export function effectiveShortcutsForCommand(
 
   for (let index = keybindings.length - 1; index >= firstCommandIndex; index -= 1) {
     const binding = keybindings[index];
-    if (!binding) continue;
+    if (!binding || binding.second !== undefined) continue;
     const key = binding.shortcut.key;
     if (boundKeys === null ? key !== singleKey : !boundKeys.has(key)) continue;
     if (!matchesWhenClause(binding.whenAst, context)) continue;
@@ -241,6 +242,8 @@ function bindingIndexesByKey(
   if (indexesByKey) return indexesByKey;
   const built = new Map<string, number[]>();
   keybindings.forEach((binding, index) => {
+    // A chord's first press alone runs nothing; the dispatcher waits for its second.
+    if (binding.second !== undefined) return;
     const indexes = built.get(binding.shortcut.key);
     if (indexes) indexes.push(index);
     else built.set(binding.shortcut.key, [index]);
@@ -438,7 +441,60 @@ export function shortcutLabelForCommand(
       : options;
   const platform = resolvePlatform(resolvedOptions);
   const shortcut = findEffectiveShortcutForCommand(keybindings, command, resolvedOptions);
-  return shortcut ? formatShortcutLabel(shortcut, platform) : null;
+  if (shortcut) return formatShortcutLabel(shortcut, platform);
+  const context = resolveContext(resolvedOptions);
+  const chord = keybindings.findLast(
+    (rule) =>
+      rule.command === command &&
+      rule.second !== undefined &&
+      matchesWhenClause(rule.whenAst, context),
+  );
+  return chord?.second === undefined
+    ? null
+    : `${formatShortcutLabel(chord.shortcut, platform)} ${formatShortcutLabel(chord.second, platform)}`;
+}
+
+/** Chord rules ("mod+shift+; s") whose first press is `event`; empty when none starts here. */
+export function matchChordPrefix(
+  event: ShortcutEventLike,
+  keybindings: ResolvedKeybindingsConfig,
+  options?: ShortcutResolveOptions,
+): ResolvedKeybindingRule[] {
+  const chords = keybindings.filter((rule) => rule.second !== undefined);
+  if (chords.length === 0) return chords;
+  const { matches } = createKeybindingShortcutMatcher(
+    event,
+    resolvePlatform(options),
+    options?.keyboardLayoutMap ?? getKeyboardLayoutMap(),
+    false,
+  );
+  return chords.filter((rule) => matches(rule.shortcut));
+}
+
+/** The command a chord's second press completes, the latest matching rule winning. */
+export function matchChordSecond(
+  event: ShortcutEventLike,
+  pending: ReadonlyArray<ResolvedKeybindingRule>,
+  options?: ShortcutResolveOptions,
+): KeybindingCommand | null {
+  const { matches } = createKeybindingShortcutMatcher(
+    event,
+    resolvePlatform(options),
+    options?.keyboardLayoutMap ?? getKeyboardLayoutMap(),
+    false,
+  );
+  const context = resolveContext(options);
+  for (let index = pending.length - 1; index >= 0; index -= 1) {
+    const rule = pending[index]!;
+    if (
+      rule.second !== undefined &&
+      matches(rule.second) &&
+      matchesWhenClause(rule.whenAst, context)
+    ) {
+      return rule.command;
+    }
+  }
+  return null;
 }
 
 export function threadJumpCommandForIndex(index: number): ThreadJumpKeybindingCommand | null {

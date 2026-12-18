@@ -48,6 +48,8 @@ export const SPACE_JUMP_KEYBINDING_COMMANDS = [
 export type SpaceJumpKeybindingCommand = (typeof SPACE_JUMP_KEYBINDING_COMMANDS)[number];
 
 const SPACE_KEYBINDING_COMMANDS = [
+  "spaces.new",
+  "spaces.rename",
   "spaces.inbox",
   "spaces.next",
   "spaces.previous",
@@ -272,6 +274,8 @@ export type KeybindingWhenNode =
 export const ResolvedKeybindingRule = Schema.Struct({
   command: KeybindingCommand,
   shortcut: KeybindingShortcut,
+  /** A chord's second press ("mod+shift+; s" is `shortcut` mod+shift+; then `second` s). */
+  second: Schema.optional(KeybindingShortcut),
   whenAst: Schema.optional(KeybindingWhenNode),
 }).annotate({ parseOptions: { onExcessProperty: "ignore" } });
 export type ResolvedKeybindingRule = typeof ResolvedKeybindingRule.Type;

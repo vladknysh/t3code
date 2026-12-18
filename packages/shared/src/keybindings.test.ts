@@ -363,3 +363,22 @@ describe("extractKeybindingOverrides", () => {
     expect(mergeWithDefaultKeybindings(compactSidebarOverride)).toEqual(standardSidebarOverride);
   });
 });
+
+describe("chord keybindings", () => {
+  it("parses a two-press chord and rejects a third press", () => {
+    const [chord] = compileResolvedKeybindingsConfig([
+      { key: "mod+shift+; n", command: "spaces.new" },
+    ]);
+    expect(chord?.shortcut).toMatchObject({ key: ";", modKey: true, shiftKey: true });
+    expect(chord?.second).toMatchObject({ key: "n", modKey: false, shiftKey: false });
+    expect(
+      compileResolvedKeybindingsConfig([{ key: "mod+shift+; n x", command: "spaces.new" }]),
+    ).toEqual([]);
+  });
+
+  it("ships every fork leader chord in the defaults", () => {
+    const leaderChords = DEFAULT_RESOLVED_KEYBINDINGS.filter((rule) => rule.second !== undefined);
+    expect(leaderChords.length).toBeGreaterThanOrEqual(20);
+    expect(leaderChords.every((rule) => rule.shortcut.key === ";")).toBe(true);
+  });
+});

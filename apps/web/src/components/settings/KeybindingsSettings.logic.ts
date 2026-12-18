@@ -291,6 +291,8 @@ const KEYBINDING_GROUPS = [
     title: msg("Appearance"),
     prefixes: ["theme", "appearance", "themeEditor"],
   },
+  { id: "panes", title: msg("Split panes"), prefixes: ["pane"] },
+  { id: "quickLists", title: msg("Quick lists"), prefixes: ["quickList"] },
   { id: "scripts", title: msg("Project scripts"), prefixes: ["script"] },
 ] as const;
 const OTHER_KEYBINDING_GROUP = {
@@ -640,6 +642,8 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "pane.previousTab": msg("Pane: Previous Tab"),
   "pane.closeTab": msg("Pane: Close Tab"),
   "pane.jumpToAttention": msg("Pane: Jump to Thread Needing Attention"),
+  "spaces.new": msg("Spaces: New Space"),
+  "spaces.rename": msg("Spaces: Rename current Space"),
   "spaces.inbox": msg("Spaces: Go to Inbox"),
   "spaces.next": msg("Spaces: Next"),
   "spaces.previous": msg("Spaces: Previous"),

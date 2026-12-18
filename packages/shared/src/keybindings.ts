@@ -61,6 +61,36 @@ type WhenToken =
   | { type: "lparen" }
   | { type: "rparen" };
 
+/** The fork's leader key; every fork feature has a chord after it. */
+const FORK_LEADER = "mod+shift+;";
+
+/** Second key → command for the fork's leader chords, listed in Vlad's shortcuts note. */
+const FORK_LEADER_CHORDS: ReadonlyArray<readonly [string, KeybindingRule["command"]]> = [
+  // Spaces
+  ["n", "spaces.new"],
+  ["r", "spaces.rename"],
+  ["0", "spaces.inbox"],
+  ...SPACE_JUMP_KEYBINDING_COMMANDS.map((command, index) => [`${index + 1}`, command] as const),
+  ["]", "spaces.next"],
+  ["[", "spaces.previous"],
+  // Split panes
+  ["\\", "pane.splitRight"],
+  ["-", "pane.splitDown"],
+  ["z", "pane.toggleZoom"],
+  ["w", "pane.closeTab"],
+  ["h", "pane.focusLeft"],
+  ["j", "pane.focusDown"],
+  ["k", "pane.focusUp"],
+  ["l", "pane.focusRight"],
+  [".", "pane.nextTab"],
+  [",", "pane.previousTab"],
+  ["u", "pane.jumpToAttention"],
+  // Thread finder (Cmd+K) and threads
+  ["f", "commandPalette.toggle"],
+  ["p", "thread.pin"],
+  ["s", "thread.settle"],
+];
+
 export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+b", command: "sidebar.toggle" },
   { key: "f6", command: "workspace.focusNext" },
@@ -205,6 +235,11 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "ctrl+alt+[", command: "spaces.previous", when: "isMac && !terminalFocus" },
   { key: "alt+]", command: "spaces.next", when: "!isMac && !terminalFocus" },
   { key: "alt+[", command: "spaces.previous", when: "!isMac && !terminalFocus" },
+  // The fork's leader chords: Cmd+Shift+; (Ctrl+Shift+; off macOS), let go, then one key.
+  ...FORK_LEADER_CHORDS.map(([second, command]) => ({
+    key: `${FORK_LEADER} ${second}`,
+    command,
+  })),
   { key: "c", command: "usage.cost", when: "usagePageOpen" },
   { key: "t", command: "usage.tokens", when: "usagePageOpen" },
   { key: "l", command: "usage.limits", when: "usagePageOpen" },
@@ -423,9 +458,18 @@ export function parseKeybindingWhenExpression(expression: string): KeybindingWhe
   return ast;
 }
 
+/**
+ * A rule's key is one shortcut ("mod+k") or a two-press chord split by a space
+ * ("mod+shift+; s": press Cmd+Shift+;, let go, then press S).
+ */
 export function compileResolvedKeybindingRule(rule: KeybindingRule): ResolvedKeybindingRule | null {
-  const shortcut = parseKeybindingShortcut(rule.key);
+  const [first, second, ...extra] = rule.key.trim().split(/\s+/);
+  if (first === undefined || extra.length > 0) return null;
+  const shortcut = parseKeybindingShortcut(first);
   if (!shortcut) return null;
+  const secondPress = second === undefined ? undefined : parseKeybindingShortcut(second);
+  if (secondPress === null) return null;
+  const chord = secondPress === undefined ? {} : { second: secondPress };
 
   if (rule.when !== undefined) {
     const whenAst = parseKeybindingWhenExpression(rule.when);
@@ -433,6 +477,7 @@ export function compileResolvedKeybindingRule(rule: KeybindingRule): ResolvedKey
     return {
       command: rule.command,
       shortcut,
+      ...chord,
       whenAst,
     };
   }
@@ -440,6 +485,7 @@ export function compileResolvedKeybindingRule(rule: KeybindingRule): ResolvedKey
   return {
     command: rule.command,
     shortcut,
+    ...chord,
   };
 }
 
@@ -525,18 +571,27 @@ function sameWhenAst(
   }
 }
 
+function sameShortcut(left: KeybindingShortcut, right: KeybindingShortcut): boolean {
+  return (
+    left.key === right.key &&
+    left.metaKey === right.metaKey &&
+    left.ctrlKey === right.ctrlKey &&
+    left.shiftKey === right.shiftKey &&
+    left.altKey === right.altKey &&
+    left.modKey === right.modKey
+  );
+}
+
 function sameResolvedKeybindingRule(
   left: ResolvedKeybindingRule,
   right: ResolvedKeybindingRule,
 ): boolean {
   return (
     left.command === right.command &&
-    left.shortcut.key === right.shortcut.key &&
-    left.shortcut.metaKey === right.shortcut.metaKey &&
-    left.shortcut.ctrlKey === right.shortcut.ctrlKey &&
-    left.shortcut.shiftKey === right.shortcut.shiftKey &&
-    left.shortcut.altKey === right.shortcut.altKey &&
-    left.shortcut.modKey === right.shortcut.modKey &&
+    sameShortcut(left.shortcut, right.shortcut) &&
+    (left.second === undefined
+      ? right.second === undefined
+      : right.second !== undefined && sameShortcut(left.second, right.second)) &&
     sameWhenAst(left.whenAst, right.whenAst)
   );
 }

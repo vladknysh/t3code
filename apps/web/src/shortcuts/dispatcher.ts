@@ -1,6 +1,15 @@
-import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import type {
+  KeybindingCommand,
+  ResolvedKeybindingRule,
+  ResolvedKeybindingsConfig,
+} from "@t3tools/contracts";
 
-import { resolveShortcutCommand, type ShortcutMatchContext } from "../keybindings";
+import {
+  matchChordPrefix,
+  matchChordSecond,
+  resolveShortcutCommand,
+  type ShortcutMatchContext,
+} from "../keybindings";
 import { isEditableFocused } from "../lib/editableFocus";
 import { eventDocument } from "../lib/ownerWindow";
 import { isPreviewFocused } from "../lib/previewFocus";
@@ -124,8 +133,57 @@ function runScopes(scopes: readonly CommandScope[], event: KeyboardEvent, view: 
   return false;
 }
 
+// A chord's first press waits this long for its second, like VS Code's leader keys.
+const CHORD_TIMEOUT_MS = 1500;
+const MODIFIER_KEYS = new Set(["Shift", "Meta", "Control", "Alt", "CapsLock"]);
+let pendingChord: {
+  readonly rules: readonly ResolvedKeybindingRule[];
+  readonly until: number;
+  readonly view: Window;
+} | null = null;
+
+/** Runs the newest handler any scope of this window has for `command`. */
+function runCommandInScopes(command: KeybindingCommand, event: KeyboardEvent, view: Window) {
+  for (const scopes of [globalScopes, captureScopes]) {
+    for (let index = scopes.length - 1; index >= 0; index -= 1) {
+      const scope = scopes[index];
+      const handler = scope?.commands[command];
+      if (!scope || !handler || !hears(scope, view)) continue;
+      if (scope.options.when && !scope.options.when(event)) continue;
+      if (handler(event) !== false) return;
+    }
+  }
+}
+
+/**
+ * Two-press chords ("mod+shift+; s"). The first press is swallowed and remembered; the next
+ * non-modifier key within the timeout completes the chord or drops it. Runs before every other
+ * scope in the capture phase, so a focused composer or terminal never sees either press.
+ */
+function dispatchChord(event: KeyboardEvent, view: Window): boolean {
+  if (event.isComposing || event.keyCode === 229) return false;
+  const pending = pendingChord;
+  if (pending !== null && pending.view === view && performance.now() < pending.until) {
+    if (MODIFIER_KEYS.has(event.key)) return true;
+    pendingChord = null;
+    event.preventDefault();
+    event.stopPropagation();
+    const command = matchChordSecond(event, pending.rules, { context: readFocusContext(event) });
+    if (command !== null) runCommandInScopes(command, event, view);
+    return true;
+  }
+  pendingChord = null;
+  const rules = matchChordPrefix(event, appAtomRegistry.get(primaryServerKeybindingsAtom));
+  if (rules.length === 0) return false;
+  event.preventDefault();
+  event.stopPropagation();
+  pendingChord = { rules, until: performance.now() + CHORD_TIMEOUT_MS, view };
+  return true;
+}
+
 function dispatchCaptureKeyDown(event: KeyboardEvent, view: Window): void {
   if (isInsideKeybindingCapture(event.target)) return;
+  if (dispatchChord(event, view)) return;
   runScopes(captureScopes, event, view);
 }
 
