@@ -23883,5 +23883,25 @@
   "84de9e12b5df9250": "Pane: Previous Tab",
   "b807bae0f19a303b": "Pane: Close Tab",
   "8013e00b6f6682ac": "Pane: Jump to Thread Needing Attention",
-  "195b37178bbf8cd5": "Open in split"
+  "195b37178bbf8cd5": "Open in split",
+  "3e16e7ef0833892d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Arranged panes ", ["count"], " time"],
+        "other": ["Arranged panes ", ["count"], " times"]
+      }
+    ]
+  ],
+  "f709d205301e3947": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to arrange panes ", ["count"], " time"],
+        "other": ["Tried to arrange panes ", ["count"], " times"]
+      }
+    ]
+  ]
 }

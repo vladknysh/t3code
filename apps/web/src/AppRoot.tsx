@@ -12,6 +12,7 @@ import { startGuideRunNotifications } from "./components/pullRequest/guide/PullR
 import { installChatRouteCommands } from "./shortcuts/chatRouteCommands";
 import { installCommandPaletteCommands } from "./shortcuts/commandPaletteCommands";
 import { installPaneCommands } from "./threadPanes/paneActions";
+import { startPaneRemote } from "./threadPanes/paneRemote";
 import { useStableCallback } from "./hooks/useStableCallback";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 
@@ -28,6 +29,7 @@ function AppNotifications({ router }: { readonly router: AppRouter }) {
     const stop = [
       installChatRouteCommands(router, m),
       installPaneCommands(router, m),
+      startPaneRemote(),
       installCommandPaletteCommands(router, { messages: m }),
       startBackgroundThreadAnnouncements(appAtomRegistry, router, m),
       startHostFreezeToasts(m),

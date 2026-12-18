@@ -40,7 +40,9 @@ Show up to four threads side by side. Each pane has its own tabs; with two or mo
 | Close the tab                     | `mod+Alt+W`                                   | Tab close button, command palette     |
 | Go to the thread that needs you   | `mod+shift+U`                                 | Bell button in the focused pane's bar |
 
-In a web browser, Chrome keeps `mod+Alt+Left/Right` for its own tabs; click a pane or use the command palette there. Narrow windows show only the focused pane, with a **Pane 1 of 3** button to move between them.
+In a web browser, Chrome keeps `mod+Alt+Left/Right` for its own tabs; click a pane or use the command palette there.
+
+An agent can arrange panes too when you ask it ("put the failing thread beside this one"): its `t3_panes` tool reads the layout and opens, focuses, closes or zooms panes in the T3 Code window you used last on that machine. Narrow windows show only the focused pane, with a **Pane 1 of 3** button to move between them.
 
 ## Copy pull request and thread references
 

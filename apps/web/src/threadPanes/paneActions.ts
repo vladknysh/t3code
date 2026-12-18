@@ -1,5 +1,14 @@
-import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { KeybindingCommand, ScopedThreadRef } from "@t3tools/contracts";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
+import type {
+  EnvironmentId,
+  KeybindingCommand,
+  PaneIntent,
+  ScopedThreadRef,
+} from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg, mSource, type M } from "gt-react";
 
@@ -307,6 +316,34 @@ export function jumpToAttention(): void {
     return;
   }
   void navigateToTab(best.tab, findTab(layout, paneTabKey(best.tab)) !== null);
+}
+
+/**
+ * Applies a pane intent an agent sent through the server (the `t3_panes` MCP tool). Thread ids
+ * belong to `environmentId`, the server the intent came from.
+ */
+export function applyPaneIntent(environmentId: EnvironmentId, intent: PaneIntent): void {
+  if (intent._tag === "jumpToAttention") {
+    jumpToAttention();
+    return;
+  }
+  if (intent._tag === "zoom") {
+    if (intent.on !== useThreadPanesStore.getState().zoomed) toggleZoom();
+    return;
+  }
+  const threadRef = scopeThreadRef(environmentId, intent.threadId);
+  const tab: PaneTab = { kind: "server", threadRef };
+  const key = paneTabKey(tab);
+  if (intent._tag === "close") {
+    closePaneTabByKey(key);
+    return;
+  }
+  if (intent._tag === "open" && intent.split !== undefined) {
+    openThreadInSplit(threadRef, intent.split === "right" ? "row" : "column");
+    return;
+  }
+  // Focusing a thread that is not on screen opens it, like clicking it in the sidebar.
+  void navigateToTab(tab, findTab(readLayout(), key) !== null);
 }
 
 export const PANE_COMMANDS = [
