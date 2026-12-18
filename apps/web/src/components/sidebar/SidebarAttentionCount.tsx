@@ -17,7 +17,7 @@ import { buildThreadRouteParams } from "../../threadRoutes";
 import type { SidebarThreadSummary } from "../../types";
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { SidebarMenuButton, SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
+import { SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
 import {
   resolveSidebarThreadStatus,
   resolveThreadStatusPresentation,
@@ -99,12 +99,12 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount(props: 
             render={
               <PopoverTrigger
                 render={
-                  // Ghost like the footer's icon buttons; the icons and colors are the thread rows'.
-                  <SidebarMenuButton
+                  // A plain button so the chip stays narrow enough for one footer row; the icons
+                  // and colors are the thread rows'.
+                  <button
                     type="button"
-                    size="compact"
                     aria-label={label}
-                    className="h-6 w-auto"
+                    className="inline-flex h-6 cursor-pointer items-center rounded-full px-1.5 text-xs text-sidebar-foreground outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset"
                   />
                 }
               />

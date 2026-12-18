@@ -274,8 +274,9 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   };
 
   return (
-    // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row flex-wrap items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+    // Keep room for undo and updates at the minimum sidebar width; with the status chip, narrower
+    // icon buttons keep the chip on the same row at 16rem.
+    <SidebarMenu className="flex-row flex-wrap items-center has-[[data-sidebar-attention]]:[&_[data-size=icon]]:max-w-6 @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
       {isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
