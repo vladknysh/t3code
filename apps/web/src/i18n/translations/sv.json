@@ -8620,6 +8620,8 @@
   "3c857a9759c68dc6": "Genererar om…",
   "a63790d180d14271": "Generera om titel",
   "9d28d58651b90271": "Markera som oläst",
+  "d5f4f745941af3c5": "Nästla under",
+  "83355278cec57eb6": "Ta bort nästling",
   "37217296b2d03faf": "Flytta till projekt…",
   "73b1134b02efda15": "Fortsätt på en annan dator…",
   "be9c6f9e4e9bd781": "Gör om till projekt",
@@ -21505,6 +21507,26 @@
       {
         "one": [0, " subagent körs"],
         "other": [0, " subagenter körs"]
+      }
+    ]
+  ],
+  "b0a3c394d8002b14": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Visa ", ["count"], " nästlad tråd"],
+        "other": ["Visa ", ["count"], " nästlade trådar"]
+      }
+    ]
+  ],
+  "c206b93741c5edb8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Dölj ", ["count"], " nästlad tråd"],
+        "other": ["Dölj ", ["count"], " nästlade trådar"]
       }
     ]
   ],

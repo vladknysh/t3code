@@ -262,6 +262,20 @@ export const isListedThreadLineage = (lineage: OrchestrationV2AppThreadLineage):
   lineage.sideChat !== true &&
   lineage.workflowStep !== true;
 
+/**
+ * The thread a listed thread nests under in the sidebar: `launchedBy` when set, else a fork's
+ * source. A `launchedBy` of null un-nests a fork too.
+ */
+export const threadStarterId = (thread: {
+  readonly launchedBy?: ThreadId | null | undefined;
+  readonly lineage: OrchestrationV2AppThreadLineage;
+}): ThreadId | null =>
+  thread.launchedBy !== undefined
+    ? thread.launchedBy
+    : thread.lineage.relationshipToParent === "fork"
+      ? thread.lineage.parentThreadId
+      : null;
+
 export const OrchestrationV2ContextTransferType = Schema.Literals([
   "fork",
   "provider_handoff",
@@ -653,6 +667,11 @@ export const OrchestrationV2AppThread = Schema.Struct({
   /** Absent on threads written before tags existed; read as empty. */
   tags: Schema.optional(StoredThreadTags),
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
+  /**
+   * The thread on this machine that started this one; the sidebar nests it there. Null when the
+   * user un-nested it. Absent on threads made before nesting, which nest only as forks.
+   */
+  launchedBy: Schema.optional(Schema.NullOr(ThreadId)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
   lastVisitedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
@@ -2794,6 +2813,7 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   /** Absent on threads written before tags existed; read as empty. */
   tags: Schema.optional(StoredThreadTags),
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
+  launchedBy: OrchestrationV2AppThread.fields.launchedBy,
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
   lastVisitedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
@@ -2885,6 +2905,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   activeOrderAt: OrchestrationV2ThreadShell.fields.activeOrderAt,
   tags: OrchestrationV2ThreadShell.fields.tags,
   group: OrchestrationV2ThreadShell.fields.group,
+  launchedBy: OrchestrationV2ThreadShell.fields.launchedBy,
   toolOverrides: OrchestrationV2ThreadShell.fields.toolOverrides,
   lastVisitedAt: OrchestrationV2ThreadShell.fields.lastVisitedAt,
   opens: OrchestrationV2ThreadShell.fields.opens,
@@ -3561,6 +3582,8 @@ export const OrchestrationV2Command = Schema.Union([
     toolOverrides: Schema.optional(ThreadToolOverrides),
     /** The group the new thread starts in. Ignored while Thread groups is off. */
     group: Schema.optional(ThreadGroup),
+    /** Only the server sets this, for a thread an agent's thread launched; clients nest with thread.launchedBy.set. */
+    launchedBy: Schema.optional(ThreadId),
     /** Only the server sets this; a client's thread.create never carries one. */
     linkOrigin: Schema.optional(OrchestrationV2LinkOrigin),
     /** Only the server sets this, with `linkOrigin`, for a linked environment's delegated task. */
@@ -3690,6 +3713,17 @@ export const OrchestrationV2Command = Schema.Union([
     threadId: ThreadId,
     group: Schema.NullOr(ThreadGroup),
     expectedGroup: Schema.optional(Schema.NullOr(ThreadGroup)),
+  }),
+  Schema.Struct({
+    /**
+     * Nests the thread under a thread on the same machine (id) or un-nests it (null). Rejected when
+     * that would make a loop, or when the thread's starter is not `expectedLaunchedBy`.
+     */
+    type: Schema.Literal("thread.launchedBy.set"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    launchedBy: Schema.NullOr(ThreadId),
+    expectedLaunchedBy: Schema.optional(Schema.NullOr(ThreadId)),
   }),
   Schema.Struct({
     /** Replaces the thread's tool switches; the next turn starts a session with them. */

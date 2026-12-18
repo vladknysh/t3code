@@ -8721,6 +8721,8 @@
   "3c857a9759c68dc6": "Régénération…",
   "a63790d180d14271": "Régénérer le titre",
   "9d28d58651b90271": "Marquer comme non lu",
+  "d5f4f745941af3c5": "Imbriquer sous",
+  "83355278cec57eb6": "Désimbriquer",
   "37217296b2d03faf": "Déplacer vers un projet…",
   "73b1134b02efda15": "Continuer sur une autre machine…",
   "be9c6f9e4e9bd781": "Transformer en projet",
@@ -21734,6 +21736,26 @@
       {
         "one": [0, " sous-agent en cours"],
         "other": [0, " sous-agents en cours"]
+      }
+    ]
+  ],
+  "b0a3c394d8002b14": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Afficher ", ["count"], " fil imbriqué"],
+        "other": ["Afficher ", ["count"], " fils imbriqués"]
+      }
+    ]
+  ],
+  "c206b93741c5edb8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Masquer ", ["count"], " fil imbriqué"],
+        "other": ["Masquer ", ["count"], " fils imbriqués"]
       }
     ]
   ],

@@ -366,6 +366,8 @@ export const OrchestratorMcpCreatedThread = Schema.Struct({
   creationSource: OrchestrationV2CreationSource,
   providerInstanceId: ProviderInstanceId,
   model: Schema.String,
+  /** The calling thread, which the new one nests under. Absent from older servers. */
+  launchedBy: Schema.optional(ThreadId),
 });
 export type OrchestratorMcpCreatedThread = typeof OrchestratorMcpCreatedThread.Type;
 
@@ -489,6 +491,8 @@ export const OrchestratorMcpThreadListItem = Schema.Struct({
   readOnly: OrchestratorMcpThreadReadOnly,
   /** The linked environment's thread that delegated this one; absent otherwise. */
   delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
+  /** The thread here that started this one, which the sidebar nests it under; absent otherwise. */
+  launchedBy: Schema.optional(ThreadId),
   itemCount: NonNegativeInt,
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
@@ -551,6 +555,8 @@ export const OrchestratorMcpThreadDetail = Schema.Struct({
   readOnly: OrchestratorMcpThreadReadOnly,
   /** The linked environment's thread that delegated this one; absent otherwise. */
   delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
+  /** The thread here that started this one, which the sidebar nests it under; absent otherwise. */
+  launchedBy: Schema.optional(ThreadId),
   runCount: NonNegativeInt,
   itemCount: NonNegativeInt,
   pendingRequestCount: NonNegativeInt,

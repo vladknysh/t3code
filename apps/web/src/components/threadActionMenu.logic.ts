@@ -21,6 +21,7 @@ export type ThreadActionMenuId =
   | `snooze:${string}`
   | "unsnooze"
   | GroupMenuId
+  | NestMenuId
   | "rename"
   | "regenerate-title"
   | "mark-unread"
@@ -39,6 +40,9 @@ export type ThreadActionMenuId =
 
 /** `group` opens the dialog. `group:<id>` joins that group. `groups` is the submenu itself. */
 export type GroupMenuId = "groups" | "group" | `group:${string}` | "ungroup";
+
+/** `nest:<thread id>` nests under that thread. `nest` is the submenu itself. */
+export type NestMenuId = "nest" | `nest:${string}` | "unnest";
 
 export type DraftActionMenuId =
   | "copy"
@@ -112,6 +116,10 @@ export interface ThreadActionMenuState {
   /** False where no inline title editor is rendered, such as sidebar search results. */
   readonly canRename?: boolean;
   readonly grouped?: boolean;
+  /** Threads of its group this one can nest under. Absent where nesting is off. */
+  readonly nestTargets?: ReadonlyArray<{ readonly id: string; readonly title: string }>;
+  /** It nests under another thread now. */
+  readonly nested?: boolean;
   /** The groups this thread can join. */
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
@@ -428,6 +436,19 @@ export function buildSidebarThreadMenuItems(
             : []),
         ]
       : []),
+    ...(state.nestTargets && state.nestTargets.length > 0
+      ? [
+          {
+            id: "nest" as const,
+            label: resolve(msg("Nest under")),
+            children: state.nestTargets.map((target) => ({
+              id: `nest:${target.id}` as const,
+              label: target.title,
+            })),
+          },
+        ]
+      : []),
+    ...(state.nested ? [{ id: "unnest" as const, label: resolve(msg("Un-nest")) }] : []),
     ...(state.canMoveWorkspace
       ? [
           {

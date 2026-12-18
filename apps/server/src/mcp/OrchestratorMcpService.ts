@@ -1145,6 +1145,7 @@ function listItemFromShell(
     relationshipToParent: shell.lineage.relationshipToParent,
     ...orchestratorMcpThreadReadOnly(shell),
     ...(shell.delegatedFrom == null ? {} : { delegatedFrom: shell.delegatedFrom }),
+    ...(shell.launchedBy ? { launchedBy: shell.launchedBy } : {}),
     itemCount: shell.visibleItemCount,
     createdAt: DateTime.formatIso(shell.createdAt),
     updatedAt: DateTime.formatIso(shell.updatedAt),
@@ -1232,6 +1233,7 @@ function threadDetail(
     ...(projection.thread.delegatedFrom == null
       ? {}
       : { delegatedFrom: projection.thread.delegatedFrom }),
+    ...(projection.thread.launchedBy ? { launchedBy: projection.thread.launchedBy } : {}),
     runCount,
     itemCount,
     pendingRequestCount: projection.runtimeRequests.filter(
@@ -3875,6 +3877,7 @@ const make = Effect.gen(function* () {
                   ...(parent.thread.linkOrigin === undefined
                     ? {}
                     : { linkOrigin: parent.thread.linkOrigin }),
+                  launchedBy: scope.thread.threadId,
                   ...(initialMessage === undefined ? {} : { initialMessage }),
                 })
                 .pipe(
@@ -3989,6 +3992,9 @@ const make = Effect.gen(function* () {
                 creationSource: projection.thread.creationSource,
                 providerInstanceId: resolvedModelSelection.instanceId,
                 model: resolvedModelSelection.model,
+                ...(projection.thread.launchedBy
+                  ? { launchedBy: projection.thread.launchedBy }
+                  : {}),
               } satisfies OrchestratorMcpCreatedThread;
             }),
           { concurrency: 1 },

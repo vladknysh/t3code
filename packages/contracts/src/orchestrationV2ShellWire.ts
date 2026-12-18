@@ -120,6 +120,8 @@ export const THREAD_SHELL_WIRE_POLICY = {
   activeOrderAt: "keep",
   tags: "keep",
   group: "keep",
+  // Absent and null differ: absent nests a fork under its source, null un-nests it.
+  launchedBy: "keep",
   toolOverrides: "keep",
   lastVisitedAt: "null",
   opens: "null",

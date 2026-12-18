@@ -185,6 +185,13 @@ export interface SetThreadGroupInput extends ThreadCommandInput {
   readonly expectedGroup?: ThreadGroup | null;
 }
 
+export interface SetThreadLaunchedByInput extends ThreadCommandInput {
+  /** The thread on the same machine to nest under, or null to un-nest. */
+  readonly launchedBy: ThreadId | null;
+  /** The starter the caller saw. A thread nested elsewhere since then rejects the edit. */
+  readonly expectedLaunchedBy?: ThreadId | null;
+}
+
 interface StartThreadBootstrap {
   readonly createThread?: {
     readonly projectId: ProjectId;
@@ -870,6 +877,20 @@ export const setThreadGroup = Effect.fn("EnvironmentCommands.setThreadGroup")(fu
     threadId: input.threadId,
     group: input.group,
     ...(input.expectedGroup === undefined ? {} : { expectedGroup: input.expectedGroup }),
+  });
+});
+
+export const setThreadLaunchedBy = Effect.fn("EnvironmentCommands.setThreadLaunchedBy")(function* (
+  input: SetThreadLaunchedByInput,
+) {
+  return yield* dispatch({
+    type: "thread.launchedBy.set",
+    commandId: yield* allocateCommandId(input),
+    threadId: input.threadId,
+    launchedBy: input.launchedBy,
+    ...(input.expectedLaunchedBy === undefined
+      ? {}
+      : { expectedLaunchedBy: input.expectedLaunchedBy }),
   });
 });
 

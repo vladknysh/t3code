@@ -3379,6 +3379,71 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
             Effect.map((projection) => projection.thread.group ?? null),
           );
       assert.deepEqual(yield* createdGroup("lifecycle-grouped-create"), group);
+      // A launch names its starter, and the thread nests there until someone moves it.
+      const starterId = ThreadId.make("lifecycle-starter");
+      const launchedId = ThreadId.make("lifecycle-launched");
+      yield* orchestrator.dispatch({
+        ...create,
+        commandId: CommandId.make("lifecycle-starter-create"),
+        threadId: starterId,
+      });
+      yield* orchestrator.dispatch({
+        ...create,
+        commandId: CommandId.make("lifecycle-launched-create"),
+        threadId: launchedId,
+        launchedBy: starterId,
+      });
+      const launchedByOf = (id: ThreadId) =>
+        Effect.map(orchestrator.getShellSnapshot(), (shell) =>
+          shell.threads.find((thread) => thread.id === id),
+        );
+      const nest = (
+        step: string,
+        id: ThreadId,
+        launchedBy: ThreadId | null,
+        expectedLaunchedBy?: ThreadId | null,
+      ) =>
+        orchestrator.dispatch({
+          type: "thread.launchedBy.set",
+          commandId: CommandId.make(`lifecycle-nest-${step}`),
+          threadId: id,
+          launchedBy,
+          ...(expectedLaunchedBy === undefined ? {} : { expectedLaunchedBy }),
+        });
+      assert.equal((yield* launchedByOf(launchedId))?.launchedBy, starterId);
+      // Itself, a thread this machine lacks, and a loop are refused.
+      for (const [step, starter] of [
+        ["self", starterId],
+        ["missing", ThreadId.make("lifecycle-elsewhere")],
+        ["loop", launchedId],
+      ] as const) {
+        assert.instanceOf(
+          yield* nest(step, starterId, starter).pipe(Effect.flip),
+          Orchestrator.OrchestratorDispatchError,
+          step,
+        );
+      }
+      // A thread nests only under a thread of its own group.
+      assert.instanceOf(
+        yield* nest("other-group", launchedId, threadId, starterId).pipe(Effect.flip),
+        Orchestrator.OrchestratorDispatchError,
+      );
+      yield* orchestrator.dispatch({
+        type: "thread.group.set",
+        commandId: CommandId.make("lifecycle-nest-join-group"),
+        threadId: launchedId,
+        group,
+        expectedGroup: null,
+      });
+      yield* nest("move", launchedId, threadId, starterId);
+      assert.equal((yield* launchedByOf(launchedId))?.launchedBy, threadId);
+      // A client that saw the old starter does not move it back.
+      assert.instanceOf(
+        yield* nest("stale", launchedId, null, starterId).pipe(Effect.flip),
+        Orchestrator.OrchestratorDispatchError,
+      );
+      yield* nest("unnest", launchedId, null, threadId);
+      assert.isNull((yield* launchedByOf(launchedId))?.launchedBy);
       // A thread that joins a group whose threads all sleep sleeps until the latest wake.
       const sleepers = { id: "sleepers", name: "Sleeping" };
       for (const day of ["20", "25", "22"]) {
