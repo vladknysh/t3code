@@ -24009,14 +24009,6 @@
       }
     ]
   ],
-  "734a550c8f961367": [
-    ["working"],
-    " arbeiten, ",
-    ["needsYou"],
-    " brauchen dich, ",
-    ["done"],
-    " fertig"
-  ],
   "1b7c524fccf06537": "Braucht dich",
   "d251be30c475ce08": "Fertig, ungelesen",
   "ff1728d6a7065373": "Arbeitet",
@@ -24147,5 +24139,22 @@
   "54f7dace038a1165": [["name"], " gelöscht"],
   "c763fe7f06487002": "In Bereich verschieben",
   "3197810b50fc57ee": "Projektstandard folgen",
-  "4339a020c0d68ee7": ["Standard: ", ["name"]]
+  "4339a020c0d68ee7": ["Standard: ", ["name"]],
+  "ac9df4d882caafa6": "Geteilte Bereiche",
+  "7da4961defbfff84": "Bereiche: Neuer Bereich",
+  "37dc9b77db08dfff": "Bereiche: Aktuellen Bereich umbenennen",
+  "ee2e4562ff3c6874": "Wartet",
+  "9dd9b510e1cc93cf": [
+    ["working"],
+    " arbeiten, ",
+    ["waiting"],
+    " warten, ",
+    ["needsYou"],
+    " brauchen dich, ",
+    ["done"],
+    " fertig"
+  ],
+  "656517a7d0d1c0f9": [["name"], " umbenennen…"],
+  "5f14c83770aa8c5c": "Neuer Bereich",
+  "4c86020ced5afd21": ["In ", { "i": 1, "v": "v" }]
 }

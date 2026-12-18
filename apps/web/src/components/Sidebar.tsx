@@ -3995,20 +3995,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 onClearSearch={clearThreadSearch}
               />
             </SidebarGroup>
-            {spaces.enabled ? (
-              <SidebarSpacesRow
-                state={spaces.state}
-                view={spaces.view}
-                attentionViews={spaces.attentionViews}
-                projectGroups={scopeGroups}
-                keybindings={keybindings}
-                onSwitch={spaces.switchTo}
-                onCreate={() => createSidebarSpace(nextSpaceName)}
-                onShowAllEnvironments={
-                  hasEnvironmentFilter ? () => changeEnvironmentFilter(new Set()) : null
-                }
-              />
-            ) : null}
+            {/* Shown with no Space yet too, as a "New Space" button. */}
+            <SidebarSpacesRow
+              state={spaces.state}
+              view={spaces.view}
+              attentionViews={spaces.attentionViews}
+              openThreadCounts={spaces.openThreadCounts}
+              activeViewCounts={spaces.activeViewCounts}
+              projectGroups={scopeGroups}
+              keybindings={keybindings}
+              onSwitch={spaces.switchTo}
+              onCreate={() => createSidebarSpace(nextSpaceName)}
+              onShowAllEnvironments={
+                hasEnvironmentFilter ? () => changeEnvironmentFilter(new Set()) : null
+              }
+            />
           </>
         }
       >

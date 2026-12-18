@@ -19,6 +19,8 @@ DEFAULT_CHECKS='[{"name":"Lint and typecheck","run":"pnpm run check"},{"name":"T
 # not a stricter personal default. `pnpm run` re-checks the lockfile too.
 export pnpm_config_minimum_release_age=1440
 export ASDF_RUST_VERSION="${ASDF_RUST_VERSION:-1.95.0}"
+# The app starts this script with a GUI PATH: add a rustup install the desktop build needs.
+[[ -d "$HOME/.cargo/bin" ]] && export PATH="$HOME/.cargo/bin:$PATH"
 
 die() { echo "fork: $*" >&2; exit 1; }
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }

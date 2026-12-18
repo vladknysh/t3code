@@ -4170,8 +4170,14 @@ const make = Effect.gen(function* () {
           needsYou: summary.needsYou.length,
           done: summary.done.length,
           working: summary.working.length,
+          waiting: summary.waiting.length,
         },
-        threads: { needsYou: rows("needsYou"), done: rows("done"), working: rows("working") },
+        threads: {
+          needsYou: rows("needsYou"),
+          done: rows("done"),
+          working: rows("working"),
+          waiting: rows("waiting"),
+        },
       } satisfies OrchestratorMcpThreadAttentionResult;
     }),
     readThread: Effect.fn("OrchestratorMcpService.readThread")(function* (scope, input) {

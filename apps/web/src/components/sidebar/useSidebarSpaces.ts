@@ -14,12 +14,18 @@ import {
   type SidebarSpaceId,
   type SidebarSpaces,
   type ThreadId,
+  isListedThreadLineage,
   threadStarterId,
 } from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
-import { listPanes } from "../../threadPanes/paneLayout";
-import { readLayout } from "../../threadPanes/threadPanesStore";
-import { msg, type M } from "gt-react";
+import { activeTab, focusedPane } from "../../threadPanes/paneLayout";
+import { showPaneTab } from "../../threadPanes/paneActions";
+import {
+  isOpenInSpacePanes,
+  markSpaceSwitchFollowsRoute,
+  readLayout,
+} from "../../threadPanes/threadPanesStore";
+import { msg, useGT, type M } from "gt-react";
 import { useEffect } from "react";
 import { create } from "zustand";
 
@@ -49,7 +55,11 @@ import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
 import { randomUUID } from "../../lib/utils";
 import { toastManager } from "../ui/toast";
-import { needsYouThreadKeysAtom } from "./SidebarAttentionCount";
+import {
+  type AttentionCounts,
+  needsYouThreadKeysAtom,
+  threadBucketByKeyAtom,
+} from "./SidebarAttentionCount";
 import type { ThreadFinderScope } from "../threadFinder";
 
 /** Which Space's editor popover is open, and which part of it has focus. */
@@ -108,17 +118,20 @@ export function stepSidebarSpace(direction: 1 | -1) {
 }
 
 /**
- * Opening a thread from the palette, a notification or a link shows its Space, and each Space
- * remembers its last thread. With Spaces ignored ("all") the view stays.
+ * Opening a thread from the palette, a notification or a link shows its Space (with that Space's
+ * own panes), and each Space remembers its last thread. With Spaces ignored ("all") the view
+ * stays. A thread already open in this Space's panes stays here: focusing a pane never switches.
  */
 function followRouteThread(thread: SpaceThread) {
   const latest = readSidebarSpaces();
   if (latest.spaces.length === 0) return;
+  if (isOpenInSpacePanes(thread.key)) return;
   const placed: SpaceView = resolveThreadSpace(latest, thread) ?? "inbox";
   const lastKeys = useUiStateStore.getState().sidebarSpaceLastThreadKeys;
   const current = readSpaceView();
   const switches = current !== "all" && current !== placed;
   if (!switches && lastKeys[placed] === thread.key) return;
+  if (switches) markSpaceSwitchFollowsRoute(thread.key);
   useUiStateStore.setState({
     ...(switches ? { sidebarSpaceView: placed } : {}),
     sidebarSpaceLastThreadKeys: { ...lastKeys, [placed]: thread.key },
@@ -147,6 +160,7 @@ export function useSidebarSpaces(input: {
   const { router, projectGroups, threads, routeThreadRef, routeDraftProjectId, onSwitch } = input;
   const state = useSidebarSpacesState();
   const needsYouKeys = useAtomValue(needsYouThreadKeysAtom);
+  const bucketByKey = useAtomValue(threadBucketByKeyAtom);
   const storedView = useUiStateStore((store) => store.sidebarSpaceView);
   const view = resolveSpaceView(state, storedView);
   // The active Space was deleted (here or on another window). Not while settings are still empty
@@ -202,16 +216,27 @@ export function useSidebarSpaces(input: {
     resolveThreadSpace(state, shellSpaceThread(thread));
 
   const attentionViews = new Set<SpaceView>();
+  // Open (not settled) threads per Space, and the active Space's status counts by the footer's
+  // rules, so the Space line and the footer chip never disagree.
+  const openThreadCounts = new Map<SpaceView, number>();
+  const viewCounts = { needsYou: 0, done: 0, working: 0, waiting: 0 };
   if (enabled) {
     for (const thread of threads) {
-      // The footer's "needs you" rule, so a Space pip and the footer count never disagree.
-      if (!needsYouKeys.has(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)))) {
-        continue;
-      }
+      if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) continue;
+      const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
       const placed: SpaceView = spaceOfThread(thread) ?? "inbox";
-      if (placed !== view) attentionViews.add(placed);
+      if (thread.settledOverride !== "settled") {
+        openThreadCounts.set(placed, (openThreadCounts.get(placed) ?? 0) + 1);
+      }
+      if (placed === view) {
+        const bucket = bucketByKey.get(key);
+        if (bucket !== undefined) viewCounts[bucket] += 1;
+      }
+      // The footer's "needs you" rule, so a Space pip and the footer count never disagree.
+      if (needsYouKeys.has(key) && placed !== view) attentionViews.add(placed);
     }
   }
+  const activeViewCounts: AttentionCounts = viewCounts;
 
   const routeKey = routeThreadRef === null ? null : scopedThreadKey(routeThreadRef);
   const routeShell =
@@ -318,14 +343,19 @@ export function useSidebarSpaces(input: {
     void router.navigate({ to: "/" });
   };
 
+  // The view change already swapped in the target's panes; the route follows their focused tab.
+  const showSpacePanes = (target: SpaceView) => {
+    const tab = activeTab(focusedPane(readLayout()));
+    if (tab !== null) showPaneTab(tab);
+    else if (target !== "all") navigateToLastThread(target);
+  };
+
   const switchTo = useStableCallback((target: SpaceView) => {
     onSwitch(target);
     const current = readSpaceView();
     if (target === current) return;
     useUiStateStore.setState({ sidebarSpaceView: target });
-    // With split panes the route is the focused pane's thread; switching the list must not replace it.
-    const splitOpen = listPanes(readLayout().root).length > 1;
-    if (target !== "all" && !splitOpen) navigateToLastThread(target);
+    showSpacePanes(target);
   });
 
   const viewRequest = useSidebarSpaceViewRequest();
@@ -337,16 +367,30 @@ export function useSidebarSpaces(input: {
     const seenAt = useUiStateStore.getState().sidebarSpaceViewRequestAt;
     if (requestedAt <= seenAt) return;
     // A device that never saw a request takes the current one as seen: it predates this device.
-    // An agent's switch changes only the view, not the open thread or the filters.
+    // An agent's switch shows that Space and its own panes, like a click; the filters stay.
+    const switches = seenAt !== "" && requestedView !== readSpaceView();
     useUiStateStore.setState({
       sidebarSpaceViewRequestAt: requestedAt,
-      ...(seenAt === "" ? {} : { sidebarSpaceView: requestedView }),
+      ...(switches ? { sidebarSpaceView: requestedView } : {}),
     });
-  }, [requestedView, requestedAt]);
+    if (switches) showSpacePanes(requestedView);
+  }, [requestedView, requestedAt, showSpacePanes]);
 
+  const gt = useGT();
   const runSpaceCommand = useStableCallback((command: string): boolean => {
     const latest = readSidebarSpaces();
+    if (command === "spaces.new") {
+      createSidebarSpace(gt`Space ${{ number: latest.spaces.length + 1 }}`);
+      return true;
+    }
     if (latest.spaces.length === 0) return false;
+    if (command === "spaces.rename") {
+      const current = readSpaceView();
+      const space = latest.spaces.find((candidate) => candidate.id === current);
+      if (space === undefined) return false;
+      openSpaceEditor(space.id, "name");
+      return true;
+    }
     if (command === "spaces.inbox") {
       switchTo("inbox");
       return true;
@@ -374,9 +418,14 @@ export function useSidebarSpaces(input: {
     };
     const unregister = registerCommands(
       Object.fromEntries(
-        ["spaces.inbox", "spaces.next", "spaces.previous", ...SPACE_JUMP_KEYBINDING_COMMANDS].map(
-          (command) => [command, handle(command)],
-        ),
+        [
+          "spaces.new",
+          "spaces.rename",
+          "spaces.inbox",
+          "spaces.next",
+          "spaces.previous",
+          ...SPACE_JUMP_KEYBINDING_COMMANDS,
+        ].map((command) => [command, handle(command)]),
       ),
       { when: (event) => !event.repeat && !isInsideKeybindingCapture(event.target) },
     );
@@ -391,6 +440,8 @@ export function useSidebarSpaces(input: {
     view,
     enabled,
     attentionViews,
+    openThreadCounts,
+    activeViewCounts,
     showsThread,
     showsDraft,
     spaceThreadOf,

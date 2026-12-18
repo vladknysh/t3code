@@ -71,13 +71,13 @@ describe("threadAttentionBucket", () => {
     );
   });
 
-  it("leaves out a thread blocked on another thread", () => {
+  it("counts a thread blocked on another thread as waiting", () => {
     expect(
       threadAttentionBucket(
         { ...idle, runtime: runtime("running"), blockedOnThreadWait: true },
         NOW,
       ),
-    ).toBeNull();
+    ).toBe("waiting");
   });
 
   it("leaves out work on a machine that is offline", () => {

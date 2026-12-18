@@ -23767,14 +23767,6 @@
       }
     ]
   ],
-  "734a550c8f961367": [
-    ["working"],
-    " arbetar, ",
-    ["needsYou"],
-    " behöver dig, ",
-    ["done"],
-    " klara"
-  ],
   "1b7c524fccf06537": "Behöver dig",
   "d251be30c475ce08": "Klar, oläst",
   "ff1728d6a7065373": "Arbetar",
@@ -23899,5 +23891,22 @@
   "54f7dace038a1165": ["Tog bort ", ["name"]],
   "c763fe7f06487002": "Flytta till utrymme",
   "3197810b50fc57ee": "Följ projektets standard",
-  "4339a020c0d68ee7": ["Standard: ", ["name"]]
+  "4339a020c0d68ee7": ["Standard: ", ["name"]],
+  "ac9df4d882caafa6": "Delade paneler",
+  "7da4961defbfff84": "Utrymmen: nytt utrymme",
+  "37dc9b77db08dfff": "Utrymmen: byt namn på aktuellt utrymme",
+  "ee2e4562ff3c6874": "Väntar",
+  "9dd9b510e1cc93cf": [
+    ["working"],
+    " arbetar, ",
+    ["waiting"],
+    " väntar, ",
+    ["needsYou"],
+    " behöver dig, ",
+    ["done"],
+    " klara"
+  ],
+  "656517a7d0d1c0f9": ["Byt namn på ", ["name"], "…"],
+  "5f14c83770aa8c5c": "Nytt utrymme",
+  "4c86020ced5afd21": ["I ", { "i": 1, "v": "v" }]
 }

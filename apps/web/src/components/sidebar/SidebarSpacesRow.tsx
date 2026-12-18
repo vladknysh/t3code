@@ -5,7 +5,7 @@ import {
   type SidebarSpaces,
 } from "@t3tools/contracts";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
-import { msg, T, useGT, useMessages, type Msg } from "gt-react";
+import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
 import { ListFilterIcon, PlusIcon } from "lucide-react";
 import { type MouseEvent as ReactMouseEvent, useRef, useState } from "react";
 
@@ -29,6 +29,11 @@ import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
 import { Popover, PopoverPopup } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import {
+  type AttentionCounts,
+  AttentionCountItems,
+  attentionCountsLabel,
+} from "./SidebarAttentionCount";
 import {
   deleteSidebarSpace,
   moveSidebarSpace,
@@ -77,6 +82,10 @@ export interface SidebarSpacesRowProps {
   readonly state: SidebarSpaces;
   readonly view: SpaceView;
   readonly attentionViews: ReadonlySet<SpaceView>;
+  /** Open (not settled) threads per Space; the active Space's pill shows its number. */
+  readonly openThreadCounts: ReadonlyMap<SpaceView, number>;
+  /** The active Space's working, waiting, needs-you and done counts, for its status line. */
+  readonly activeViewCounts: AttentionCounts;
   readonly projectGroups: readonly SidebarProjectSnapshot[];
   readonly keybindings: ResolvedKeybindingsConfig;
   readonly onSwitch: (view: SpaceView) => void;
@@ -85,11 +94,17 @@ export interface SidebarSpacesRowProps {
   readonly onShowAllEnvironments: (() => void) | null;
 }
 
-/** The Inbox ring, one dot per Space (the active one as a named pill), and a "+" to add one. */
+/**
+ * The Inbox ring, one dot per Space (the active one as a named pill with its thread count), a "+"
+ * to add one, and under it the active Space's status line. With no Space yet it is a labelled
+ * "New Space" button, so Spaces are found without the palette.
+ */
 export function SidebarSpacesRow({
   state,
   view,
   attentionViews,
+  openThreadCounts,
+  activeViewCounts,
   projectGroups,
   keybindings,
   onSwitch,
@@ -99,78 +114,132 @@ export function SidebarSpacesRow({
   const gt = useGT();
   const inboxShortcut = shortcutLabelForCommand(keybindings, "spaces.inbox");
   const inboxLabel = inboxShortcut ? gt`Inbox (${{ shortcut: inboxShortcut }})` : gt`Inbox`;
+  if (state.spaces.length === 0) {
+    return (
+      <div className="px-2 pt-1">
+        <button
+          type="button"
+          onClick={onCreate}
+          className="flex h-5 cursor-pointer items-center gap-1 rounded-full px-1.5 text-xs text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+        >
+          <PlusIcon aria-hidden className="size-3" />
+          <T>New Space</T>
+        </button>
+      </div>
+    );
+  }
+  const activeName =
+    view === "inbox" ? gt`Inbox` : state.spaces.find((space) => space.id === view)?.name;
   return (
-    <div
-      role="toolbar"
-      aria-label={gt`Spaces`}
-      className="flex min-w-0 flex-wrap items-center gap-1 px-2 pt-1"
-    >
-      <SharedTooltipTrigger
-        label={inboxLabel}
-        render={
-          <button
-            type="button"
-            aria-label={gt`Inbox`}
-            aria-pressed={view === "inbox"}
-            onClick={() => onSwitch("inbox")}
-            className={cn(
-              "relative flex h-5 cursor-pointer items-center gap-1.5 rounded-full px-1.5 text-xs font-medium text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
-              view === "inbox" && "bg-sidebar-row-hover text-sidebar-foreground",
-            )}
-          />
-        }
+    <div className="flex min-w-0 flex-col">
+      <div
+        role="toolbar"
+        aria-label={gt`Spaces`}
+        className="flex min-w-0 flex-wrap items-center gap-1 px-2 pt-1"
       >
-        <span aria-hidden className="size-2.5 rounded-full border-2 border-current" />
-        {view === "inbox" ? (
-          <span>
-            <T>Inbox</T>
-          </span>
-        ) : null}
-        {attentionViews.has("inbox") ? <AttentionPip /> : null}
-      </SharedTooltipTrigger>
-      {state.spaces.map((space, index) => (
-        <SpaceDot
-          key={space.id}
-          space={space}
-          state={state}
-          active={view === space.id}
-          first={index === 0}
-          last={index === state.spaces.length - 1}
-          attention={attentionViews.has(space.id)}
-          shortcutLabel={jumpShortcutLabel(index, keybindings)}
-          projectGroups={projectGroups}
-          onSwitch={onSwitch}
-        />
-      ))}
-      <SharedTooltipTrigger
-        label={gt`New Space`}
-        render={
-          <Button
-            type="button"
-            size="icon-micro"
-            variant="ghost-muted"
-            aria-label={gt`New Space`}
-            onClick={onCreate}
-          />
-        }
-      >
-        <PlusIcon />
-      </SharedTooltipTrigger>
-      {onShowAllEnvironments ? (
         <SharedTooltipTrigger
-          label={gt`Some environments are hidden. Show all`}
+          label={inboxLabel}
           render={
             <button
               type="button"
-              onClick={onShowAllEnvironments}
-              className="ml-auto flex h-5 cursor-pointer items-center gap-1 rounded-full px-1.5 text-xs text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+              aria-label={gt`Inbox`}
+              aria-pressed={view === "inbox"}
+              onClick={() => onSwitch("inbox")}
+              className={cn(
+                "relative flex h-5 cursor-pointer items-center gap-1.5 rounded-full px-1.5 text-xs font-medium text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+                view === "inbox" && "bg-sidebar-row-hover text-sidebar-foreground",
+              )}
             />
           }
         >
-          <ListFilterIcon aria-hidden className="size-3" />
-          <T>Filtered</T>
+          <span aria-hidden className="size-2.5 rounded-full border-2 border-current" />
+          {view === "inbox" ? (
+            <>
+              <span>
+                <T>Inbox</T>
+              </span>
+              <SpaceThreadCount count={openThreadCounts.get("inbox") ?? 0} />
+            </>
+          ) : null}
+          {attentionViews.has("inbox") ? <AttentionPip /> : null}
         </SharedTooltipTrigger>
-      ) : null}
+        {state.spaces.map((space, index) => (
+          <SpaceDot
+            key={space.id}
+            space={space}
+            state={state}
+            active={view === space.id}
+            first={index === 0}
+            last={index === state.spaces.length - 1}
+            attention={attentionViews.has(space.id)}
+            threadCount={openThreadCounts.get(space.id) ?? 0}
+            shortcutLabel={jumpShortcutLabel(index, keybindings)}
+            projectGroups={projectGroups}
+            onSwitch={onSwitch}
+          />
+        ))}
+        <SharedTooltipTrigger
+          label={gt`New Space`}
+          render={
+            <Button
+              type="button"
+              size="icon-micro"
+              variant="ghost-muted"
+              aria-label={gt`New Space`}
+              onClick={onCreate}
+            />
+          }
+        >
+          <PlusIcon />
+        </SharedTooltipTrigger>
+        {onShowAllEnvironments ? (
+          <SharedTooltipTrigger
+            label={gt`Some environments are hidden. Show all`}
+            render={
+              <button
+                type="button"
+                onClick={onShowAllEnvironments}
+                className="ml-auto flex h-5 cursor-pointer items-center gap-1 rounded-full px-1.5 text-xs text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+              />
+            }
+          >
+            <ListFilterIcon aria-hidden className="size-3" />
+            <T>Filtered</T>
+          </SharedTooltipTrigger>
+        ) : null}
+      </div>
+      {activeName === undefined ? null : (
+        <SpaceStatusLine name={activeName} counts={activeViewCounts} />
+      )}
+    </div>
+  );
+}
+
+/** The active pill's open-thread count. */
+function SpaceThreadCount(props: { readonly count: number }) {
+  return <span className="tabular-nums opacity-70">{props.count}</span>;
+}
+
+/**
+ * What runs in the active Space, as the footer chip shows it for everything: the same icons,
+ * colors and rules, only this Space's threads. Read-only; the footer chip lists the threads.
+ */
+function SpaceStatusLine(props: { readonly name: string; readonly counts: AttentionCounts }) {
+  const gt = useGT();
+  return (
+    <div
+      role="status"
+      aria-label={`${props.name}: ${attentionCountsLabel(gt, props.counts)}`}
+      className="flex min-w-0 items-center justify-between gap-2 px-3 pt-1 text-xs text-sidebar-muted-foreground"
+    >
+      <span className="min-w-0 truncate">
+        <T>
+          In <Var>{props.name}</Var>
+        </T>
+      </span>
+      <span className="flex h-5 shrink-0 items-center rounded-full border border-sidebar-border px-1.5">
+        <AttentionCountItems counts={props.counts} />
+      </span>
     </div>
   );
 }
@@ -182,6 +251,7 @@ function SpaceDot(props: {
   readonly first: boolean;
   readonly last: boolean;
   readonly attention: boolean;
+  readonly threadCount: number;
   readonly shortcutLabel: string | null;
   readonly projectGroups: readonly SidebarProjectSnapshot[];
   readonly onSwitch: (view: SpaceView) => void;
@@ -271,7 +341,12 @@ function SpaceDot(props: {
         }
       >
         <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", DOT_CLASS[color])} />
-        {active ? <span className="min-w-0 truncate">{space.name}</span> : null}
+        {active ? (
+          <>
+            <span className="min-w-0 truncate">{space.name}</span>
+            <SpaceThreadCount count={props.threadCount} />
+          </>
+        ) : null}
         {props.attention ? <AttentionPip /> : null}
       </SharedTooltipTrigger>
       {editorTarget ? (

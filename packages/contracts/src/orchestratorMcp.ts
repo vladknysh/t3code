@@ -514,13 +514,14 @@ export const OrchestratorMcpThreadAttentionBucket = Schema.Literals([
   "needsYou",
   "done",
   "working",
+  "waiting",
 ]);
 export type OrchestratorMcpThreadAttentionBucket = typeof OrchestratorMcpThreadAttentionBucket.Type;
 
 export const OrchestratorMcpThreadAttentionInput = Schema.Struct({
   environmentId: OrchestratorMcpEnvironmentTarget,
   buckets: Schema.optional(
-    Schema.Array(OrchestratorMcpThreadAttentionBucket).check(Schema.isMaxLength(3)),
+    Schema.Array(OrchestratorMcpThreadAttentionBucket).check(Schema.isMaxLength(4)),
   ),
   limit: Schema.optional(clampedPositiveInt(50)).annotate({
     description: "Threads listed per bucket. Max 50, default 20. Counts are always complete.",
@@ -545,6 +546,7 @@ const attentionCounts = Schema.Struct({
   needsYou: NonNegativeInt,
   done: NonNegativeInt,
   working: NonNegativeInt,
+  waiting: NonNegativeInt,
 });
 const attentionThreads = Schema.Array(OrchestratorMcpThreadAttentionItem);
 
@@ -555,6 +557,7 @@ export const OrchestratorMcpThreadAttentionResult = Schema.Struct({
     needsYou: attentionThreads,
     done: attentionThreads,
     working: attentionThreads,
+    waiting: attentionThreads,
   }),
 });
 export type OrchestratorMcpThreadAttentionResult = typeof OrchestratorMcpThreadAttentionResult.Type;

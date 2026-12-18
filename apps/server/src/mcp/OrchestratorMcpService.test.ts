@@ -5235,7 +5235,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService thread attention", (it) =>
     Effect.gen(function* () {
       const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
       const result = yield* mcp.threadAttention(client, {});
-      assert.deepStrictEqual(result.counts, { needsYou: 1, done: 1, working: 1 });
+      assert.deepStrictEqual(result.counts, { needsYou: 1, done: 1, working: 1, waiting: 0 });
       assert.deepStrictEqual(
         [
           result.threads.needsYou.map((thread) => [thread.threadId, thread.reason]),
@@ -5251,7 +5251,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService thread attention", (it) =>
     Effect.gen(function* () {
       const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
       const result = yield* mcp.threadAttention(client, { buckets: ["working"] });
-      assert.deepStrictEqual(result.counts, { needsYou: 1, done: 1, working: 1 });
+      assert.deepStrictEqual(result.counts, { needsYou: 1, done: 1, working: 1, waiting: 0 });
       assert.deepStrictEqual(
         [result.threads.needsYou.length, result.threads.done.length, result.threads.working.length],
         [0, 0, 1],

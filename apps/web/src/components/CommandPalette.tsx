@@ -83,6 +83,7 @@ import {
   LinkIcon,
   MessageSquareIcon,
   PaletteIcon,
+  PencilIcon,
   ZapIcon,
   RotateCcwIcon,
   SettingsIcon,
@@ -104,6 +105,7 @@ import {
   createSidebarSpace,
   spaceFinderScope,
   stepSidebarSpace,
+  openSpaceEditor,
   switchSidebarSpace,
 } from "./sidebar/useSidebarSpaces";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
@@ -1721,10 +1723,26 @@ function OpenCommandPaletteDialog(props: {
     searchTerms: ["space", "spaces", "workspace", "group", "context"],
     title: gt`New Space…`,
     icon: <CirclePlusIcon className={ITEM_ICON_CLASS} />,
+    shortcutCommand: "spaces.new",
     run: async () => {
       createSidebarSpace(gt`Space ${{ number: readSidebarSpaces().spaces.length + 1 }}`);
     },
   });
+
+  const currentSpace = sidebarSpaces.spaces.find(
+    (space) => space.id === resolveSpaceView(sidebarSpaces, storedSpaceView),
+  );
+  if (currentSpace !== undefined) {
+    actionItems.push({
+      kind: "action",
+      value: "action:space-rename",
+      searchTerms: ["space", "spaces", "rename", currentSpace.name],
+      title: gt`Rename ${{ name: currentSpace.name }}…`,
+      icon: <PencilIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "spaces.rename",
+      run: async () => openSpaceEditor(currentSpace.id, "name"),
+    });
+  }
 
   if (sidebarSpaces.spaces.length > 0) {
     actionItems.push({

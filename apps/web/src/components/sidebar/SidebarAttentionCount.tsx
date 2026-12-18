@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   summarizeThreadAttention,
+  THREAD_ATTENTION_BUCKETS,
   type ThreadAttentionBucket,
 } from "@t3tools/client-runtime/state/thread-attention";
 import { isListedThreadLineage } from "@t3tools/contracts";
@@ -36,6 +37,18 @@ const attentionAtom = Atom.make((get) =>
   ),
 );
 
+/** Each counted thread's bucket by scoped key, so a Space can sum its own threads by the same rule. */
+export const threadBucketByKeyAtom = Atom.make((get) => {
+  const summary = get(attentionAtom);
+  const byKey = new Map<string, ThreadAttentionBucket>();
+  for (const bucket of THREAD_ATTENTION_BUCKETS) {
+    for (const thread of summary[bucket]) {
+      byKey.set(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)), bucket);
+    }
+  }
+  return byKey;
+});
+
 /** Thread keys that need you, by the footer's rule, for the Space pips to share. */
 export const needsYouThreadKeysAtom = Atom.make(
   (get) =>
@@ -46,22 +59,21 @@ export const needsYouThreadKeysAtom = Atom.make(
     ),
 );
 
-type Counts = { readonly [Bucket in ThreadAttentionBucket]: number };
+export type AttentionCounts = { readonly [Bucket in ThreadAttentionBucket]: number };
+
+const sameAttentionCounts = (a: AttentionCounts, b: AttentionCounts) =>
+  THREAD_ATTENTION_BUCKETS.every((bucket) => a[bucket] === b[bucket]);
 
 // The chip re-renders only when a number changes.
-const countsAtom = Atom.make((get): Counts => {
+const countsAtom = Atom.make((get): AttentionCounts => {
   const summary = get(attentionAtom);
   return {
     needsYou: summary.needsYou.length,
     done: summary.done.length,
     working: summary.working.length,
+    waiting: summary.waiting.length,
   };
-}).pipe(
-  Atom.withEquality(
-    (a: Counts, b: Counts) =>
-      a.needsYou === b.needsYou && a.done === b.done && a.working === b.working,
-  ),
-);
+}).pipe(Atom.withEquality(sameAttentionCounts));
 
 const capped = (count: number) => (count > 99 ? "99+" : String(count));
 
@@ -77,7 +89,7 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount(props: 
 }) {
   const gt = useGT();
   const counts = useAtomValue(countsAtom);
-  const label = gt`${{ working: counts.working }} working, ${{ needsYou: counts.needsYou }} need you, ${{ done: counts.done }} done`;
+  const label = attentionCountsLabel(gt, counts);
   // The environment filter narrows the thread list, not this count: it is the whole fleet's momentum.
   const scope = gt`Counts every machine, even when the sidebar is filtered.`;
   return (
@@ -111,18 +123,7 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount(props: 
             }
             label={`${label}. ${scope}`}
           >
-            <span className="flex items-center gap-1 tabular-nums">
-              {/* Working stays visible at zero, greyed, so an idle fleet reads as idle. */}
-              <AttentionCountItem
-                status="working"
-                count={counts.working}
-                muted={counts.working === 0}
-              />
-              {counts.needsYou > 0 ? (
-                <AttentionCountItem status="action" count={counts.needsYou} />
-              ) : null}
-              {counts.done > 0 ? <AttentionCountItem status="ready" count={counts.done} /> : null}
-            </span>
+            <AttentionCountItems counts={counts} />
           </SharedTooltipTrigger>
           <PopoverPopup side="top" align="end" padding="compact" width="md">
             <AttentionList />
@@ -133,12 +134,33 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount(props: 
   );
 });
 
+/** "2 working, 1 waiting, …" for the chip's label; shared with the Space summary. */
+export function attentionCountsLabel(gt: ReturnType<typeof useGT>, counts: AttentionCounts) {
+  return gt`${{ working: counts.working }} working, ${{ waiting: counts.waiting }} waiting, ${{ needsYou: counts.needsYou }} need you, ${{ done: counts.done }} done`;
+}
+
+/**
+ * The counts in row order: working (kept at zero, greyed, so an idle fleet reads as idle), then
+ * waiting, needs you and done when there are any. Each uses its thread row's icon and color.
+ */
+export function AttentionCountItems(props: { readonly counts: AttentionCounts }) {
+  const { counts } = props;
+  return (
+    <span className="flex items-center gap-1 tabular-nums">
+      <AttentionCountItem status="working" count={counts.working} muted={counts.working === 0} />
+      {counts.waiting > 0 ? <AttentionCountItem status="waiting" count={counts.waiting} /> : null}
+      {counts.needsYou > 0 ? <AttentionCountItem status="action" count={counts.needsYou} /> : null}
+      {counts.done > 0 ? <AttentionCountItem status="ready" count={counts.done} /> : null}
+    </span>
+  );
+}
+
 /**
  * One count with the icon and color a thread row shows for `status` (`ready` reads as unread Done),
  * so the chip can't drift from the rows. The icon is static: no spin repainting every frame.
  */
 function AttentionCountItem(props: {
-  status: "working" | "action" | "ready";
+  status: "working" | "waiting" | "action" | "ready";
   count: number;
   muted?: boolean;
 }) {
@@ -170,6 +192,7 @@ function AttentionList() {
     { bucket: "needsYou", title: <T>Needs you</T>, threads: summary.needsYou },
     { bucket: "done", title: <T>Done, unread</T>, threads: summary.done },
     { bucket: "working", title: <T>Working</T>, threads: summary.working },
+    { bucket: "waiting", title: <T>Waiting</T>, threads: summary.waiting },
   ] as const;
   if (sections.every((section) => section.threads.length === 0)) {
     return (

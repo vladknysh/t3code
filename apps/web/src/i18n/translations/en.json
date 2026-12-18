@@ -23626,39 +23626,6 @@
       }
     ]
   ],
-  "734a550c8f961367": [["working"], " working, ", ["needsYou"], " need you, ", ["done"], " done"],
-  "1b7c524fccf06537": "Needs you",
-  "d251be30c475ce08": "Done, unread",
-  "ff1728d6a7065373": "Working",
-  "5b3752cf54f9e2a0": "No agent is working, and nothing waits on you.",
-  "58a73944b6c081e2": "Counts every machine, even when the sidebar is filtered.",
-  "8d4ef168075d609b": "Install approved fork build on all machines",
-  "15c0fdb1423b9698": "Check fork build against newest nightly",
-  "ce5fed26644a49e8": "Approve checked fork build",
-  "286a9d77030ab08b": "An approved fork build is ready to install",
-  "b2e61dce97d32054": "The newest fork build failed its checks",
-  "64fded2c0788d304": "Checking a fork build",
-  "6a518c21c3732f65": "Installing the approved build",
-  "564562f2fa434f2b": "A new build waits for checks and approval",
-  "985ee21c9df24d28": "This machine runs the approved fork build",
-  "75825245b8189747": "Install on all machines",
-  "69b45516249da579": "Check against newest nightly",
-  "b7991fc888de06db": "Approve this build",
-  "b62a16ff6d53ef0f": "Demo data. Buttons here run nothing.",
-  "adb882bdf3ae9030": ["Build ", { "i": 1, "v": "v" }, " with nightly", " ", { "i": 2, "v": "v" }],
-  "f1f9a0a56b635528": "No build has been checked on this machine yet.",
-  "3ae9795ab1c02113": ["Running ", { "i": 1, "v": "v" }, ", approved", " ", { "i": 2, "v": "v" }],
-  "018f2572bf164ce9": "Install the approved build on every machine? T3 Code restarts.",
-  "ca5369ed5d2b7603": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Checked the fork release gate ", ["count"], " time"],
-        "other": ["Checked the fork release gate ", ["count"], " times"]
-      }
-    ]
-  ],
   "cfa1a489ee9ae147": [
     [
       "count",
@@ -23751,5 +23718,54 @@
   "54f7dace038a1165": ["Deleted ", ["name"]],
   "c763fe7f06487002": "Move to Space",
   "3197810b50fc57ee": "Follow project default",
-  "4339a020c0d68ee7": ["Default: ", ["name"]]
+  "4339a020c0d68ee7": ["Default: ", ["name"]],
+  "ac9df4d882caafa6": "Split panes",
+  "7da4961defbfff84": "Spaces: New Space",
+  "37dc9b77db08dfff": "Spaces: Rename current Space",
+  "ee2e4562ff3c6874": "Waiting",
+  "9dd9b510e1cc93cf": [
+    ["working"],
+    " working, ",
+    ["waiting"],
+    " waiting, ",
+    ["needsYou"],
+    " need you, ",
+    ["done"],
+    " done"
+  ],
+  "656517a7d0d1c0f9": ["Rename ", ["name"], "…"],
+  "5f14c83770aa8c5c": "New Space",
+  "4c86020ced5afd21": ["In ", { "i": 1, "v": "v" }],
+  "1b7c524fccf06537": "Needs you",
+  "d251be30c475ce08": "Done, unread",
+  "ff1728d6a7065373": "Working",
+  "5b3752cf54f9e2a0": "No agent is working, and nothing waits on you.",
+  "58a73944b6c081e2": "Counts every machine, even when the sidebar is filtered.",
+  "8d4ef168075d609b": "Install approved fork build on all machines",
+  "15c0fdb1423b9698": "Check fork build against newest nightly",
+  "ce5fed26644a49e8": "Approve checked fork build",
+  "286a9d77030ab08b": "An approved fork build is ready to install",
+  "b2e61dce97d32054": "The newest fork build failed its checks",
+  "64fded2c0788d304": "Checking a fork build",
+  "6a518c21c3732f65": "Installing the approved build",
+  "564562f2fa434f2b": "A new build waits for checks and approval",
+  "985ee21c9df24d28": "This machine runs the approved fork build",
+  "75825245b8189747": "Install on all machines",
+  "69b45516249da579": "Check against newest nightly",
+  "b7991fc888de06db": "Approve this build",
+  "b62a16ff6d53ef0f": "Demo data. Buttons here run nothing.",
+  "adb882bdf3ae9030": ["Build ", { "i": 1, "v": "v" }, " with nightly", " ", { "i": 2, "v": "v" }],
+  "f1f9a0a56b635528": "No build has been checked on this machine yet.",
+  "3ae9795ab1c02113": ["Running ", { "i": 1, "v": "v" }, ", approved", " ", { "i": 2, "v": "v" }],
+  "018f2572bf164ce9": "Install the approved build on every machine? T3 Code restarts.",
+  "ca5369ed5d2b7603": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked the fork release gate ", ["count"], " time"],
+        "other": ["Checked the fork release gate ", ["count"], " times"]
+      }
+    ]
+  ]
 }

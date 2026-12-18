@@ -78,6 +78,18 @@ seed_from_stock() {
   for f in settings.json keybindings.json; do
     [[ -f "$STOCK_USERDATA/$f" ]] && cp "$STOCK_USERDATA/$f" "$USERDATA/$f"
   done
+  # The copy holds the stock app's running turns. With restart continuation on, the fork would
+  # resume each one on the same provider session, so two agents would act on one thread.
+  /usr/bin/python3 - "$USERDATA/settings.json" <<'PY' || fail "could not turn off restart continuation in the copy"
+import json, os, sys
+p = sys.argv[1]
+s = json.load(open(p)) if os.path.exists(p) else {}
+s["continueThreadsAfterServerUpdate"] = False
+for proj in (s.get("projectSettingsOverrides") or {}).values():
+    if isinstance(proj, dict) and "continueThreadsAfterServerUpdate" in proj:
+        proj["continueThreadsAfterServerUpdate"] = False
+json.dump(s, open(p, "w"), indent=2)
+PY
   log "seeded $USERDATA from a read-only copy of the stock database"
 }
 
