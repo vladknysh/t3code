@@ -15,7 +15,7 @@ const PanesTool = Tool.make("t3_panes", {
     PaneRelay.PaneRelay,
   ],
   description:
-    "Arrange split panes in the T3 Code window the user used last, only when asked. `read` returns its layout. `open` shows `threadId` (with `split`, beside the focused pane), `focus` and `close` act on the pane showing it, `zoom`/`unzoom` show only the focused pane or all, `jump_attention` goes to the next thread waiting on the user. Up to 4 panes.",
+    "Arrange split panes in the T3 Code window the user used last, only when asked. `read` returns its layout: the panes of the sidebar Space on screen (`space`), plus the panes each other Space keeps (`otherSpaces`); switch Space with `t3_space_switch` to act on those. `open` shows `threadId` (with `split`, beside the focused pane), `focus` and `close` act on the pane showing it, `zoom`/`unzoom` show only the focused pane or all, `jump_attention` goes to the next thread waiting on the user. Up to 4 panes.",
   parameters: Schema.Struct({
     action: Schema.Literals(["read", "open", "focus", "close", "zoom", "unzoom", "jump_attention"]),
     threadId: Schema.optional(ThreadId),

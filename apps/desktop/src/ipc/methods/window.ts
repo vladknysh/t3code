@@ -126,7 +126,8 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
   result: Schema.NullOr(DesktopAppBrandingSchema),
   handler: Effect.fn("desktop.ipc.window.getAppBranding")(function* () {
     const environment = yield* DesktopEnvironment.DesktopEnvironment;
-    return environment.branding;
+    // The window's own name: "T3 Code Fork" on a fork build, so error reports and titles say so.
+    return { ...environment.branding, displayName: environment.displayName };
   }),
 });
 

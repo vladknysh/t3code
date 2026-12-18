@@ -46,29 +46,41 @@ const reportPanes = createEnvironmentRpcCommand(connectionAtomRuntime, {
 });
 
 function snapshot(
-  layout: PaneLayout,
-  zoomed: boolean,
+  state: {
+    readonly layout: PaneLayout;
+    readonly zoomed: boolean;
+    readonly layoutView: string | null;
+    readonly layoutsBySpace: Readonly<Record<string, PaneLayout>>;
+  },
   environmentId: EnvironmentId,
 ): PaneLayoutSnapshot {
   return {
-    panes: listPanes(layout.root).map((pane) => {
-      const threadIds = pane.tabs.flatMap((tab) =>
-        tab.kind === "server" && tab.threadRef.environmentId === environmentId
-          ? [tab.threadRef.threadId]
-          : [],
-      );
-      const active = activeTab(pane);
-      return {
-        threadIds,
-        activeThreadId:
-          active?.kind === "server" && active.threadRef.environmentId === environmentId
-            ? active.threadRef.threadId
-            : null,
-        focused: pane.id === layout.focusedPaneId,
-      };
-    }),
-    zoomed,
+    panes: paneSnapshots(state.layout, environmentId),
+    zoomed: state.zoomed,
+    ...(state.layoutView === null ? {} : { space: state.layoutView }),
+    otherSpaces: Object.entries(state.layoutsBySpace)
+      .filter(([space]) => space !== state.layoutView)
+      .map(([space, layout]) => ({ space, panes: paneSnapshots(layout, environmentId) })),
   };
+}
+
+function paneSnapshots(layout: PaneLayout, environmentId: EnvironmentId) {
+  return listPanes(layout.root).map((pane) => {
+    const threadIds = pane.tabs.flatMap((tab) =>
+      tab.kind === "server" && tab.threadRef.environmentId === environmentId
+        ? [tab.threadRef.threadId]
+        : [],
+    );
+    const active = activeTab(pane);
+    return {
+      threadIds,
+      activeThreadId:
+        active?.kind === "server" && active.threadRef.environmentId === environmentId
+          ? active.threadRef.threadId
+          : null,
+      focused: pane.id === layout.focusedPaneId,
+    };
+  });
 }
 
 /** Starts the intent stream and layout reports; returns the stop function. */
@@ -82,10 +94,9 @@ export function startPaneRemote(): () => void {
     reportTimer = setTimeout(() => {
       reportTimer = null;
       if (environmentId === null) return;
-      const { layout, zoomed } = useThreadPanesStore.getState();
       void runAtomCommand(appAtomRegistry, reportPanes, {
         environmentId,
-        input: { clientId, layout: snapshot(layout, zoomed, environmentId) },
+        input: { clientId, layout: snapshot(useThreadPanesStore.getState(), environmentId) },
       });
     }, 250);
   };
@@ -111,7 +122,13 @@ export function startPaneRemote(): () => void {
     immediate: true,
   });
   const stopStore = useThreadPanesStore.subscribe((state, previous) => {
-    if (state.layout !== previous.layout || state.zoomed !== previous.zoomed) report();
+    if (
+      state.layout !== previous.layout ||
+      state.zoomed !== previous.zoomed ||
+      state.layoutsBySpace !== previous.layoutsBySpace
+    ) {
+      report();
+    }
   });
   // The window the user works in is the one agents should arrange.
   window.addEventListener("focus", report);

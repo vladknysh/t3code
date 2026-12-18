@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useGT, useMessages } from "gt-react";
 import {
-  Activity,
   useEffect,
   useRef,
   useState,
@@ -225,49 +224,50 @@ function ThreadPane({
   const atTop = rect.y === 0;
   const atLeft = rect.x === 0;
   const atRight = rect.x + rect.w > 0.999;
+  // Hidden with CSS, not <Activity>: hiding an Activity tears down its effects, which destroys the
+  // chat's editor, and the reveal then read the dead editor's view and crashed the window.
   return (
-    <Activity mode={shown ? "visible" : "hidden"}>
-      <section
-        data-thread-pane={pane.id}
-        data-thread-pane-focused={focused ? "true" : "false"}
-        className={cn(
-          "absolute top-(--pane-y) left-(--pane-x) flex h-(--pane-h) w-(--pane-w) min-h-0 min-w-0 flex-col overflow-hidden",
-          // Narrow windows show only the focused pane.
-          !focused && "@max-[52rem]:hidden",
-          focused && "@max-[52rem]:inset-0 @max-[52rem]:size-full",
+    <section
+      data-thread-pane={pane.id}
+      data-thread-pane-focused={focused ? "true" : "false"}
+      className={cn(
+        "absolute top-(--pane-y) left-(--pane-x) flex h-(--pane-h) w-(--pane-w) min-h-0 min-w-0 flex-col overflow-hidden",
+        !shown && "hidden",
+        // Narrow windows show only the focused pane.
+        !focused && "@max-[52rem]:hidden",
+        focused && "@max-[52rem]:inset-0 @max-[52rem]:size-full",
+      )}
+      style={rectStyle(rect)}
+      onPointerDownCapture={focusThisPaneFromPointer}
+      onFocusCapture={focusThisPaneFromKeyboard}
+    >
+      <PaneBar
+        pane={pane}
+        focused={focused}
+        multiple={multiple}
+        zoomed={zoomed}
+        paneCount={paneCount}
+        reserveLeftInset={(atTop && atLeft) || zoomed}
+        reserveRightInset={(atTop && atRight) || zoomed}
+        dragRegion={isElectron && (atTop || zoomed)}
+      />
+      {/* Fixed chrome inside a chat (right panel controls) sits in its own pane, not the window. */}
+      <div className="relative min-h-0 flex-1 [contain:layout] [--workspace-controls-right:0.75rem] [--workspace-controls-top:0px] [--workspace-native-controls-inset:0px] [--workspace-titlebar-content-left:1.25rem]">
+        {tab === null ? null : (
+          <ThreadRouteView target={tab} background={background} pane={{ focused, onRedirect }} />
         )}
-        style={rectStyle(rect)}
-        onPointerDownCapture={focusThisPaneFromPointer}
-        onFocusCapture={focusThisPaneFromKeyboard}
-      >
-        <PaneBar
-          pane={pane}
-          focused={focused}
-          multiple={multiple}
-          zoomed={zoomed}
-          paneCount={paneCount}
-          reserveLeftInset={(atTop && atLeft) || zoomed}
-          reserveRightInset={(atTop && atRight) || zoomed}
-          dragRegion={isElectron && (atTop || zoomed)}
-        />
-        {/* Fixed chrome inside a chat (right panel controls) sits in its own pane, not the window. */}
-        <div className="relative min-h-0 flex-1 [contain:layout] [--workspace-controls-right:0.75rem] [--workspace-controls-top:0px] [--workspace-native-controls-inset:0px] [--workspace-titlebar-content-left:1.25rem]">
-          {tab === null ? null : (
-            <ThreadRouteView target={tab} background={background} pane={{ focused, onRedirect }} />
+      </div>
+      {attention === null ? null : (
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-0 z-40 ring-inset",
+            ATTENTION_RING_CLASS[attention],
           )}
-        </div>
-        {attention === null ? null : (
-          <div
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-0 z-40 ring-inset",
-              ATTENTION_RING_CLASS[attention],
-            )}
-            data-pane-attention={attention}
-          />
-        )}
-      </section>
-    </Activity>
+          data-pane-attention={attention}
+        />
+      )}
+    </section>
   );
 }
 

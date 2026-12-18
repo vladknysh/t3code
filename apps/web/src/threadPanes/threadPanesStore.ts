@@ -5,11 +5,13 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { createMemoryStorage, resolveStorage } from "../lib/storage";
 import type { DraftId } from "../composerDraftStore";
+import { useUiStateStore } from "../uiStateStore";
 import {
   activeTab,
   applyRouteTarget,
   closePane,
   createPaneLayout,
+  findTab,
   MAX_PANES,
   focusedPane,
   listPanes,
@@ -42,6 +44,16 @@ interface ThreadPanesState {
    * pane without focus rings it. In memory only: a reload must not ring every pane.
    */
   readonly seenAtByKey: Readonly<Record<string, number>>;
+  /**
+   * Each sidebar Space's own panes, like a cmux workspace: switching Space swaps `layout` for the
+   * target's saved layout, and switching back restores it. Keyed by Space view ("inbox", "all" or
+   * a Space id). The on-screen layout lives in `layout`, not here.
+   */
+  readonly layoutsBySpace: Readonly<Record<string, PaneLayout>>;
+  /** The Space `layout` belongs to. "all" (Spaces ignored, or a project filter) owns no panes. */
+  readonly layoutView: string | null;
+  /** The tab the latest route put on screen when it was new here, and the layout before it. */
+  readonly routeChange: { readonly key: string; readonly before: PaneLayout } | null;
 }
 
 const isThreadRef = Schema.is(ScopedThreadRef);
@@ -116,6 +128,9 @@ export const useThreadPanesStore = create<ThreadPanesState>()(
       zoomed: false,
       pendingSplit: null,
       seenAtByKey: {},
+      layoutsBySpace: {},
+      layoutView: null,
+      routeChange: null,
     }),
     {
       name: "t3code:thread-panes:v1",
@@ -127,11 +142,30 @@ export const useThreadPanesStore = create<ThreadPanesState>()(
         }
       }),
       version: 1,
-      partialize: ({ layout }) => ({ layout }),
-      merge: (persisted, current) => ({
-        ...current,
-        layout: decodeLayout((persisted as { layout?: unknown } | null)?.layout),
+      partialize: ({ layout, layoutsBySpace, layoutView }) => ({
+        layout,
+        layoutsBySpace,
+        layoutView,
       }),
+      merge: (persisted, current) => {
+        const saved = persisted as {
+          layout?: unknown;
+          layoutsBySpace?: unknown;
+          layoutView?: unknown;
+        } | null;
+        const bySpace =
+          saved?.layoutsBySpace !== null && typeof saved?.layoutsBySpace === "object"
+            ? (saved.layoutsBySpace as Record<string, unknown>)
+            : {};
+        return {
+          ...current,
+          layout: decodeLayout(saved?.layout),
+          layoutView: typeof saved?.layoutView === "string" ? saved.layoutView : null,
+          layoutsBySpace: Object.fromEntries(
+            Object.entries(bySpace).map(([view, layout]) => [view, decodeLayout(layout)]),
+          ),
+        };
+      },
     },
   ),
 );
@@ -196,11 +230,70 @@ export function deriveRouteLayout(
 
 export function syncRouteTarget(target: PaneTab): void {
   const state = useThreadPanesStore.getState();
-  commitLayout(
-    deriveRouteLayout(state, target),
-    state.pendingSplit === null ? {} : { pendingSplit: null },
-  );
+  const key = paneTabKey(target);
+  const isNew = findTab(state.layout, key) === null;
+  // Focusing a tab already here ends what the last new route brought in.
+  if (!isNew && state.routeChange !== null) useThreadPanesStore.setState({ routeChange: null });
+  const next = deriveRouteLayout(state, target);
+  commitLayout(next, {
+    ...(state.pendingSplit === null ? {} : { pendingSplit: null }),
+    ...(isNew && next !== state.layout ? { routeChange: { key, before: state.layout } } : {}),
+  });
 }
+
+/**
+ * Whether `key` was already open in this Space's panes before the current route. Focusing a pane
+ * shows a thread that lives here even when the sidebar files it under another Space, so it must
+ * not switch Space; a thread the route just brought in may.
+ */
+export function isOpenInSpacePanes(key: string): boolean {
+  const state = useThreadPanesStore.getState();
+  return findTab(state.layout, key) !== null && state.routeChange?.key !== key;
+}
+
+// Set by the sidebar right before it switches Space to follow the route to `key`.
+let followingRouteKey: string | null = null;
+
+/** Marks the next Space switch as following the route to `key` (a palette pick, a link). */
+export function markSpaceSwitchFollowsRoute(key: string): void {
+  followingRouteKey = key;
+}
+
+/**
+ * Saves the on-screen panes under their Space and puts `to`'s saved panes on screen. "all" keeps
+ * the panes as they are. When the switch follows the route to a thread that lives in `to`, that
+ * thread opens in `to`'s panes and the old Space keeps the panes it had before the route arrived.
+ */
+function swapSpaceLayout(previousView: string, to: string): void {
+  const state = useThreadPanesStore.getState();
+  const followKey = followingRouteKey;
+  followingRouteKey = null;
+  const from = state.layoutView ?? (previousView === "all" ? null : previousView);
+  if (to === "all" || from === to) {
+    if (state.layoutView === null && to !== "all") useThreadPanesStore.setState({ layoutView: to });
+    return;
+  }
+  const routeArrived = followKey !== null && state.routeChange?.key === followKey;
+  const outgoing = routeArrived ? state.routeChange!.before : state.layout;
+  const routeTab = routeArrived ? activeTab(focusedPane(state.layout)) : null;
+  const { [to]: saved, ...rest } = state.layoutsBySpace;
+  const base = saved ?? createPaneLayout(newPaneId());
+  const incoming = routeTab === null ? base : applyRouteTarget(base, routeTab);
+  commitLayout(incoming, {
+    layoutsBySpace: from === null ? rest : { ...rest, [from]: outgoing },
+    layoutView: to,
+    routeChange: null,
+    pendingSplit: null,
+  });
+}
+
+// Every view change swaps the panes, whoever asked for it: a click, a shortcut, an agent's
+// t3_space_switch or the sidebar following a thread opened elsewhere.
+useUiStateStore.subscribe((state, previous) => {
+  if (state.sidebarSpaceView !== previous.sidebarSpaceView) {
+    swapSpaceLayout(previous.sidebarSpaceView, state.sidebarSpaceView);
+  }
+});
 
 let pendingSplitTimer: ReturnType<typeof setTimeout> | null = null;
 
