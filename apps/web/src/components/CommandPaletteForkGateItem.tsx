@@ -16,7 +16,7 @@ export function useCommandPaletteForkGateItem(): CommandPaletteActionItem | null
   }[action];
   return {
     kind: "action",
-    value: `fork-gate:${action}`,
+    value: "action:fork-gate",
     title,
     searchTerms: ["fork", "update", "install", "nightly", "release", action],
     icon: <ShieldCheckIcon className={ITEM_ICON_CLASS} />,

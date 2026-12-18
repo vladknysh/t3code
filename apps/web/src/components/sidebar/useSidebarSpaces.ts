@@ -4,7 +4,7 @@ import {
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { useAtomValue } from "@effect/atom-react";
 import {
   SPACE_JUMP_KEYBINDING_COMMANDS,
   type ContextMenuItem,
@@ -12,9 +12,13 @@ import {
   type ProjectId,
   type ScopedThreadRef,
   type SidebarSpaceId,
+  type SidebarSpaces,
   type ThreadId,
+  threadStarterId,
 } from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
+import { listPanes } from "../../threadPanes/paneLayout";
+import { readLayout } from "../../threadPanes/threadPanesStore";
 import { msg, type M } from "gt-react";
 import { useEffect } from "react";
 import { create } from "zustand";
@@ -45,6 +49,8 @@ import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
 import { randomUUID } from "../../lib/utils";
 import { toastManager } from "../ui/toast";
+import { needsYouThreadKeysAtom } from "./SidebarAttentionCount";
+import type { ThreadFinderScope } from "../threadFinder";
 
 /** Which Space's editor popover is open, and which part of it has focus. */
 export const useSpaceEditorStore = create<{
@@ -101,16 +107,6 @@ export function stepSidebarSpace(direction: 1 | -1) {
   switchSidebarSpace(cycleSpaceView(readSidebarSpaces(), readSpaceView(), direction));
 }
 
-const ATTENTION_STATUSES = new Set(["approval", "input", "action", "request", "failed"]);
-
-function needsAttention(thread: EnvironmentThreadShell): boolean {
-  return (
-    thread.archivedAt === null &&
-    thread.settledOverride !== "settled" &&
-    ATTENTION_STATUSES.has(resolveThreadListStatus(thread))
-  );
-}
-
 /**
  * Opening a thread from the palette, a notification or a link shows its Space, and each Space
  * remembers its last thread. With Spaces ignored ("all") the view stays.
@@ -150,6 +146,7 @@ export function useSidebarSpaces(input: {
 }) {
   const { router, projectGroups, threads, routeThreadRef, routeDraftProjectId, onSwitch } = input;
   const state = useSidebarSpacesState();
+  const needsYouKeys = useAtomValue(needsYouThreadKeysAtom);
   const storedView = useUiStateStore((store) => store.sidebarSpaceView);
   const view = resolveSpaceView(state, storedView);
   // The active Space was deleted (here or on another window). Not while settings are still empty
@@ -180,8 +177,14 @@ export function useSidebarSpaces(input: {
           : { key: scopedThreadKey(scopeThreadRef(environmentId, parentThreadId)), projectKeys },
     };
   };
+  // A thread inherits its Space from the thread it nests under in the sidebar.
   const shellSpaceThread = (thread: EnvironmentThreadShell) =>
-    spaceThreadOf(thread.environmentId, thread.id, thread.projectId, thread.lineage.parentThreadId);
+    spaceThreadOf(
+      thread.environmentId,
+      thread.id,
+      thread.projectId,
+      threadStarterId(thread) ?? thread.lineage.parentThreadId,
+    );
   const showsThread = (thread: EnvironmentThreadShell) =>
     !enabled || threadInView(state, view, shellSpaceThread(thread));
   const showsDraft = (draft: {
@@ -201,7 +204,10 @@ export function useSidebarSpaces(input: {
   const attentionViews = new Set<SpaceView>();
   if (enabled) {
     for (const thread of threads) {
-      if (!needsAttention(thread)) continue;
+      // The footer's "needs you" rule, so a Space pip and the footer count never disagree.
+      if (!needsYouKeys.has(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)))) {
+        continue;
+      }
       const placed: SpaceView = spaceOfThread(thread) ?? "inbox";
       if (placed !== view) attentionViews.add(placed);
     }
@@ -317,7 +323,9 @@ export function useSidebarSpaces(input: {
     const current = readSpaceView();
     if (target === current) return;
     useUiStateStore.setState({ sidebarSpaceView: target });
-    if (target !== "all") navigateToLastThread(target);
+    // With split panes the route is the focused pane's thread; switching the list must not replace it.
+    const splitOpen = listPanes(readLayout().root).length > 1;
+    if (target !== "all" && !splitOpen) navigateToLastThread(target);
   });
 
   const viewRequest = useSidebarSpaceViewRequest();
@@ -433,6 +441,41 @@ export function withMoveToSpaceMenu<T extends string>(
   return [...items.slice(0, at), moveItem, ...items.slice(at)];
 }
 
+/**
+ * Cmd+K's default scope while a Space (or the Inbox) is active and no thread is open: the threads
+ * that Space shows in the sidebar. Null with no Spaces or on "All".
+ */
+export function spaceFinderScope(
+  state: SidebarSpaces,
+  view: SpaceView,
+  projectGroups: readonly SidebarProjectSnapshot[],
+  inboxLabel: string,
+): ThreadFinderScope | null {
+  if (state.spaces.length === 0 || view === "all") return null;
+  const label =
+    view === "inbox" ? inboxLabel : (state.spaces.find((space) => space.id === view)?.name ?? "");
+  const groupKeys = new Map(
+    projectGroups.flatMap((group) => {
+      const keys = sidebarProjectMachineKeys(group);
+      return keys.map((key) => [key, keys] as const);
+    }),
+  );
+  return {
+    label,
+    includes: (thread) => {
+      const projectKeys =
+        groupKeys.get(physicalProjectKey(thread.environmentId, thread.projectId)) ?? [];
+      const key = (id: ThreadId) => scopedThreadKey(scopeThreadRef(thread.environmentId, id));
+      return threadInView(state, view, {
+        key: key(thread.id),
+        projectKeys,
+        parent:
+          thread.parentThreadId === null ? null : { key: key(thread.parentThreadId), projectKeys },
+      });
+    },
+  };
+}
+
 /** A sidebar project's machine keys, which Spaces store it by. */
 export function sidebarProjectMachineKeys(group: SidebarProjectSnapshot): string[] {
   return group.memberProjectRefs.map((ref) => physicalProjectKey(ref.environmentId, ref.projectId));
@@ -440,7 +483,12 @@ export function sidebarProjectMachineKeys(group: SidebarProjectSnapshot): string
 
 const splitKeys = (joined: string) => (joined === "" ? [] : joined.split("\n"));
 
-export function runMoveToSpace(thread: SpaceThread, id: MoveToSpaceMenuId) {
+/** Moves `thread`, and the threads nested under it (`nestedKeys`), to the picked Space. */
+export function runMoveToSpace(
+  thread: SpaceThread,
+  id: MoveToSpaceMenuId,
+  nestedKeys: readonly string[] = [],
+) {
   const target = id.slice("move-space:".length);
   const to =
     target === "inherit" || target === "inbox"
@@ -449,7 +497,7 @@ export function runMoveToSpace(thread: SpaceThread, id: MoveToSpaceMenuId) {
   if (to === undefined) return;
   void changeSidebarSpaces({
     _tag: "moveThreads",
-    threads: [{ key: thread.key }],
+    threads: [thread.key, ...nestedKeys].map((key) => ({ key })),
     to,
   });
 }

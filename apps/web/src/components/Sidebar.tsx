@@ -3581,7 +3581,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
         if (isMoveToSpaceMenuId(clicked.value)) {
-          runMoveToSpace(spaceThread, clicked.value);
+          // Threads nested under this one move with it, so the nest stays together.
+          const nestedKeys = searchableThreads
+            .filter(
+              (candidate) =>
+                candidate.environmentId === thread.environmentId &&
+                nestsUnder(candidate, thread.id, searchableThreads),
+            )
+            .map((candidate) =>
+              scopedThreadKey(scopeThreadRef(candidate.environmentId, candidate.id)),
+            );
+          runMoveToSpace(spaceThread, clicked.value, nestedKeys);
           return;
         }
         if (

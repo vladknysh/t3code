@@ -41,7 +41,11 @@ export function paletteItemTitle(item: CommandPaletteActionItem): string {
  * item also works from a shortcut-only window, else the row's palette action id.
  */
 export function quickListItemForPaletteItem(item: CommandPaletteActionItem): QuickListItem | null {
-  if (item.shortcutCommand) return { kind: "command", command: item.shortcutCommand };
+  // A Space row's shortcut is its position (spaces.jump.N); keep the Space itself, so a later
+  // reorder doesn't send the row to another Space.
+  if (item.shortcutCommand && !item.value.startsWith("action:space:")) {
+    return { kind: "command", command: item.shortcutCommand };
+  }
   if (!item.value.startsWith("action:")) return null;
   return {
     kind: "action",

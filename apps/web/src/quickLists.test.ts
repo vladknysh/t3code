@@ -35,4 +35,17 @@ describe("quickListItemForPaletteItem", () => {
     });
     expect(quickListItemForPaletteItem(row({ value: "thread:abc" }))).toBeNull();
   });
+
+  it("keeps the Space a Space row opens, not its position shortcut", () => {
+    const space = row({
+      value: "action:space:work",
+      title: "Work",
+      shortcutCommand: "spaces.jump.2",
+    });
+    expect(quickListItemForPaletteItem(space)).toEqual({
+      kind: "action",
+      action: "space:work",
+      title: "Work",
+    });
+  });
 });

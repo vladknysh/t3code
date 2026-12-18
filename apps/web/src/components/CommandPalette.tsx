@@ -98,8 +98,11 @@ import {
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
 import { readSidebarSpaces, useSidebarSpacesState } from "../hooks/sidebarSpacesStore";
+import { resolveSpaceView } from "@t3tools/shared/sidebarSpaces";
+import { useUiStateStore } from "../uiStateStore";
 import {
   createSidebarSpace,
+  spaceFinderScope,
   stepSidebarSpace,
   switchSidebarSpace,
 } from "./sidebar/useSidebarSpaces";
@@ -528,6 +531,7 @@ function OpenCommandPaletteDialog(props: {
   const pathname = useLocation({ select: (location) => location.pathname });
   const paneActionItems = usePaneActionItems();
   const sidebarSpaces = useSidebarSpacesState();
+  const storedSpaceView = useUiStateStore((store) => store.sidebarSpaceView);
   const { openChildSearch, setOpen } = props;
   const { environments } = useEnvironments();
   const setEnvironmentPinned = useSetEnvironmentPinned();
@@ -851,10 +855,17 @@ function OpenCommandPaletteDialog(props: {
     : paletteRouteTarget?.kind === "draft" && activeDraftThread
       ? scopeProjectRef(activeDraftThread.environmentId, activeDraftThread.projectId)
       : null;
-  // With a Space active (feat/sidebar-spaces), the scope becomes that Space: a
-  // ThreadFinderScope whose `includes` is the Space's thread predicate, with no project ids.
+  // With no thread open but a Space active, the scope is that Space's threads.
+  const finderSpaceScope = spaceFinderScope(
+    sidebarSpaces,
+    resolveSpaceView(sidebarSpaces, storedSpaceView),
+    projectGroups,
+    gt`Inbox`,
+  );
   const finderScopeOption =
-    finderProjectRef === null ? null : projectGroupScope(projectGroups, finderProjectRef);
+    finderProjectRef === null
+      ? finderSpaceScope
+      : projectGroupScope(projectGroups, finderProjectRef);
   const finderScope = finderWide || !isRootSearch ? null : finderScopeOption;
   const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
   // A row's target record can change when another machine's copy loads, so the kept
