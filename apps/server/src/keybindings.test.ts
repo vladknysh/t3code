@@ -200,7 +200,7 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       ]);
       assert.deepEqual(
         configState.keybindings
-          .filter((entry) => entry.command === "commandPalette.toggle")
+          .filter((entry) => entry.command === "commandPalette.toggle" && !entry.second)
           .map((entry) => entry.shortcut.key),
         ["k"],
       );
@@ -286,6 +286,32 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       });
       yield* keybindings.syncDefaultKeybindingsOnStartup;
       assert.deepEqual((yield* readKeybindingsConfig(keybindingsConfigPath)).at(-1), recent);
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
+
+  it.effect("adds leader chords to a saved config once, so a removed chord stays removed", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      const inbox = { key: "mod+shift+; 0", command: "spaces.inbox" } as const;
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        { key: "mod+shift+0", command: "spaces.inbox" },
+      ]);
+
+      const keybindings = yield* Keybindings.Keybindings;
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.deepEqual(
+        persisted.filter((rule) => rule.command === "spaces.inbox").map((rule) => rule.key),
+        [inbox.key, "mod+shift+0"],
+      );
+
+      yield* keybindings.removeKeybindingRule(inbox);
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      assert.isFalse(
+        (yield* readKeybindingsConfig(keybindingsConfigPath)).some(
+          (rule) => rule.key === inbox.key,
+        ),
+      );
     }).pipe(Effect.provide(layerKeybindings())),
   );
 

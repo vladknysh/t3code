@@ -104,6 +104,9 @@ function defaultKeybinding(command: KeybindingRule["command"], key: string): Key
   return rule;
 }
 
+const isChordKey = (key: string) => /\s/.test(key.trim());
+const chordMigrationId = (rule: KeybindingRule) => `chord:${rule.command}:${rule.key}`;
+
 const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
   readonly id: string;
   readonly match: KeybindingRule;
@@ -514,12 +517,11 @@ const make = Effect.gen(function* () {
       const configExists = yield* readConfigExists;
       if (!configExists) {
         yield* writeConfigAtomically(DEFAULT_KEYBINDINGS);
-        if (pendingLateDefaults.length > 0) {
-          yield* recordAppliedMigrations([
-            ...appliedMigrationIds,
-            ...LATE_DEFAULT_KEYBINDINGS.map((late) => late.id),
-          ]);
-        }
+        yield* recordAppliedMigrations([
+          ...appliedMigrationIds,
+          ...LATE_DEFAULT_KEYBINDINGS.map((late) => late.id),
+          ...DEFAULT_KEYBINDINGS.filter((rule) => isChordKey(rule.key)).map(chordMigrationId),
+        ]);
         yield* Cache.invalidate(resolvedConfigCache, resolvedConfigCacheKey);
         return;
       }
@@ -563,6 +565,18 @@ const make = Effect.gen(function* () {
         }
         missingDefaults.push(defaultRule);
       }
+      // Leader chords for commands the config already binds: added once (a migration id each),
+      // so a chord the user removes stays removed.
+      const pendingChords = DEFAULT_KEYBINDINGS.filter(
+        (rule) =>
+          isChordKey(rule.key) &&
+          existingCommands.has(rule.command) &&
+          !appliedMigrationIds.has(chordMigrationId(rule)) &&
+          !customConfig.some(
+            (entry) => isSameKeybindingRule(entry, rule) || hasSameShortcutContext(entry, rule),
+          ),
+      );
+      missingDefaults.push(...pendingChords);
       const matchedDefaults = pendingLateDefaults.filter(({ match }) =>
         customConfig.some((entry) => isSameKeybindingRule(entry, match)),
       );
@@ -628,10 +642,12 @@ const make = Effect.gen(function* () {
       const settledLateDefaults = pendingLateDefaults.filter(
         (late) => !late.add || !skippedDefaults.includes(late.add),
       );
-      if (settledLateDefaults.length > 0) {
+      const settledChords = pendingChords.filter((rule) => !skippedDefaults.includes(rule));
+      if (settledLateDefaults.length > 0 || settledChords.length > 0) {
         yield* recordAppliedMigrations([
           ...appliedMigrationIds,
           ...settledLateDefaults.map((late) => late.id),
+          ...settledChords.map(chordMigrationId),
         ]);
       }
       yield* Cache.invalidate(resolvedConfigCache, resolvedConfigCacheKey);
