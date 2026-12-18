@@ -1,4 +1,10 @@
 import { graphemeSegmenter } from "../utils/graphemePrefix.ts";
+import { scopeThreadShell } from "@t3tools/client-runtime/state/models";
+import {
+  summarizeThreadAttention,
+  THREAD_ATTENTION_BUCKETS,
+} from "@t3tools/client-runtime/state/thread-attention";
+import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 
 import {
   CommandId,
@@ -45,6 +51,9 @@ import {
   type OrchestratorMcpThreadForceStopInput,
   type OrchestratorMcpThreadInterruptInput,
   type OrchestratorMcpThreadInterruptResult,
+  type OrchestratorMcpThreadAttentionInput,
+  type OrchestratorMcpThreadAttentionItem,
+  type OrchestratorMcpThreadAttentionResult,
   type OrchestratorMcpThreadListInput,
   type OrchestratorMcpThreadListItem,
   type OrchestratorMcpThreadListResult,
@@ -184,6 +193,10 @@ const SECRET_REQUEST_POLL_INTERVAL_MS = 500;
 const SECRET_REQUEST_STEER_DELIVERY_WAIT_MS = 500;
 const MAX_LISTED_TASKS = 10;
 const DEFAULT_THREAD_LIST_LIMIT = 10;
+const DEFAULT_THREAD_ATTENTION_LIMIT = 20;
+const NEEDS_YOU_REASONS = ["approval", "input", "action", "request", "failed", "limited"] as const;
+const isNeedsYouReason = (status: string): status is (typeof NEEDS_YOU_REASONS)[number] =>
+  (NEEDS_YOU_REASONS as ReadonlyArray<string>).includes(status);
 const DEFAULT_THREAD_READ_LIMIT = 10;
 const DEFAULT_THREAD_RUN_LIMIT = 1;
 const DEFAULT_THREAD_ITEM_MAX_CHARS = 500;
@@ -262,6 +275,11 @@ export interface OrchestratorMcpServiceShape {
     scope: McpInvocationScope,
     input: OrchestratorMcpThreadListInput,
   ) => Effect.Effect<OrchestratorMcpThreadListResult, OrchestratorMcpFailure>;
+  /** The sidebar footer count for this environment: threads that need the user, done, working. */
+  readonly threadAttention: (
+    scope: McpInvocationScope,
+    input: OrchestratorMcpThreadAttentionInput,
+  ) => Effect.Effect<OrchestratorMcpThreadAttentionResult, OrchestratorMcpFailure>;
   readonly readThread: (
     scope: McpInvocationScope,
     input: OrchestratorMcpThreadReadInput,
@@ -4108,6 +4126,51 @@ const make = Effect.gen(function* () {
         nextCursor: resumeAt < total ? resumeAt : null,
         total,
       } satisfies OrchestratorMcpThreadListResult;
+    }),
+    threadAttention: Effect.fn("OrchestratorMcpService.threadAttention")(function* (scope, input) {
+      const attentionFailure = (error: unknown) =>
+        failure("orchestration_error", `Unable to read thread attention: ${errorMessage(error)}`);
+      // The rows the sidebar lists: no subagents, side chats or tasks shown under their parent.
+      const listed = yield* threadManagement
+        .listProjectThreads({ includeSubagents: false })
+        .pipe(Effect.mapError(attentionFailure));
+      const shells =
+        listed.length === 0
+          ? []
+          : (yield* threadManagement
+              .getShellSnapshot({ location: "active", threadIds: listed.map(({ id }) => id) })
+              .pipe(Effect.mapError(attentionFailure))).threads;
+      const order = new Map(listed.map(({ id }, index) => [id, index]));
+      const summary = summarizeThreadAttention(
+        shells
+          .filter((shell) => shell.archivedAt === null)
+          .toSorted((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0))
+          .map((shell) => ({ shell, ...scopeThreadShell(scope.environmentId, shell) })),
+      );
+      const wanted = new Set(input.buckets?.length ? input.buckets : THREAD_ATTENTION_BUCKETS);
+      const limit = input.limit ?? DEFAULT_THREAD_ATTENTION_LIMIT;
+      const rows = (bucket: (typeof THREAD_ATTENTION_BUCKETS)[number]) =>
+        wanted.has(bucket)
+          ? summary[bucket].slice(0, limit).map(({ shell, ...thread }) => {
+              const status = resolveThreadListRowStatus(thread);
+              return {
+                threadId: shell.id,
+                projectId: shell.projectId,
+                title: shell.title,
+                link: threadLinkFor(scope, shell.id, shell.title),
+                ...(bucket === "needsYou" && isNeedsYouReason(status) ? { reason: status } : {}),
+                updatedAt: DateTime.formatIso(shell.updatedAt),
+              } satisfies OrchestratorMcpThreadAttentionItem;
+            })
+          : [];
+      return {
+        counts: {
+          needsYou: summary.needsYou.length,
+          done: summary.done.length,
+          working: summary.working.length,
+        },
+        threads: { needsYou: rows("needsYou"), done: rows("done"), working: rows("working") },
+      } satisfies OrchestratorMcpThreadAttentionResult;
     }),
     readThread: Effect.fn("OrchestratorMcpService.readThread")(function* (scope, input) {
       const requestedRunLimit =

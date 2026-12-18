@@ -243,7 +243,10 @@ function ManualUpdateNotice({
   if (dismissed === version) return null;
   const title = gt`Update ${{ version }} available`;
   return (
-    <SidebarMenuItem data-sidebar-update="" className="ms-auto shrink-0">
+    <SidebarMenuItem
+      data-sidebar-update=""
+      className="ms-auto shrink-0 [[data-sidebar-attention]+&]:ms-0"
+    >
       <Popover>
         <PopoverTrigger
           render={

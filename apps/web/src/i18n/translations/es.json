@@ -23859,5 +23859,18 @@
         "other": ["Tried to arrange panes ", ["count"], " times"]
       }
     ]
-  ]
+  ],
+  "734a550c8f961367": [
+    ["working"],
+    " trabajando, ",
+    ["needsYou"],
+    " te necesitan, ",
+    ["done"],
+    " hechos"
+  ],
+  "1b7c524fccf06537": "Te necesita",
+  "d251be30c475ce08": "Hecho, sin leer",
+  "ff1728d6a7065373": "Trabajando",
+  "5b3752cf54f9e2a0": "Ningún agente está trabajando y nada te espera.",
+  "58a73944b6c081e2": "Cuenta todas las máquinas, aunque la barra lateral esté filtrada."
 }

@@ -509,6 +509,56 @@ export const OrchestratorMcpThreadListResult = Schema.Struct({
 });
 export type OrchestratorMcpThreadListResult = typeof OrchestratorMcpThreadListResult.Type;
 
+/** What a listed thread asks of the user, as the sidebar footer count buckets it. */
+export const OrchestratorMcpThreadAttentionBucket = Schema.Literals([
+  "needsYou",
+  "done",
+  "working",
+]);
+export type OrchestratorMcpThreadAttentionBucket = typeof OrchestratorMcpThreadAttentionBucket.Type;
+
+export const OrchestratorMcpThreadAttentionInput = Schema.Struct({
+  environmentId: OrchestratorMcpEnvironmentTarget,
+  buckets: Schema.optional(
+    Schema.Array(OrchestratorMcpThreadAttentionBucket).check(Schema.isMaxLength(3)),
+  ),
+  limit: Schema.optional(clampedPositiveInt(50)).annotate({
+    description: "Threads listed per bucket. Max 50, default 20. Counts are always complete.",
+  }),
+});
+export type OrchestratorMcpThreadAttentionInput = typeof OrchestratorMcpThreadAttentionInput.Type;
+
+export const OrchestratorMcpThreadAttentionItem = Schema.Struct({
+  threadId: ThreadId,
+  projectId: ProjectId,
+  title: Schema.String,
+  link: Schema.optional(Schema.String),
+  /** Why a needs-you thread waits on the user; absent in the other buckets. */
+  reason: Schema.optional(
+    Schema.Literals(["approval", "input", "action", "request", "failed", "limited"]),
+  ),
+  updatedAt: IsoDateTime,
+});
+export type OrchestratorMcpThreadAttentionItem = typeof OrchestratorMcpThreadAttentionItem.Type;
+
+const attentionCounts = Schema.Struct({
+  needsYou: NonNegativeInt,
+  done: NonNegativeInt,
+  working: NonNegativeInt,
+});
+const attentionThreads = Schema.Array(OrchestratorMcpThreadAttentionItem);
+
+export const OrchestratorMcpThreadAttentionResult = Schema.Struct({
+  counts: attentionCounts,
+  /** Newest activity first. Buckets left out of `buckets` are empty. */
+  threads: Schema.Struct({
+    needsYou: attentionThreads,
+    done: attentionThreads,
+    working: attentionThreads,
+  }),
+});
+export type OrchestratorMcpThreadAttentionResult = typeof OrchestratorMcpThreadAttentionResult.Type;
+
 export const OrchestratorMcpThreadReadInput = Schema.Struct({
   environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId.annotate({

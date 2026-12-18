@@ -23551,5 +23551,11 @@
         "other": ["Tried to arrange panes ", ["count"], " times"]
       }
     ]
-  ]
+  ],
+  "734a550c8f961367": [["working"], " working, ", ["needsYou"], " need you, ", ["done"], " done"],
+  "1b7c524fccf06537": "Needs you",
+  "d251be30c475ce08": "Done, unread",
+  "ff1728d6a7065373": "Working",
+  "5b3752cf54f9e2a0": "No agent is working, and nothing waits on you.",
+  "58a73944b6c081e2": "Counts every machine, even when the sidebar is filtered."
 }
