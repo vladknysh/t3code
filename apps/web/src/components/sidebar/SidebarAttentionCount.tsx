@@ -14,11 +14,15 @@ import { useServerConfigs } from "../../state/entities";
 import { environmentThreadShells } from "../../state/threads";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import type { SidebarThreadSummary } from "../../types";
-import { CircleCheckFilledIcon } from "../Icons";
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenuButton, SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
-import { resolveSidebarThreadStatus, ThreadTopStatusLabel } from "./SidebarThreadRow";
+import {
+  resolveSidebarThreadStatus,
+  resolveThreadStatusPresentation,
+  ThreadTopStatusLabel,
+  TopStatusIcon,
+} from "./SidebarThreadRow";
 
 // The sidebar's own rows (quiet, so streaming never touches this), minus subagents.
 const attentionAtom = Atom.make((get) =>
@@ -67,43 +71,24 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount() {
           render={
             <PopoverTrigger
               render={
-                <SidebarMenuButton
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  aria-label={label}
-                  className="w-auto"
-                />
+                // Ghost like the footer's icon buttons; the icons and colors are the thread rows'.
+                <SidebarMenuButton type="button" aria-label={label} className="w-auto" />
               }
             />
           }
           label={label}
         >
-          <span className="flex items-center gap-1.5 tabular-nums">
-            <span className="inline-flex items-center gap-1">
-              <span
-                aria-hidden
-                className={cn(
-                  "size-1.5 rounded-full",
-                  counts.working > 0 ? "bg-info-foreground" : "bg-muted-foreground/50",
-                )}
-              />
-              <span className={counts.working > 0 ? undefined : "text-muted-foreground"}>
-                {capped(counts.working)}
-              </span>
-            </span>
+          <span className="flex items-center gap-2 tabular-nums">
+            {/* Working stays visible at zero, greyed, so an idle fleet reads as idle. */}
+            <AttentionCountItem
+              status="working"
+              count={counts.working}
+              muted={counts.working === 0}
+            />
             {counts.needsYou > 0 ? (
-              <span className="inline-flex items-center gap-1 text-warning-foreground">
-                <span aria-hidden className="size-1.5 rounded-full bg-warning-foreground" />
-                {capped(counts.needsYou)}
-              </span>
+              <AttentionCountItem status="action" count={counts.needsYou} />
             ) : null}
-            {counts.done > 0 ? (
-              <span className="inline-flex items-center gap-1 text-success-foreground">
-                <CircleCheckFilledIcon aria-hidden className="size-3.5 shrink-0" />
-                {capped(counts.done)}
-              </span>
-            ) : null}
+            {counts.done > 0 ? <AttentionCountItem status="ready" count={counts.done} /> : null}
           </span>
         </SharedTooltipTrigger>
         <PopoverPopup side="top" align="end" padding="compact" width="md">
@@ -113,6 +98,36 @@ export const SidebarAttentionCount = memo(function SidebarAttentionCount() {
     </SidebarMenuItem>
   );
 });
+
+/**
+ * One count with the icon and color a thread row shows for `status` (`ready` reads as unread Done),
+ * so the chip can't drift from the rows. The icon is static: no spin repainting every frame.
+ */
+function AttentionCountItem(props: {
+  status: "working" | "action" | "ready";
+  count: number;
+  muted?: boolean;
+}) {
+  const gt = useGT();
+  const presentation = resolveThreadStatusPresentation(gt, {
+    status: props.status,
+    goal: false,
+    woke: false,
+    unread: true,
+  });
+  if (presentation === null) return null;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1",
+        props.muted ? "text-muted-foreground" : presentation.className,
+      )}
+    >
+      <TopStatusIcon icon={presentation.icon} />
+      {capped(props.count)}
+    </span>
+  );
+}
 
 /** Needs you first, then unread results, then running work; newest activity first in each. */
 function AttentionList() {
@@ -134,7 +149,7 @@ function AttentionList() {
       {sections.map((section) =>
         section.threads.length === 0 ? null : (
           <section key={section.bucket}>
-            <p className="px-1 text-2xs font-medium text-muted-foreground uppercase">
+            <p className="px-1 text-xs font-medium text-muted-foreground">
               {section.title} · {section.threads.length}
             </p>
             <ul className="mt-0.5 flex flex-col">
