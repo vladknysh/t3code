@@ -28,6 +28,7 @@ import {
   type RuntimeMode,
   type RuntimeRequestId,
   type ThreadGroup,
+  type ThreadTag,
   type ThreadId,
   type ThreadToolOverrides,
   type ThreadEnvMode,
@@ -732,6 +733,23 @@ export const setThreadAutoSettle = Effect.fn("EnvironmentCommands.setThreadAutoS
     commandId: yield* allocateCommandId(input),
     threadId: input.threadId,
     enabled: input.enabled,
+  });
+});
+
+export interface SetThreadTagInput extends ThreadCommandInput {
+  readonly tag: ThreadTag;
+  readonly tagged: boolean;
+}
+/** Adds a tag to a thread or removes it. Tags keep the order they were added in. */
+export const setThreadTag = Effect.fn("EnvironmentCommands.setThreadTag")(function* (
+  input: SetThreadTagInput,
+) {
+  return yield* dispatch({
+    type: "thread.tag.set",
+    commandId: yield* allocateCommandId(input),
+    threadId: input.threadId,
+    tag: input.tag,
+    tagged: input.tagged,
   });
 });
 

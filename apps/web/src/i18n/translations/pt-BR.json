@@ -23980,5 +23980,15 @@
   "c92bbabf1eecd3d7": "Solicitações de entrada no T3 Connect",
   "af82430ae1f4707a": "Mostrar uma notificação quando uma máquina solicitar acesso. Dispensar a notificação ou rejeitar a solicitação silencia novas notificações por 24 horas.",
   "01a419e11bbdf6df": "Adicionar máquina",
-  "db97f5806fa2df30": "Nome informado"
+  "db97f5806fa2df30": "Nome informado",
+  "405b2e4d4bdd245d": "Não foi possível atualizar a fixação",
+  "c13eacff748c818e": "Desafixar mensagem",
+  "e7f022b49476cf3f": "Fixar mensagem",
+  "c174a093245e25ce": ["Ir para a mensagem fixada ", ["position"], " de ", ["total"]],
+  "892ea788fddda0d6": ["Mensagem fixada ", ["position"], " de ", ["total"]],
+  "204488131262918f": "Todas as mensagens fixadas",
+  "673534c4a3cfd093": "Mensagem fixada",
+  "f40d83d0f9e978c0": "Não foi possível encontrar a resposta fixada",
+  "0f2bfb2706232cd9": "Ela pode ser mais antiga que o histórico carregado ou ter sido removida.",
+  "2e7a3310aa349e23": "Resposta anterior. Clique para carregá-la."
 }

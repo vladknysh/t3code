@@ -179,6 +179,7 @@ import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from 
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
+import { usePinnedMessages } from "./PinnedMessagesBar";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -579,6 +580,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     setExpandedAttemptIds(paintedExpandedAttemptIds);
   }
   const citationThreadRef = parseScopedThreadKey(routeThreadKey);
+  const hasPinnedMessages = usePinnedMessages(citationThreadRef).length > 0;
   const openPullRequest = useOpenPrLink(citationThreadRef ?? undefined);
   const [minimapStripMap] = useState(() => new Map<string, HTMLSpanElement>());
   const visibleMinimapStrips = useRef(new Set<HTMLSpanElement>());
@@ -1637,6 +1639,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     );
   const listHeader = (
     <>
+      {/* The pinned bar floats over the top of the list; this keeps the first row out from under it. */}
+      {hasPinnedMessages ? <div aria-hidden="true" className="h-14" /> : null}
       {parentThreadLink === null ? listHeaderLeadingContent : null}
       {historyControls ? <TimelineHistoryControl {...historyControls} /> : null}
       {parentThreadLink !== null ? listHeaderLeadingContent : null}

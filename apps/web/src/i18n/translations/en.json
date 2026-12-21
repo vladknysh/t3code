@@ -23663,5 +23663,15 @@
   "c92bbabf1eecd3d7": "T3 Connect join requests",
   "af82430ae1f4707a": "Show a notification when a machine asks to join. Dismissing or rejecting a request silences new notifications for 24 hours.",
   "01a419e11bbdf6df": "Add machine",
-  "db97f5806fa2df30": "Reported name"
+  "db97f5806fa2df30": "Reported name",
+  "405b2e4d4bdd245d": "Could not update the pin",
+  "c13eacff748c818e": "Unpin message",
+  "e7f022b49476cf3f": "Pin message",
+  "c174a093245e25ce": ["Go to pinned message ", ["position"], " of ", ["total"]],
+  "892ea788fddda0d6": ["Pinned message ", ["position"], " of ", ["total"]],
+  "204488131262918f": "All pinned messages",
+  "673534c4a3cfd093": "Pinned message",
+  "f40d83d0f9e978c0": "Could not find the pinned reply",
+  "0f2bfb2706232cd9": "It may be older than the history this thread loads, or removed.",
+  "2e7a3310aa349e23": "Older reply. Click to load it."
 }

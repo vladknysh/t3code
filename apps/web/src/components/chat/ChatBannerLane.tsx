@@ -5,7 +5,9 @@ import type {
   ServerProvider,
   ThreadId,
 } from "@t3tools/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { Dispatch, SetStateAction } from "react";
+import { PinnedMessagesBar } from "./PinnedMessagesBar";
 import {
   dismissProviderStatusBannerForSession,
   ProviderStatusBanner,
@@ -13,7 +15,7 @@ import {
 import { dismissThreadErrorBannerForSession, ThreadErrorBanner } from "./ThreadErrorBanner";
 
 /**
- * The banners pinned above the timeline. The dismiss handlers are built here from plain
+ * The pinned messages bar and the banners above the timeline. The dismiss handlers are built here from plain
  * values, so a ChatView render that changes neither banner leaves both cached.
  */
 export function ChatBannerLane(props: {
@@ -43,6 +45,7 @@ export function ChatBannerLane(props: {
   } = props;
   return (
     <div className="chat-banner-lane pointer-events-none absolute top-0 z-30 flex flex-col">
+      <PinnedMessagesBar threadRef={scopeThreadRef(props.environmentId, threadId)} />
       <ProviderStatusBanner
         environmentId={props.environmentId}
         status={providerStatus}

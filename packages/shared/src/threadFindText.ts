@@ -424,3 +424,21 @@ export function searchableMessageSegments(
     homeDirectory,
   });
 }
+
+/**
+ * A finished agent reply's opening as the chat renders it, whitespace collapsed, at most
+ * `maxLength` characters. Pinned messages keep it to preview and find a reply that is not loaded.
+ */
+export function assistantMessageOpening(markdown: string, maxLength: number): string {
+  const rendered = (
+    searchableMessageSegments({ role: "assistant", text: markdown, streaming: false }) ?? [markdown]
+  )
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  let end = Math.min(rendered.length, maxLength);
+  // Never cut an emoji or other surrogate pair in half.
+  const code = rendered.charCodeAt(end - 1);
+  if (end < rendered.length && code >= 0xd800 && code <= 0xdbff) end -= 1;
+  return rendered.slice(0, end);
+}

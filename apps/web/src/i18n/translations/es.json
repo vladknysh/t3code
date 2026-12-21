@@ -23971,5 +23971,15 @@
   "c92bbabf1eecd3d7": "Solicitudes de acceso a T3 Connect",
   "af82430ae1f4707a": "Recibe una notificación cuando una máquina solicite unirse. Si descartas la notificación o rechazas la solicitud, se silenciarán las notificaciones durante 24 horas.",
   "01a419e11bbdf6df": "Añadir máquina",
-  "db97f5806fa2df30": "Nombre declarado"
+  "db97f5806fa2df30": "Nombre declarado",
+  "405b2e4d4bdd245d": "No se pudo actualizar el anclaje",
+  "c13eacff748c818e": "Desanclar mensaje",
+  "e7f022b49476cf3f": "Anclar mensaje",
+  "c174a093245e25ce": ["Ir al mensaje anclado ", ["position"], " de ", ["total"]],
+  "892ea788fddda0d6": ["Mensaje anclado ", ["position"], " de ", ["total"]],
+  "204488131262918f": "Todos los mensajes anclados",
+  "673534c4a3cfd093": "Mensaje anclado",
+  "f40d83d0f9e978c0": "No se encontró la respuesta fijada",
+  "0f2bfb2706232cd9": "Puede ser anterior al historial que carga este hilo o haberse eliminado.",
+  "2e7a3310aa349e23": "Respuesta anterior. Haz clic para cargarla."
 }

@@ -23804,5 +23804,15 @@
   "c92bbabf1eecd3d7": "Förfrågningar om att gå med i T3 Connect",
   "af82430ae1f4707a": "Visa en avisering när en maskin vill ansluta. Om du stänger aviseringen eller avslår förfrågan tystas nya aviseringar i 24 timmar.",
   "01a419e11bbdf6df": "Lägg till maskin",
-  "db97f5806fa2df30": "Rapporterat namn"
+  "db97f5806fa2df30": "Rapporterat namn",
+  "405b2e4d4bdd245d": "Det gick inte att ändra fästningen",
+  "c13eacff748c818e": "Lossa meddelande",
+  "e7f022b49476cf3f": "Fäst meddelande",
+  "c174a093245e25ce": ["Gå till fäst meddelande ", ["position"], " av ", ["total"]],
+  "892ea788fddda0d6": ["Fäst meddelande ", ["position"], " av ", ["total"]],
+  "204488131262918f": "Alla fästa meddelanden",
+  "673534c4a3cfd093": "Fäst meddelande",
+  "f40d83d0f9e978c0": "Det fästa svaret hittades inte",
+  "0f2bfb2706232cd9": "Det kan vara äldre än historiken som tråden läser in, eller borttaget.",
+  "2e7a3310aa349e23": "Äldre svar. Klicka för att läsa in det."
 }

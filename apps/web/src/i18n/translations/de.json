@@ -24043,5 +24043,15 @@
   "c92bbabf1eecd3d7": "Beitrittsanfragen für T3 Connect",
   "af82430ae1f4707a": "Benachrichtigen, wenn eine Maschine beitreten möchte. Wenn du die Benachrichtigung schließt oder die Anfrage ablehnst, erhältst du 24 Stunden lang keine neuen Benachrichtigungen.",
   "01a419e11bbdf6df": "Maschine hinzufügen",
-  "db97f5806fa2df30": "Gemeldeter Name"
+  "db97f5806fa2df30": "Gemeldeter Name",
+  "405b2e4d4bdd245d": "Anheften konnte nicht geändert werden",
+  "c13eacff748c818e": "Nachricht lösen",
+  "e7f022b49476cf3f": "Nachricht anheften",
+  "c174a093245e25ce": ["Zur angehefteten Nachricht ", ["position"], " von ", ["total"]],
+  "892ea788fddda0d6": ["Angeheftete Nachricht ", ["position"], " von ", ["total"]],
+  "204488131262918f": "Alle angehefteten Nachrichten",
+  "673534c4a3cfd093": "Angeheftete Nachricht",
+  "f40d83d0f9e978c0": "Die angeheftete Antwort wurde nicht gefunden",
+  "0f2bfb2706232cd9": "Sie ist vielleicht älter als der geladene Verlauf oder wurde entfernt.",
+  "2e7a3310aa349e23": "Ältere Antwort. Zum Laden klicken."
 }

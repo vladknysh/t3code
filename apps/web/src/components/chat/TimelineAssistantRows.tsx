@@ -25,6 +25,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
 import { MessageCopyButton } from "./MessageCopyButton";
+import { MessagePinButton } from "./PinnedMessagesBar";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
@@ -297,6 +298,9 @@ function AssistantMessageMeta({
       ) : null}
       {!message.streaming && projectedItem ? (
         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
+      ) : null}
+      {!message.streaming && ctx.threadRef && projectedItem?.item.type === "assistant_message" ? (
+        <MessagePinButton threadRef={ctx.threadRef} messageId={message.id} />
       ) : null}
       {!copyStreaming && message.text?.trim() && (
         <ReadAloudButton

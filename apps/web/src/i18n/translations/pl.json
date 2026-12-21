@@ -25688,5 +25688,15 @@
   "c92bbabf1eecd3d7": "Prośby o dołączenie do T3 Connect",
   "af82430ae1f4707a": "Wyświetl powiadomienie, gdy maszyna poprosi o dołączenie. Zamknięcie powiadomienia lub odrzucenie prośby wycisza nowe powiadomienia na 24 godziny.",
   "01a419e11bbdf6df": "Dodaj maszynę",
-  "db97f5806fa2df30": "Zgłoszona nazwa"
+  "db97f5806fa2df30": "Zgłoszona nazwa",
+  "405b2e4d4bdd245d": "Nie udało się zmienić przypięcia",
+  "c13eacff748c818e": "Odepnij wiadomość",
+  "e7f022b49476cf3f": "Przypnij wiadomość",
+  "c174a093245e25ce": ["Przejdź do przypiętej wiadomości ", ["position"], " z ", ["total"]],
+  "892ea788fddda0d6": ["Przypięta wiadomość ", ["position"], " z ", ["total"]],
+  "204488131262918f": "Wszystkie przypięte wiadomości",
+  "673534c4a3cfd093": "Przypięta wiadomość",
+  "f40d83d0f9e978c0": "Nie znaleziono przypiętej odpowiedzi",
+  "0f2bfb2706232cd9": "Może być starsza niż wczytana historia wątku albo została usunięta.",
+  "2e7a3310aa349e23": "Starsza odpowiedź. Kliknij, aby ją wczytać."
 }

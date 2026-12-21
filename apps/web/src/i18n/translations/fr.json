@@ -24079,5 +24079,15 @@
   "c92bbabf1eecd3d7": "Demandes d’accès à T3 Connect",
   "af82430ae1f4707a": "Afficher une notification lorsqu’une machine demande à rejoindre T3 Connect. Fermer la notification ou refuser la demande suspend les notifications pendant 24 heures.",
   "01a419e11bbdf6df": "Ajouter une machine",
-  "db97f5806fa2df30": "Nom déclaré"
+  "db97f5806fa2df30": "Nom déclaré",
+  "405b2e4d4bdd245d": "Impossible de modifier l’épingle",
+  "c13eacff748c818e": "Désépingler le message",
+  "e7f022b49476cf3f": "Épingler le message",
+  "c174a093245e25ce": ["Aller au message épinglé ", ["position"], " sur ", ["total"]],
+  "892ea788fddda0d6": ["Message épinglé ", ["position"], " sur ", ["total"]],
+  "204488131262918f": "Tous les messages épinglés",
+  "673534c4a3cfd093": "Message épinglé",
+  "f40d83d0f9e978c0": "Réponse épinglée introuvable",
+  "0f2bfb2706232cd9": "Elle est peut-être plus ancienne que l’historique chargé, ou a été supprimée.",
+  "2e7a3310aa349e23": "Réponse plus ancienne. Cliquez pour la charger."
 }
