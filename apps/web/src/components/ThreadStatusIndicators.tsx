@@ -38,7 +38,7 @@ import {
   usePrimaryEnvironmentId,
 } from "../state/environments";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
-import { useProject } from "../state/entities";
+import { useProject, useThreadsSideChatActivity } from "../state/entities";
 import {
   isThreadPullRequestDismissed,
   openFirstPullRequestListLines,
@@ -1184,21 +1184,9 @@ const SIDE_CHAT_ACTIVITY_COLORS = {
   done: "text-success-foreground",
 } as const;
 
-/** A thread's side chats: the most urgent status and its count. Opens the first of them. */
-export function ThreadSideChatsButton({
-  threadRef,
-  activity,
-  onThreadActivate,
-}: {
-  threadRef: ScopedThreadRef;
-  activity: ReadonlyArray<SideChatActivity>;
-  onThreadActivate: (threadRef: ScopedThreadRef) => void;
-}) {
+function useSideChatLabels(activity: ReadonlyArray<SideChatActivity>) {
   const gt = useGT();
-  const first = activity[0];
-  const sideChatId = first?.threadIds[0];
-  if (first === undefined || sideChatId === undefined) return null;
-  const labels = activity.map(({ kind, threadIds }) => {
+  return activity.map(({ kind, threadIds }) => {
     const count = threadIds.length;
     switch (kind) {
       case "input":
@@ -1211,6 +1199,25 @@ export function ThreadSideChatsButton({
         return gt`${plural({ count }, { "=1": "Side chat done", other: part`${{ count }} side chats done` })}`;
     }
   });
+}
+
+const SIDE_CHATS_BADGE_CLASS_NAME =
+  "inline-flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums";
+
+/** A thread's side chats: the most urgent status and its count. Opens the first of them. */
+export function ThreadSideChatsButton({
+  threadRef,
+  activity,
+  onThreadActivate,
+}: {
+  threadRef: ScopedThreadRef;
+  activity: ReadonlyArray<SideChatActivity>;
+  onThreadActivate: (threadRef: ScopedThreadRef) => void;
+}) {
+  const labels = useSideChatLabels(activity);
+  const first = activity[0];
+  const sideChatId = first?.threadIds[0];
+  if (first === undefined || sideChatId === undefined) return null;
   return (
     <SharedTooltipTrigger
       render={
@@ -1219,7 +1226,8 @@ export function ThreadSideChatsButton({
           aria-label={labels.join(", ")}
           data-testid={`sidebar-side-chats-${threadRef.threadId}`}
           className={cn(
-            "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs font-medium tabular-nums outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            SIDE_CHATS_BADGE_CLASS_NAME,
+            "cursor-pointer rounded-sm outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             SIDE_CHAT_ACTIVITY_COLORS[first.kind],
           )}
           onPointerDown={(event) => event.stopPropagation()}
@@ -1244,6 +1252,38 @@ export function ThreadSideChatsButton({
     >
       <MessagesSquareIcon aria-hidden className="size-3.5" />
       {first.threadIds.length}
+    </SharedTooltipTrigger>
+  );
+}
+
+/** The side chats of the threads a closed header hides. Display only: the header takes the click. */
+export function HiddenSideChatsBadge({
+  threads,
+}: {
+  threads: ReadonlyArray<EnvironmentThreadShell>;
+}) {
+  const activity = useThreadsSideChatActivity(
+    threads.map((thread) => scopeThreadRef(thread.environmentId, thread.id)),
+  );
+  const labels = useSideChatLabels(activity);
+  const first = activity[0];
+  if (first === undefined) return null;
+  return (
+    <SharedTooltipTrigger
+      render={
+        <span
+          data-testid="sidebar-hidden-side-chats"
+          className={cn(SIDE_CHATS_BADGE_CLASS_NAME, SIDE_CHAT_ACTIVITY_COLORS[first.kind])}
+        />
+      }
+      side="top"
+      label={labels.map((label) => (
+        <div key={label}>{label}</div>
+      ))}
+    >
+      <MessagesSquareIcon aria-hidden className="size-3.5" />
+      <span aria-hidden>{first.threadIds.length}</span>
+      <span className="sr-only">{labels.join(", ")}</span>
     </SharedTooltipTrigger>
   );
 }

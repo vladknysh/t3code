@@ -157,6 +157,16 @@ export function resolveSideChatActivity(
   });
 }
 
+/** Several threads' side chats as one, for a header that hides their rows. */
+export function mergeSideChatActivity(
+  activity: ReadonlyArray<SideChatActivity>,
+): ReadonlyArray<SideChatActivity> {
+  return SIDE_CHAT_ACTIVITY_ORDER.flatMap((kind) => {
+    const threadIds = activity.flatMap((entry) => (entry.kind === kind ? entry.threadIds : []));
+    return threadIds.length > 0 ? [{ kind, threadIds }] : [];
+  });
+}
+
 /** Whether a row steps back visually: it is busy, or it is read and has nothing new. */
 export function shouldRecedeThreadListRow(input: {
   readonly status: ThreadListStatus;

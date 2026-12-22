@@ -1,4 +1,5 @@
 import type * as DateTime from "effect/DateTime";
+import { mergeSideChatActivity } from "@t3tools/client-runtime/state/thread-status";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import { msg } from "gt-react";
@@ -286,6 +287,22 @@ export function useChildThreadInputs(ref: ScopedThreadRef | null) {
 /** The thread's side chats that work, failed, finished unread or need the user, most urgent first. */
 export function useSideChatActivity(ref: ScopedThreadRef) {
   return useAtomValue(environmentThreadShells.sideChatActivityAtom(ref));
+}
+
+const threadsSideChatActivityAtom = Atom.family((threadKeys: string) =>
+  Atom.make((get) =>
+    mergeSideChatActivity(
+      threadKeys
+        .split("\n")
+        .filter((key) => key !== "")
+        .flatMap((key) => get(environmentThreadShells.sideChatActivityAtom(parseThreadKey(key)))),
+    ),
+  ).pipe(Atom.withEquality(Equal.equals), Atom.withLabel("web-threads-side-chat-activity")),
+);
+
+/** The side chat activity of all these threads together. */
+export function useThreadsSideChatActivity(refs: ReadonlyArray<ScopedThreadRef>) {
+  return useAtomValue(threadsSideChatActivityAtom(refs.map(threadKey).join("\n")));
 }
 
 export function useThreadProjection(ref: ScopedThreadRef | null): EnvironmentThread | null {

@@ -44,6 +44,7 @@ import {
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { ThreadGroupIcon } from "../ProjectFavicon";
+import { HiddenSideChatsBadge } from "../ThreadStatusIndicators";
 import { projectIconTintClassName } from "../../projectIconColors";
 import {
   animateSidebarLayoutChanges,
@@ -425,6 +426,7 @@ export function SidebarThreadGroup(props: {
             <SnoozeWakeLabel snoozedUntil={sharedWake} />
           </span>
         ) : null}
+        {collapsed ? <HiddenSideChatsBadge threads={members} /> : null}
         {pullRequestCount > 0 ? (
           <span className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-secondary-label tabular-nums">
             <PullRequestGlyph.pullRequest aria-hidden className="size-3" />

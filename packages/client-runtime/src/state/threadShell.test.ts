@@ -22,7 +22,7 @@ import { applyShellStreamEvent } from "./shellReducer.ts";
 import { canSnooze, effectiveSnoozed } from "./threadSettled.ts";
 import { isThreadWorking } from "./threadInbox.ts";
 import { filterVisibleThreadListThreads } from "./threadList.ts";
-import { resolveThreadListStatus } from "./threadStatus.ts";
+import { mergeSideChatActivity, resolveThreadListStatus } from "./threadStatus.ts";
 import {
   childThreadInputsTitle,
   createEnvironmentThreadShellAtoms,
@@ -571,6 +571,13 @@ describe("v2 thread shell lists", () => {
       { kind: "done", threadIds: ["a"] },
     ]);
     expect(show({ ...done, lastVisitedAt: later })).toEqual([]);
+    // A closed group header adds up its threads.
+    expect(
+      mergeSideChatActivity([...working, { kind: "working", threadIds: [ThreadId.make("c")] }]),
+    ).toEqual([
+      { kind: "working", threadIds: ["a", "b", "c"] },
+      { kind: "done", threadIds: ["done"] },
+    ]);
     dispose();
     registry.dispose();
   });
