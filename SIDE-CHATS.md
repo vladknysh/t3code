@@ -4,6 +4,7 @@ See from the sidebar what a thread's side chats are doing, as a custom frontend 
 
 - **A small icon and a count** appear on the thread's sidebar row while a side chat has something to show: blue is working, green is done and unread, red is failed, indigo needs you.
 - **The most urgent status wins** when a thread has several side chats. Hover the icon to see all of them.
+- **Closed groups** and the closed **Working** section show the same icon on their header, so a hidden thread's side chats stay visible.
 - **Click the icon** to open that side chat. Reading a finished or failed one clears it.
 
 The icon sits with the running subagents count, so hiding **Running subagents** in the sidebar row layout hides it too.
