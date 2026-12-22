@@ -271,7 +271,7 @@ import {
   SidebarThreadGroup,
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
-import { HiddenSideChatsBadge } from "./ThreadStatusIndicators";
+import { HiddenSideChatIcons } from "./ThreadStatusIndicators";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -4420,7 +4420,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               count={workingThreads.length}
                               badge={
                                 workingShelfExpanded ? null : (
-                                  <HiddenSideChatsBadge threads={workingThreads} />
+                                  <HiddenSideChatIcons threads={workingThreads} />
                                 )
                               }
                               toggle={{

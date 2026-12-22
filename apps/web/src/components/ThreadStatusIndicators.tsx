@@ -1178,34 +1178,71 @@ export function ThreadTerminalStatusButton({
 }
 
 const SIDE_CHAT_ACTIVITY_COLORS = {
-  input: "text-indigo-600 dark:text-indigo-300",
+  input: "text-warning-foreground",
   failed: "text-error-foreground",
-  working: "text-info-foreground",
   done: "text-success-foreground",
+  working: "text-info-foreground",
 } as const;
 
-function useSideChatLabels(activity: ReadonlyArray<SideChatActivity>) {
+const SIDE_CHAT_ICONS_CLASS_NAME = "inline-flex shrink-0 items-center gap-1.5";
+
+/** One status of a thread's side chats. The number shows only when it counts more than one. */
+function SideChatStatusIcon({
+  activity: { kind, threadIds },
+  onOpen,
+}: {
+  activity: SideChatActivity;
+  /** Without it the icon is display only. */
+  onOpen?: () => void;
+}) {
   const gt = useGT();
-  return activity.map(({ kind, threadIds }) => {
-    const count = threadIds.length;
-    switch (kind) {
-      case "input":
-        return gt`${plural({ count }, { "=1": "Side chat needs you", other: part`${{ count }} side chats need you` })}`;
-      case "failed":
-        return gt`${plural({ count }, { "=1": "Side chat failed", other: part`${{ count }} side chats failed` })}`;
-      case "working":
-        return gt`${plural({ count }, { "=1": "Side chat working", other: part`${{ count }} side chats working` })}`;
-      case "done":
-        return gt`${plural({ count }, { "=1": "Side chat done", other: part`${{ count }} side chats done` })}`;
-    }
-  });
+  const count = threadIds.length;
+  const label = {
+    input: gt`${plural({ count }, { "=1": "Side chat needs you", other: part`${{ count }} side chats need you` })}`,
+    failed: gt`${plural({ count }, { "=1": "Side chat failed", other: part`${{ count }} side chats failed` })}`,
+    done: gt`${plural({ count }, { "=1": "Side chat done", other: part`${{ count }} side chats done` })}`,
+    working: gt`${plural({ count }, { "=1": "Side chat working", other: part`${{ count }} side chats working` })}`,
+  }[kind];
+  const className = cn(
+    "inline-flex items-center gap-0.5 text-xs font-medium tabular-nums",
+    SIDE_CHAT_ACTIVITY_COLORS[kind],
+  );
+  return (
+    <SharedTooltipTrigger
+      render={
+        onOpen ? (
+          <button
+            type="button"
+            data-side-chat-status={kind}
+            className={cn(
+              className,
+              // The padding widens the click target without moving the icon.
+              "-m-0.5 cursor-pointer rounded-sm p-0.5 outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            )}
+            onPointerDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onOpen();
+            }}
+          />
+        ) : (
+          <span data-side-chat-status={kind} className={className} />
+        )
+      }
+      side="top"
+      label={label}
+    >
+      <MessagesSquareIcon aria-hidden className="size-3.5" />
+      {count > 1 ? <span aria-hidden>{count}</span> : null}
+      <span className="sr-only">{label}</span>
+    </SharedTooltipTrigger>
+  );
 }
 
-const SIDE_CHATS_BADGE_CLASS_NAME =
-  "inline-flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums";
-
-/** A thread's side chats: the most urgent status and its count. Opens the first of them. */
-export function ThreadSideChatsButton({
+/** A thread's side chats, one icon per status. An icon opens the first side chat with its status. */
+export function ThreadSideChatIcons({
   threadRef,
   activity,
   onThreadActivate,
@@ -1214,27 +1251,18 @@ export function ThreadSideChatsButton({
   activity: ReadonlyArray<SideChatActivity>;
   onThreadActivate: (threadRef: ScopedThreadRef) => void;
 }) {
-  const labels = useSideChatLabels(activity);
-  const first = activity[0];
-  const sideChatId = first?.threadIds[0];
-  if (first === undefined || sideChatId === undefined) return null;
   return (
-    <SharedTooltipTrigger
-      render={
-        <button
-          type="button"
-          aria-label={labels.join(", ")}
-          data-testid={`sidebar-side-chats-${threadRef.threadId}`}
-          className={cn(
-            SIDE_CHATS_BADGE_CLASS_NAME,
-            "cursor-pointer rounded-sm outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-            SIDE_CHAT_ACTIVITY_COLORS[first.kind],
-          )}
-          onPointerDown={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
+    <span
+      data-testid={`sidebar-side-chats-${threadRef.threadId}`}
+      className={SIDE_CHAT_ICONS_CLASS_NAME}
+    >
+      {activity.map((entry) => (
+        <SideChatStatusIcon
+          key={entry.kind}
+          activity={entry}
+          onOpen={() => {
+            const sideChatId = entry.threadIds[0];
+            if (sideChatId === undefined) return;
             const target = openSideThread({
               threadRef: scopeThreadRef(threadRef.environmentId, sideChatId),
               panelRef: threadRef,
@@ -1244,20 +1272,13 @@ export function ThreadSideChatsButton({
             if (target === "panel") onThreadActivate(threadRef);
           }}
         />
-      }
-      side="top"
-      label={labels.map((label) => (
-        <div key={label}>{label}</div>
       ))}
-    >
-      <MessagesSquareIcon aria-hidden className="size-3.5" />
-      {first.threadIds.length}
-    </SharedTooltipTrigger>
+    </span>
   );
 }
 
 /** The side chats of the threads a closed header hides. Display only: the header takes the click. */
-export function HiddenSideChatsBadge({
+export function HiddenSideChatIcons({
   threads,
 }: {
   threads: ReadonlyArray<EnvironmentThreadShell>;
@@ -1265,26 +1286,13 @@ export function HiddenSideChatsBadge({
   const activity = useThreadsSideChatActivity(
     threads.map((thread) => scopeThreadRef(thread.environmentId, thread.id)),
   );
-  const labels = useSideChatLabels(activity);
-  const first = activity[0];
-  if (first === undefined) return null;
+  if (activity.length === 0) return null;
   return (
-    <SharedTooltipTrigger
-      render={
-        <span
-          data-testid="sidebar-hidden-side-chats"
-          className={cn(SIDE_CHATS_BADGE_CLASS_NAME, SIDE_CHAT_ACTIVITY_COLORS[first.kind])}
-        />
-      }
-      side="top"
-      label={labels.map((label) => (
-        <div key={label}>{label}</div>
+    <span data-testid="sidebar-hidden-side-chats" className={SIDE_CHAT_ICONS_CLASS_NAME}>
+      {activity.map((entry) => (
+        <SideChatStatusIcon key={entry.kind} activity={entry} />
       ))}
-    >
-      <MessagesSquareIcon aria-hidden className="size-3.5" />
-      <span aria-hidden>{first.threadIds.length}</span>
-      <span className="sr-only">{labels.join(", ")}</span>
-    </SharedTooltipTrigger>
+    </span>
   );
 }
 

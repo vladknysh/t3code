@@ -117,7 +117,7 @@ export function resolveThreadListRowStatus(thread: ThreadListRowStatusInput): Th
   return hasUnseenRunFailure(thread) ? status : "ready";
 }
 
-const SIDE_CHAT_ACTIVITY_ORDER = ["input", "failed", "working", "done"] as const;
+const SIDE_CHAT_ACTIVITY_ORDER = ["input", "failed", "done", "working"] as const;
 
 export interface SideChatActivity {
   readonly kind: (typeof SIDE_CHAT_ACTIVITY_ORDER)[number];

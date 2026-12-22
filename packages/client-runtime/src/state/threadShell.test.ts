@@ -559,8 +559,8 @@ describe("v2 thread shell lists", () => {
     const done = sideChat("done", "completed");
     const working = show(done, sideChat("a", "running"), sideChat("b", "running"));
     expect(working).toEqual([
-      { kind: "working", threadIds: ["a", "b"] },
       { kind: "done", threadIds: ["done"] },
+      { kind: "working", threadIds: ["a", "b"] },
     ]);
     // A streaming tick keeps the array, so sidebar rows do not re-render.
     const ticked = { ...sideChat("a", "running"), updatedAt: later };
@@ -575,8 +575,8 @@ describe("v2 thread shell lists", () => {
     expect(
       mergeSideChatActivity([...working, { kind: "working", threadIds: [ThreadId.make("c")] }]),
     ).toEqual([
-      { kind: "working", threadIds: ["a", "b", "c"] },
       { kind: "done", threadIds: ["done"] },
+      { kind: "working", threadIds: ["a", "b", "c"] },
     ]);
     dispose();
     registry.dispose();

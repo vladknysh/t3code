@@ -131,7 +131,7 @@ import {
   ThreadLinkedIssueBadgeControl,
   ThreadPullRequestBadgeControl,
   ThreadPullRequestsMiniList,
-  ThreadSideChatsButton,
+  ThreadSideChatIcons,
   ThreadWorktreeIndicator,
   prStatusIndicator,
   terminalStatusFromRunningIds,
@@ -1642,9 +1642,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {runningSubagents}
       </SharedTooltipTrigger>
     ) : null;
-  const sideChatsBadge =
+  const sideChatIcons =
     sideChatActivity.length > 0 ? (
-      <ThreadSideChatsButton
+      <ThreadSideChatIcons
         threadRef={threadRef}
         activity={sideChatActivity}
         onThreadActivate={onThreadActivate}
@@ -1707,10 +1707,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "terminals":
         return runningTerminalIds.length > 0 ? terminalStatusIcon : null;
       case "subagents":
-        return subagentsBadge !== null || sideChatsBadge !== null ? (
+        return subagentsBadge !== null || sideChatIcons !== null ? (
           <>
             {subagentsBadge}
-            {sideChatsBadge}
+            {sideChatIcons}
           </>
         ) : null;
       case "pullRequest":
@@ -2027,7 +2027,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
-            {multiline || !shows("subagents") ? null : sideChatsBadge}
+            {multiline || !shows("subagents") ? null : sideChatIcons}
             {multiline || !shows("issues") ? null : issueBadge}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
