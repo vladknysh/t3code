@@ -9297,6 +9297,54 @@
       }
     ]
   ],
+  "f236f2d083de1a9a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Czat boczny potrzebuje Ciebie",
+        "few": [["count"], " czaty boczne potrzebują Ciebie"],
+        "many": [["count"], " czatów bocznych potrzebuje Ciebie"],
+        "other": [["count"], " czaty boczne potrzebują Ciebie"]
+      }
+    ]
+  ],
+  "0ffddd2ca16cec95": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Czat boczny zakończył się błędem",
+        "few": [["count"], " czaty boczne zakończyły się błędem"],
+        "many": [["count"], " czatów bocznych zakończyło się błędem"],
+        "other": [["count"], " czaty boczne zakończyły się błędem"]
+      }
+    ]
+  ],
+  "f2e8db5e63789635": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Czat boczny pracuje",
+        "few": [["count"], " czaty boczne pracują"],
+        "many": [["count"], " czatów bocznych pracuje"],
+        "other": [["count"], " czaty boczne pracują"]
+      }
+    ]
+  ],
+  "653520180bd5c572": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Czat boczny gotowy",
+        "few": [["count"], " czaty boczne gotowe"],
+        "many": [["count"], " czatów bocznych gotowych"],
+        "other": [["count"], " czaty boczne gotowe"]
+      }
+    ]
+  ],
   "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": [

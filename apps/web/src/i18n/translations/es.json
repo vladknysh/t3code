@@ -8399,6 +8399,46 @@
       }
     ]
   ],
+  "f236f2d083de1a9a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "El chat lateral te necesita",
+        "other": [["count"], " chats laterales te necesitan"]
+      }
+    ]
+  ],
+  "0ffddd2ca16cec95": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Error en el chat lateral",
+        "other": [["count"], " chats laterales con error"]
+      }
+    ]
+  ],
+  "f2e8db5e63789635": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Chat lateral trabajando",
+        "other": [["count"], " chats laterales trabajando"]
+      }
+    ]
+  ],
+  "653520180bd5c572": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Chat lateral terminado",
+        "other": [["count"], " chats laterales terminados"]
+      }
+    ]
+  ],
   "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": [

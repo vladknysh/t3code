@@ -131,6 +131,7 @@ import {
   ThreadLinkedIssueBadgeControl,
   ThreadPullRequestBadgeControl,
   ThreadPullRequestsMiniList,
+  ThreadSideChatsButton,
   ThreadWorktreeIndicator,
   prStatusIndicator,
   terminalStatusFromRunningIds,
@@ -144,7 +145,7 @@ import {
   snoozeWakeLabel,
   type SnoozePreset,
 } from "../Sidebar.snooze";
-import { useQuietThreadShell } from "../../state/entities";
+import { useQuietThreadShell, useSideChatActivity } from "../../state/entities";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
 import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
@@ -1079,6 +1080,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     environmentId: thread.environmentId,
     threadId: thread.id,
   });
+  const sideChatActivity = useSideChatActivity(threadRef);
   const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds, messages);
   const terminalProcessCount = runningTerminalIds.length;
   const hasUnsentDraft = useThreadHasUnsentDraft(props.isRouteThread ? null : threadRef);
@@ -1640,6 +1642,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {runningSubagents}
       </SharedTooltipTrigger>
     ) : null;
+  const sideChatsBadge =
+    sideChatActivity.length > 0 ? (
+      <ThreadSideChatsButton
+        threadRef={threadRef}
+        activity={sideChatActivity}
+        onThreadActivate={onThreadActivate}
+      />
+    ) : null;
   // The status takes the time's place, wherever the layout puts the time.
   const statusNode = pendingSync ? (
     <PendingSyncLabel />
@@ -1697,7 +1707,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "terminals":
         return runningTerminalIds.length > 0 ? terminalStatusIcon : null;
       case "subagents":
-        return subagentsBadge;
+        return subagentsBadge !== null || sideChatsBadge !== null ? (
+          <>
+            {subagentsBadge}
+            {sideChatsBadge}
+          </>
+        ) : null;
       case "pullRequest":
         return prBadge;
       case "issues":
@@ -2012,6 +2027,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
+            {multiline || !shows("subagents") ? null : sideChatsBadge}
             {multiline || !shows("issues") ? null : issueBadge}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">

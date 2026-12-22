@@ -527,6 +527,54 @@ describe("v2 thread shell lists", () => {
     registry.dispose();
   });
 
+  it("groups a parent's side chats by status, and drops one the user has read", () => {
+    const { registry, threads, snapshotAtom } = makeHarness();
+    const root = v2ThreadShell;
+    const later = DateTime.add(v2Now, { minutes: 1 });
+    const sideChat = (id: string, status: "running" | "completed" | "failed") => ({
+      ...root,
+      id: ThreadId.make(id),
+      status,
+      activityRunStatus: status === "running" ? status : null,
+      latestRunId: RunId.make(`${id}-run`),
+      latestRunCompletedAt: status === "running" ? null : later,
+      lastVisitedAt: v2Now,
+      lineage: {
+        ...root.lineage,
+        parentThreadId: root.id,
+        relationshipToParent: "fork" as const,
+        sideChat: true,
+      },
+    });
+    const activity = threads.sideChatActivityAtom({ environmentId, threadId: root.id });
+    const dispose = registry.mount(activity);
+    const show = (...sideChats: ReadonlyArray<ReturnType<typeof sideChat>>) => {
+      registry.set(snapshotAtom(environmentId), {
+        ...v2ShellSnapshot,
+        threads: [root, ...sideChats],
+      });
+      return registry.get(activity);
+    };
+
+    const done = sideChat("done", "completed");
+    const working = show(done, sideChat("a", "running"), sideChat("b", "running"));
+    expect(working).toEqual([
+      { kind: "working", threadIds: ["a", "b"] },
+      { kind: "done", threadIds: ["done"] },
+    ]);
+    // A streaming tick keeps the array, so sidebar rows do not re-render.
+    const ticked = { ...sideChat("a", "running"), updatedAt: later };
+    expect(show(done, ticked, sideChat("b", "running"))).toBe(working);
+
+    expect(show(sideChat("a", "completed"), sideChat("b", "failed"))).toEqual([
+      { kind: "failed", threadIds: ["b"] },
+      { kind: "done", threadIds: ["a"] },
+    ]);
+    expect(show({ ...done, lastVisitedAt: later })).toEqual([]);
+    dispose();
+    registry.dispose();
+  });
+
   it("shows a provider-native subagent working while its runless work is active", () => {
     const child = (activityRunStatus: "running" | null) =>
       presentThreadShell(environmentId, {

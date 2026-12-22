@@ -283,6 +283,11 @@ export function useChildThreadInputs(ref: ScopedThreadRef | null) {
   );
 }
 
+/** The thread's side chats that work, failed, finished unread or need the user, most urgent first. */
+export function useSideChatActivity(ref: ScopedThreadRef) {
+  return useAtomValue(environmentThreadShells.sideChatActivityAtom(ref));
+}
+
 export function useThreadProjection(ref: ScopedThreadRef | null): EnvironmentThread | null {
   return useAtomValue(
     ref === null ? EMPTY_THREAD_PROJECTION_ATOM : environmentThreadDetails.threadAtom(ref),

@@ -8446,6 +8446,46 @@
       }
     ]
   ],
+  "f236f2d083de1a9a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "La discussion annexe a besoin de vous",
+        "other": [["count"], " discussions annexes ont besoin de vous"]
+      }
+    ]
+  ],
+  "0ffddd2ca16cec95": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Échec de la discussion annexe",
+        "other": [["count"], " discussions annexes en échec"]
+      }
+    ]
+  ],
+  "f2e8db5e63789635": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Discussion annexe en cours",
+        "other": [["count"], " discussions annexes en cours"]
+      }
+    ]
+  ],
+  "653520180bd5c572": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Discussion annexe terminée",
+        "other": [["count"], " discussions annexes terminées"]
+      }
+    ]
+  ],
   "e1d1f5b504ae072f": ["Worktree : ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree : ", ["path"]],
   "b30fabc48dd2052e": [

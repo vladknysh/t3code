@@ -30,6 +30,7 @@ import {
   threadRuntimeIsActive,
 } from "./models.ts";
 import { createListedThreadGroupsCache } from "./threadGroups.ts";
+import { resolveSideChatActivity, type SideChatActivity } from "./threadStatus.ts";
 import { hiddenThreadKeys, NO_HIDDEN_THREADS } from "./threadTagFilter.ts";
 import { type EnvironmentCatalogState, enabledEnvironmentIds } from "./connections.ts";
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
@@ -1087,6 +1088,40 @@ export function createEnvironmentThreadShellAtoms(input: {
     }).pipe(Atom.withLabel(`environment-side-chats:${key}`));
   });
 
+  // Sidebar rows show only which side chats work, failed, finished or need the user, so
+  // streaming updates keep the old array.
+  const sideChatActivityAtomFamily = Atom.family((key: string) => {
+    const ref = parseThreadKey(key);
+    let previous: ReadonlyArray<SideChatActivity> = [];
+    return Atom.make((get) => {
+      const sideChats = get(environmentSideChatsByParentAtom(ref.environmentId)).get(ref.threadId);
+      if (sideChats === undefined) {
+        if (previous.length !== 0) previous = [];
+        return previous;
+      }
+      const subagentRequests = get(pendingSubagentRequestsAtom(ref.environmentId));
+      const connectionPhase = get(input.connectionPhaseAtom(ref.environmentId));
+      const next = resolveSideChatActivity(
+        sideChats.map((thread) =>
+          scopedThread(ref.environmentId, thread, subagentRequests, connectionPhase),
+        ),
+      );
+      if (
+        previous.length === next.length &&
+        previous.every(
+          (group, index) =>
+            group.kind === next[index]?.kind &&
+            group.threadIds.length === next[index].threadIds.length &&
+            group.threadIds.every((id, position) => id === next[index]?.threadIds[position]),
+        )
+      ) {
+        return previous;
+      }
+      previous = next;
+      return next;
+    }).pipe(Atom.withLabel(`environment-side-chat-activity:${key}`));
+  });
+
   const threadShellsForProjectRefsAtomFamily = Atom.family((key: string) => {
     const projectRefs = parseProjectRefCollectionKey(key);
     let previous: ReadonlyArray<EnvironmentThreadShell> = [];
@@ -1423,5 +1458,6 @@ export function createEnvironmentThreadShellAtoms(input: {
     descendantSubagentsAtom: (ref: ScopedThreadRef) =>
       descendantSubagentsAtomFamily(threadKey(ref)),
     sideChatsAtom: (ref: ScopedThreadRef) => sideChatsAtomFamily(threadKey(ref)),
+    sideChatActivityAtom: (ref: ScopedThreadRef) => sideChatActivityAtomFamily(threadKey(ref)),
   };
 }

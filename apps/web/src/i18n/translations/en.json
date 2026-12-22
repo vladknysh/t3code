@@ -8260,6 +8260,46 @@
       }
     ]
   ],
+  "f236f2d083de1a9a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Side chat needs you",
+        "other": [["count"], " side chats need you"]
+      }
+    ]
+  ],
+  "0ffddd2ca16cec95": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Side chat failed",
+        "other": [["count"], " side chats failed"]
+      }
+    ]
+  ],
+  "f2e8db5e63789635": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Side chat working",
+        "other": [["count"], " side chats working"]
+      }
+    ]
+  ],
+  "653520180bd5c572": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Side chat done",
+        "other": [["count"], " side chats done"]
+      }
+    ]
+  ],
   "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": [

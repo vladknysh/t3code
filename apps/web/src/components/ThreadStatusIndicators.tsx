@@ -19,6 +19,7 @@ import {
   visibleThreadPullRequests,
 } from "@t3tools/shared/threadPullRequests";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { SideChatActivity } from "@t3tools/client-runtime/state/thread-status";
 import {
   type EnvironmentId,
   type ProjectId,
@@ -29,7 +30,7 @@ import {
   type VcsStatusResult,
 } from "@t3tools/contracts";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
-import { FolderGit2Icon, TerminalIcon } from "lucide-react";
+import { FolderGit2Icon, MessagesSquareIcon, TerminalIcon } from "lucide-react";
 import type { MessageResolver } from "../i18n/messages";
 import {
   useEnvironmentLabel,
@@ -61,6 +62,7 @@ import {
 } from "./chat/rightPanelSurfacePreload";
 import { Button } from "./ui/button";
 import { revealThreadTerminal } from "../lib/revealThreadTerminal";
+import { openSideThread } from "../lib/sideChatPane";
 import { threadPopoutWindow } from "../threadPopoutStore";
 import { preloadThreadTerminalDrawer } from "./PersistentThreadTerminals";
 
@@ -1171,6 +1173,77 @@ export function ThreadTerminalStatusButton({
         className="size-3.5 motion-safe:animate-status-pulse"
         onAnimationStart={synchronizeTerminalPulse}
       />
+    </SharedTooltipTrigger>
+  );
+}
+
+const SIDE_CHAT_ACTIVITY_COLORS = {
+  input: "text-indigo-600 dark:text-indigo-300",
+  failed: "text-error-foreground",
+  working: "text-info-foreground",
+  done: "text-success-foreground",
+} as const;
+
+/** A thread's side chats: the most urgent status and its count. Opens the first of them. */
+export function ThreadSideChatsButton({
+  threadRef,
+  activity,
+  onThreadActivate,
+}: {
+  threadRef: ScopedThreadRef;
+  activity: ReadonlyArray<SideChatActivity>;
+  onThreadActivate: (threadRef: ScopedThreadRef) => void;
+}) {
+  const gt = useGT();
+  const first = activity[0];
+  const sideChatId = first?.threadIds[0];
+  if (first === undefined || sideChatId === undefined) return null;
+  const labels = activity.map(({ kind, threadIds }) => {
+    const count = threadIds.length;
+    switch (kind) {
+      case "input":
+        return gt`${plural({ count }, { "=1": "Side chat needs you", other: part`${{ count }} side chats need you` })}`;
+      case "failed":
+        return gt`${plural({ count }, { "=1": "Side chat failed", other: part`${{ count }} side chats failed` })}`;
+      case "working":
+        return gt`${plural({ count }, { "=1": "Side chat working", other: part`${{ count }} side chats working` })}`;
+      case "done":
+        return gt`${plural({ count }, { "=1": "Side chat done", other: part`${{ count }} side chats done` })}`;
+    }
+  });
+  return (
+    <SharedTooltipTrigger
+      render={
+        <button
+          type="button"
+          aria-label={labels.join(", ")}
+          data-testid={`sidebar-side-chats-${threadRef.threadId}`}
+          className={cn(
+            "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs font-medium tabular-nums outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            SIDE_CHAT_ACTIVITY_COLORS[first.kind],
+          )}
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const target = openSideThread({
+              threadRef: scopeThreadRef(threadRef.environmentId, sideChatId),
+              panelRef: threadRef,
+              intent: "primary",
+              navigate: onThreadActivate,
+            });
+            if (target === "panel") onThreadActivate(threadRef);
+          }}
+        />
+      }
+      side="top"
+      label={labels.map((label) => (
+        <div key={label}>{label}</div>
+      ))}
+    >
+      <MessagesSquareIcon aria-hidden className="size-3.5" />
+      {first.threadIds.length}
     </SharedTooltipTrigger>
   );
 }

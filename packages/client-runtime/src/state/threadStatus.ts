@@ -117,6 +117,46 @@ export function resolveThreadListRowStatus(thread: ThreadListRowStatusInput): Th
   return hasUnseenRunFailure(thread) ? status : "ready";
 }
 
+const SIDE_CHAT_ACTIVITY_ORDER = ["input", "failed", "working", "done"] as const;
+
+export interface SideChatActivity {
+  readonly kind: (typeof SIDE_CHAT_ACTIVITY_ORDER)[number];
+  readonly threadIds: ReadonlyArray<EnvironmentThreadShell["id"]>;
+}
+
+function sideChatActivityKind(sideChat: ThreadListRowStatusInput): SideChatActivity["kind"] | null {
+  switch (resolveThreadListRowStatus(sideChat)) {
+    case "approval":
+    case "input":
+    case "action":
+    case "request":
+      return "input";
+    case "failed":
+    case "limited":
+      return "failed";
+    case "preparing":
+    case "working":
+    case "waiting":
+      return "working";
+    case "ready":
+      return hasUnseenCompletion(sideChat) ? "done" : null;
+    default:
+      return null;
+  }
+}
+
+/** A thread's side chats that have something to show, grouped by status, most urgent first. */
+export function resolveSideChatActivity(
+  sideChats: ReadonlyArray<ThreadListRowStatusInput & Pick<EnvironmentThreadShell, "id">>,
+): ReadonlyArray<SideChatActivity> {
+  return SIDE_CHAT_ACTIVITY_ORDER.flatMap((kind) => {
+    const threadIds = sideChats
+      .filter((sideChat) => sideChatActivityKind(sideChat) === kind)
+      .map((sideChat) => sideChat.id);
+    return threadIds.length > 0 ? [{ kind, threadIds }] : [];
+  });
+}
+
 /** Whether a row steps back visually: it is busy, or it is read and has nothing new. */
 export function shouldRecedeThreadListRow(input: {
   readonly status: ThreadListStatus;
