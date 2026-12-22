@@ -23814,5 +23814,7 @@
   "673534c4a3cfd093": "Fäst meddelande",
   "f40d83d0f9e978c0": "Det fästa svaret hittades inte",
   "0f2bfb2706232cd9": "Det kan vara äldre än historiken som tråden läser in, eller borttaget.",
-  "2e7a3310aa349e23": "Äldre svar. Klicka för att läsa in det."
+  "2e7a3310aa349e23": "Äldre svar. Klicka för att läsa in det.",
+  "0f4a1d4ac61db696": "Dölj fästa meddelanden",
+  "9fcfed0557a29dc1": "Visa fästa meddelanden"
 }

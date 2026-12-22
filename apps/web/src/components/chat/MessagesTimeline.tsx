@@ -27,7 +27,7 @@ import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
 import { WorkLogBlock, WorkLogRow } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
-import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
+import { deriveTimelineMinimapItems, resolveTimelineMinimapPins } from "./timelineMinimapItems";
 import {
   type AssistantCitation,
   type EnvironmentId,
@@ -179,7 +179,7 @@ import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from 
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
-import { usePinnedMessages } from "./PinnedMessagesBar";
+import { usePinnedBarVisible, usePinnedMessages, usePinnedPreviews } from "./PinnedMessagesBar";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -580,7 +580,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     setExpandedAttemptIds(paintedExpandedAttemptIds);
   }
   const citationThreadRef = parseScopedThreadKey(routeThreadKey);
-  const hasPinnedMessages = usePinnedMessages(citationThreadRef).length > 0;
+  const [pinnedBarVisible] = usePinnedBarVisible();
+  const pinCount = usePinnedMessages(citationThreadRef).length;
+  const showsPinnedBar = pinnedBarVisible && pinCount > 0;
+  const pinnedPreviews = usePinnedPreviews(citationThreadRef);
   const openPullRequest = useOpenPrLink(citationThreadRef ?? undefined);
   const [minimapStripMap] = useState(() => new Map<string, HTMLSpanElement>());
   const visibleMinimapStrips = useRef(new Set<HTMLSpanElement>());
@@ -884,6 +887,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // Run status/timestamps change per stream event; keep them out of shared row context.
   const runs = useStableHandoffRuns(runsProp);
   const minimapItems = deriveTimelineMinimapItems(rows);
+  const minimapPins = resolveTimelineMinimapPins(rows, minimapItems, pinnedPreviews);
   const minimapRowIndices = minimapItems.map((item) => item.rowIndex);
   const restoreRowIndex = restoringThreadPosition
     ? (resolveTimelineOpeningTarget(rows, rememberedPosition, anchorLastUserMessage)?.index ?? -1)
@@ -1640,7 +1644,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const listHeader = (
     <>
       {/* The pinned bar floats over the top of the list; this keeps the first row out from under it. */}
-      {hasPinnedMessages ? <div aria-hidden="true" className="h-14" /> : null}
+      {showsPinnedBar ? <div aria-hidden="true" className="h-14" /> : null}
       {parentThreadLink === null ? listHeaderLeadingContent : null}
       {historyControls ? <TimelineHistoryControl {...historyControls} /> : null}
       {parentThreadLink !== null ? listHeaderLeadingContent : null}
@@ -1989,6 +1993,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 ref={minimapRef}
                 scrollNode={timelineScrollNode}
                 items={minimapItems}
+                pins={minimapPins}
                 hasPersistentGutter={minimapHasPersistentGutter}
                 hitStrip={minimapHitStrip}
                 stripMap={minimapStripMap}

@@ -44,6 +44,29 @@ export function deriveTimelineMinimapItems(
   return items;
 }
 
+/**
+ * The pin label of each minimap item whose turn holds a pinned agent reply: the opening of the
+ * turn's last pinned reply, keyed by item id.
+ */
+export function resolveTimelineMinimapPins(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  items: ReadonlyArray<TimelineMinimapItem>,
+  pinnedPreviews: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string> {
+  const pins = new Map<string, string>();
+  if (pinnedPreviews.size === 0) return pins;
+  for (const [index, item] of items.entries()) {
+    const end = items[index + 1]?.rowIndex ?? rows.length;
+    for (let rowIndex = item.rowIndex + 1; rowIndex < end; rowIndex += 1) {
+      const row = rows[rowIndex];
+      if (row?.kind !== "message" || row.message.role !== "assistant") continue;
+      const preview = pinnedPreviews.get(row.message.id);
+      if (preview !== undefined) pins.set(item.id, preview);
+    }
+  }
+  return pins;
+}
+
 function resolveFinalAssistantTextForTurn(
   rows: ReadonlyArray<MessagesTimelineRow>,
   userRowIndex: number,

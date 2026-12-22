@@ -10,7 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { T, useGT } from "gt-react";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, PinIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import {
   resolveTimelineMinimapHeightStyle,
@@ -45,12 +45,15 @@ function onMouseButtonsReleased(target: HTMLElement, onRelease: () => void): () 
 
 type MinimapControl = "rail" | "previous" | "next";
 
+const NO_PINS: ReadonlyMap<string, string> = new Map();
+
 export function TimelineMinimap({
   ref,
   scrollNode,
   hasPersistentGutter,
   hitStrip: { left: hitStripLeft, width: hitStripWidth },
   items,
+  pins = NO_PINS,
   stripMap,
   onSelect,
 }: {
@@ -63,6 +66,8 @@ export function TimelineMinimap({
     step(direction: "previous" | "next"): boolean;
   }>;
   items: ReadonlyArray<TimelineMinimapItem>;
+  /** The pin label of each item whose turn holds a pinned reply, by item id. */
+  pins?: ReadonlyMap<string, string>;
   stripMap: Map<string, HTMLSpanElement>;
   onSelect: (item: TimelineMinimapItem) => void;
 }) {
@@ -104,9 +109,9 @@ export function TimelineMinimap({
 
   const resolvedActiveIndex =
     activeIndex !== null && activeIndex < items.length ? activeIndex : null;
-  const activeItem = resolveTimelineMinimapPreview(
-    resolvedActiveIndex === null ? null : (items[resolvedActiveIndex] ?? null),
-  );
+  const activeRawItem = resolvedActiveIndex === null ? null : (items[resolvedActiveIndex] ?? null);
+  const activeItem = resolveTimelineMinimapPreview(activeRawItem);
+  const activePin = activeRawItem === null ? null : (pins.get(activeRawItem.id) ?? null);
   const navigationInteractive =
     resolveTimelineMinimapNavigationInteractive(hitStripWidth) && !passThrough;
   const activeTopPercent =
@@ -332,6 +337,7 @@ export function TimelineMinimap({
             const top = `${resolveTimelineMinimapTopPercent(index, markCount)}%`;
             const activeDistance =
               activeMarkIndex === null ? null : Math.abs(index - activeMarkIndex);
+            const pinned = markItems.some((item) => pins.has(item.id));
             return (
               // Compositor-friendly on purpose: in-view state and the hover
               // fisheye animate constantly (every scroll tick and streaming
@@ -341,7 +347,12 @@ export function TimelineMinimap({
                 aria-hidden="true"
                 className={cn(
                   "pointer-events-none absolute left-0 h-0.5 w-6 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/55 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
-                  activeDistance === 0 ? "bg-muted-foreground/60" : "bg-muted-foreground/25",
+                  // A pinned reply's turn wears the theme's primary colour, also while in view.
+                  pinned
+                    ? "bg-primary after:bg-primary!"
+                    : activeDistance === 0
+                      ? "bg-muted-foreground/60"
+                      : "bg-muted-foreground/25",
                   activeDistance === 0
                     ? "scale-x-100"
                     : activeDistance === 1
@@ -352,6 +363,7 @@ export function TimelineMinimap({
                 )}
                 data-in-view="false"
                 data-minimap-strip
+                data-pinned={pinned ? "true" : undefined}
                 key={markItems[0]?.id ?? index}
                 ref={(node) => {
                   if (!node) return;
@@ -373,6 +385,12 @@ export function TimelineMinimap({
               style={{ top: `${activeTopPercent}%` }}
             >
               <span className="dropdown-glass block rounded-xl p-3 text-left text-popover-foreground shadow-xl shadow-black/25">
+                {activePin !== null ? (
+                  <span className="mb-1 flex min-w-0 items-center gap-1.5 text-xs font-medium leading-4 text-primary">
+                    <PinIcon aria-hidden="true" className="size-3 shrink-0" />
+                    <span className="min-w-0 truncate">{activePin}</span>
+                  </span>
+                ) : null}
                 <span
                   dir="auto"
                   className="block max-w-full truncate text-sm font-medium leading-5"

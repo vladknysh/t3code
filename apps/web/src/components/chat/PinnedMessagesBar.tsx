@@ -16,6 +16,7 @@ import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
 import { T, useGT } from "gt-react";
 import { useContext } from "react";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { ListIcon, PinIcon, PinOffIcon, XIcon } from "lucide-react";
 
 import { openAssistantCitation, useSideChatParentId } from "~/lib/assistantCitationNavigation";
@@ -141,6 +142,24 @@ export function usePinnedMessages(ref: ScopedThreadRef | null): ReadonlyArray<Pi
   return useAtomValue(ref === null ? EMPTY_PINS_ATOM : pinnedMessagesAtomFamily(threadKey(ref)));
 }
 
+/**
+ * Whether the pinned bar shows above the chat, per device. The pin button in the thread
+ * header hides and shows it; hidden pins stay reachable through that button and the minimap.
+ */
+const PINNED_BAR_VISIBLE_KEY = "t3code:pinned-bar-visible";
+export function usePinnedBarVisible() {
+  return useLocalStorage(PINNED_BAR_VISIBLE_KEY, true, Schema.Boolean);
+}
+
+/** Each loaded pinned reply's opening, by message id, for the minimap. */
+export function usePinnedPreviews(ref: ScopedThreadRef | null): ReadonlyMap<string, string> {
+  const previews = new Map<string, string>();
+  for (const pin of usePinnedMessages(ref)) {
+    if (pin.messageId !== null && pin.preview !== null) previews.set(pin.messageId, pin.preview);
+  }
+  return previews;
+}
+
 /** Pins or unpins one agent reply by its key; the server keeps the tag for every device. */
 function useSetMessagePin() {
   const gt = useGT();
@@ -227,12 +246,14 @@ export function PinnedMessagesBar({ threadRef }: { threadRef: ScopedThreadRef })
     label: "load pinned reply history",
   });
 
+  const [barVisible] = usePinnedBarVisible();
+
   const openNow = (target: PinnedMessage) => {
     const citation = pinCitation(threadRef, target);
     if (citation !== null) openAssistantCitation(navigate, citation, parentThreadId);
   };
 
-  if (pins.length === 0) return null;
+  if (pins.length === 0 || !barVisible) return null;
   const index = pins.length - 1 - (stepsBack % pins.length);
   const pin = pins[index]!;
   const position = index + 1;
@@ -377,5 +398,36 @@ function PinSegments({ count, active }: { count: number; active: number }) {
         />
       ))}
     </span>
+  );
+}
+
+/**
+ * The pin button in the thread header: the pin count, and a click hides or shows the pinned bar.
+ * It shows only while the thread has pins.
+ */
+export function PinnedMessagesToggle({ threadRef }: { threadRef: ScopedThreadRef }) {
+  const gt = useGT();
+  const count = usePinnedMessages(threadRef).length;
+  const [visible, setVisible] = usePinnedBarVisible();
+  if (count === 0) return null;
+  const label = visible ? gt`Hide pinned messages` : gt`Show pinned messages`;
+  return (
+    <SharedTooltipTrigger
+      render={
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost-muted"
+          className="shrink-0"
+          aria-label={label}
+          aria-pressed={visible}
+          onClick={() => setVisible(!visible)}
+        />
+      }
+      label={<p>{label}</p>}
+    >
+      <PinIcon className={cn("size-3.5", visible && "text-primary")} />
+      <span className="tabular-nums">{count}</span>
+    </SharedTooltipTrigger>
   );
 }

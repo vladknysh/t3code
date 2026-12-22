@@ -23673,5 +23673,7 @@
   "673534c4a3cfd093": "Pinned message",
   "f40d83d0f9e978c0": "Could not find the pinned reply",
   "0f2bfb2706232cd9": "It may be older than the history this thread loads, or removed.",
-  "2e7a3310aa349e23": "Older reply. Click to load it."
+  "2e7a3310aa349e23": "Older reply. Click to load it.",
+  "0f4a1d4ac61db696": "Hide pinned messages",
+  "9fcfed0557a29dc1": "Show pinned messages"
 }
